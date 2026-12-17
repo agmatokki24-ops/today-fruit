@@ -333,13 +333,32 @@
     var firstRadio = els.optionList.querySelector("input[type=radio]");
     if (firstRadio) firstRadio.checked = true;
 
-    // 갤러리
+    // 갤러리 & 상세 이미지
     renderGallery(product);
+    renderDetailImages(product);
     updateProductTotals();
 
     openModal(els.productModal);
+    var panel = els.productModal.querySelector(".modal-panel");
+    if (panel) panel.scrollTop = 0;
     var closeBtn = els.productModal.querySelector(".modal-close");
     if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+
+  function renderDetailImages(product) {
+    if (!els.productDetailSection || !els.productDetailImages) return;
+    var urls = (product.detailImageUrls || []).filter(Boolean);
+    if (!urls.length) {
+      els.productDetailImages.innerHTML = "";
+      els.productDetailSection.hidden = true;
+      return;
+    }
+    els.productDetailImages.innerHTML = urls
+      .map(function (url, i) {
+        return '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(product.name + " 상세 이미지 " + (i + 1)) + '" loading="lazy" decoding="async" onerror="this.remove()">';
+      })
+      .join("");
+    els.productDetailSection.hidden = false;
   }
 
   function renderGallery(product) {
@@ -1098,7 +1117,7 @@
       "productModal", "productModalTitle", "productBadges", "productOrigin", "galleryMain", "galleryImage",
       "galleryFallback", "galleryPrev", "galleryNext", "galleryCounter", "galleryThumbs",
       "productPrice", "shipNotice", "optionCountLabel", "optionList", "qtyMinus", "qtyPlus", "qtyValue",
-      "productTotal", "addToCartBtn", "buyNowBtn",
+      "productTotal", "addToCartBtn", "buyNowBtn", "productDetailSection", "productDetailImages",
       "cartDrawer", "cartBody", "cartSubtotal", "cartTotal", "checkoutBtn",
       "checkoutModal", "checkoutStep", "checkoutTitle", "orderForm", "checkoutItems", "checkoutSubtotal",
       "checkoutTotal", "postcodeBtn", "postcodeNote", "payAccount", "payAmount", "copyAccountBtn",
