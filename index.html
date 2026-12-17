@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>오늘의과일 | 산지 직송 신선 과일 마켓</title>
+  <meta name="description" content="중간 유통 없이 산지에서 바로 보내는 신선 과일. 전 상품 무료배송, 무통장입금 주문. 오늘의과일.">
+  <meta name="theme-color" content="#fff8ee">
+  <meta name="color-scheme" content="light">
+  <meta property="og:title" content="오늘의과일 | 산지 직송 신선 과일 마켓">
+  <meta property="og:description" content="산지에서 갓 딴 과일을 집 앞까지. 전 상품 무료배송.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
+
+  <noscript>
+    <div style="background:#fff3e0;border-bottom:1px solid #f0d6b4;padding:12px 18px;text-align:center;font-size:13px;">
+      상품 목록과 주문서를 이용하려면 브라우저의 자바스크립트를 켜 주세요.
+    </div>
+  </noscript>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="오늘의과일 홈">
+        <span class="brand-mark" aria-hidden="true">🍊</span>
+        <span class="brand-text">
+          <strong>오늘의과일</strong>
+          <small>산지 직송 신선 과일 마켓</small>
+        </span>
+      </a>
+
+      <div class="search" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.8 4.8-1.4 1.4-4.8-4.8A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+        <label class="sr-only" for="searchInput">상품 검색</label>
+        <input id="searchInput" type="search" placeholder="과일 이름으로 검색 (예: 감귤, 딸기)" autocomplete="off" enterkeyhint="search">
+        <button type="button" id="searchClear" class="search-clear" aria-label="검색어 지우기" hidden>×</button>
+      </div>
+
+      <button type="button" class="cart-button" id="cartButton" aria-label="장바구니 열기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h-2a1 1 0 0 0 0 2h1.2l2.2 9.2A2 2 0 0 0 10.3 17H18a2 2 0 0 0 1.9-1.4L21.7 8H7.4l-.4-1.7A2 2 0 0 0 5 4.7L5 4Zm3.6 5h9.2l-1.2 4.7a.4.4 0 0 1-.4.3h-6.4l-1.2-5ZM10 19a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 10 19Zm8 0a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 18 19Z"/></svg>
+        <span class="cart-label">장바구니</span>
+        <span class="cart-badge" id="cartBadge" hidden>0</span>
+      </button>
+    </div>
+
+    <nav class="category-tabs" id="categoryTabs" aria-label="상품 카테고리">
+      <div class="category-scroll" id="categoryScroll"></div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-deco" aria-hidden="true">
+        <span class="deco-fruit"></span>
+        <span class="deco-leaf"></span>
+      </div>
+      <div class="hero-inner">
+        <p class="hero-eyebrow" id="heroEyebrow">오늘 09:30 주문 마감</p>
+        <h1 class="hero-title">산지에서 갓 딴 과일을,<br>집 앞까지 그대로</h1>
+        <p class="hero-desc">중간 유통 없이 산지에서 바로 보내드립니다.<br>전 상품 무료배송 · 무통장입금으로 간편하게.</p>
+        <div class="hero-chips">
+          <span class="chip">🚚 전 상품 무료배송</span>
+          <span class="chip">🌱 산지 직송</span>
+          <span class="chip">🏦 무통장입금</span>
+          <span class="chip">📦 당일 09:30 마감</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="catalog" id="catalog" aria-labelledby="catalogTitle">
+      <div class="catalog-head">
+        <div>
+          <h2 id="catalogTitle">오늘의 과일</h2>
+          <p class="catalog-sub" id="catalogSub">산지에서 올라온 신선한 상품을 모았습니다.</p>
+        </div>
+        <p class="result-count" id="resultCount" aria-live="polite"></p>
+      </div>
+
+      <div class="product-grid" id="productGrid"></div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <div class="empty-emoji" aria-hidden="true">🧺</div>
+        <p class="empty-title">조건에 맞는 상품이 없습니다</p>
+        <p class="empty-desc">다른 검색어나 카테고리로 찾아보세요.</p>
+        <button type="button" class="btn btn-ghost" id="resetFilters">전체 상품 보기</button>
+      </div>
+
+      <div class="loading" id="loadingState">
+        <span class="spinner" aria-hidden="true"></span>
+        상품을 불러오는 중입니다…
+      </div>
+
+      <div class="load-error" id="loadError" hidden>
+        <p class="empty-title">상품 정보를 불러오지 못했습니다</p>
+        <p class="empty-desc" id="loadErrorHint">잠시 후 새로고침해 주세요. 계속되면 고객문의로 알려주세요.</p>
+        <button type="button" class="btn btn-primary" id="retryLoad">다시 시도</button>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guideTitle">
+      <h2 id="guideTitle">주문 전 확인해 주세요</h2>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <span class="guide-icon" aria-hidden="true">📦</span>
+          <h3>배송 안내</h3>
+          <p>평일 오전 9시 30분 이전 주문 건은 당일 산지에서 출고됩니다. 이후 주문은 다음 출고일에 순차 발송됩니다.</p>
+          <p>전 상품 무료배송이며, 제주·도서산간 지역은 상품에 따라 추가배송비가 발생할 수 있습니다.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-icon" aria-hidden="true">🏦</span>
+          <h3>주문·입금 안내</h3>
+          <p>무통장입금 전용으로 운영됩니다. 주문서에 안내된 계좌로 입금해 주시면 확인한 순서대로 출고됩니다.</p>
+          <p>입금자명이 주문자명과 다르면 확인이 늦어질 수 있으니 입금자명을 꼭 남겨 주세요.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-icon" aria-hidden="true">🍊</span>
+          <h3>교환·환불 안내</h3>
+          <p>신선식품 특성상 단순 변심에 의한 반품은 어렵습니다. 상품에 이상이 있으면 수령 후 24시간 이내에 사진과 함께 연락해 주세요.</p>
+          <p>산지 직송 상품은 크기와 모양이 조금씩 다를 수 있습니다.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark" aria-hidden="true">🍊</span>
+        <strong>오늘의과일</strong>
+      </div>
+      <dl class="biz-info">
+        <div><dt>상호</dt><dd>악마토끼</dd></div>
+        <div><dt>대표</dt><dd>이규찬</dd></div>
+        <div><dt>사업자등록번호</dt><dd>560-02-03968</dd></div>
+        <div><dt>고객문의</dt><dd><a href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> · <a href="tel:01094169521">010-9416-9521</a></dd></div>
+        <div><dt>입금계좌</dt><dd>토스뱅크 1002-7302-2311 (예금주 악마토끼)</dd></div>
+      </dl>
+      <p class="footer-note">통신판매업 신고 완료 사업자</p>
+      <p class="footer-copy">© 2026 오늘의과일. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- 상품 상세 -->
+  <div class="modal" id="productModal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle" hidden>
+    <div class="modal-backdrop" data-close="product"></div>
+    <div class="modal-panel product-panel" role="document">
+      <button type="button" class="modal-close" data-close="product" aria-label="상세 닫기">×</button>
+      <div class="product-layout">
+        <div class="gallery" id="productGallery">
+          <div class="gallery-main" id="galleryMain">
+            <img id="galleryImage" alt="" decoding="async">
+            <div class="img-fallback" id="galleryFallback" aria-hidden="true">🍊</div>
+            <button type="button" class="gallery-nav prev" id="galleryPrev" aria-label="이전 사진">‹</button>
+            <button type="button" class="gallery-nav next" id="galleryNext" aria-label="다음 사진">›</button>
+            <span class="gallery-counter" id="galleryCounter">1 / 1</span>
+          </div>
+          <div class="gallery-thumbs" id="galleryThumbs"></div>
+        </div>
+
+        <div class="product-info">
+          <div class="product-badges" id="productBadges"></div>
+          <h2 class="product-title" id="productModalTitle"></h2>
+          <p class="product-origin" id="productOrigin"></p>
+
+          <div class="price-block">
+            <span class="price" id="productPrice"></span>
+            <span class="price-hint">옵션 선택 시 금액이 바뀝니다 · 무료배송</span>
+          </div>
+
+          <div class="ship-notice" id="shipNotice"></div>
+
+          <div class="option-block">
+            <div class="block-head">
+              <h3>옵션 선택</h3>
+              <span class="muted" id="optionCountLabel"></span>
+            </div>
+            <div class="option-list" id="optionList" role="radiogroup" aria-label="상품 옵션"></div>
+          </div>
+
+          <div class="qty-block">
+            <div class="block-head"><h3>수량</h3></div>
+            <div class="qty-control" role="group" aria-label="수량 선택">
+              <button type="button" class="qty-btn" id="qtyMinus" aria-label="수량 줄이기">−</button>
+              <span class="qty-value" id="qtyValue" aria-live="polite">1</span>
+              <button type="button" class="qty-btn" id="qtyPlus" aria-label="수량 늘리기">+</button>
+            </div>
+          </div>
+
+          <div class="product-total">
+            <span>합계</span>
+            <strong id="productTotal">0원</strong>
+          </div>
+
+          <div class="product-actions">
+            <button type="button" class="btn btn-ghost btn-lg" id="addToCartBtn">장바구니 담기</button>
+            <button type="button" class="btn btn-primary btn-lg" id="buyNowBtn">바로 주문하기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 장바구니 -->
+  <div class="drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle" hidden>
+    <div class="drawer-backdrop" data-close="cart"></div>
+    <aside class="drawer-panel" role="document">
+      <header class="drawer-head">
+        <h2 id="cartTitle">장바구니</h2>
+        <button type="button" class="modal-close" data-close="cart" aria-label="장바구니 닫기">×</button>
+      </header>
+      <div class="drawer-body" id="cartBody"></div>
+      <footer class="drawer-foot">
+        <div class="cart-summary">
+          <div><span>상품 금액</span><strong id="cartSubtotal">0원</strong></div>
+          <div><span>배송비</span><strong class="free">무료</strong></div>
+          <div class="cart-total"><span>결제 예정 금액</span><strong id="cartTotal">0원</strong></div>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="checkoutBtn">주문하기</button>
+        <p class="drawer-note">무통장입금 전용 · 주문 후 안내 계좌로 입금해 주세요</p>
+      </footer>
+    </aside>
+  </div>
+
+  <!-- 주문서 -->
+  <div class="modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" hidden>
+    <div class="modal-backdrop" data-close="checkout"></div>
+    <div class="modal-panel checkout-panel" role="document">
+      <button type="button" class="modal-close" data-close="checkout" aria-label="주문서 닫기">×</button>
+
+      <div id="checkoutStep">
+        <header class="checkout-head">
+          <h2 id="checkoutTitle">주문서 작성</h2>
+          <p class="muted">받는 분 정보와 입금자명을 입력해 주세요.</p>
+        </header>
+
+        <form id="orderForm" novalidate>
+          <fieldset class="form-section">
+            <legend>주문 상품</legend>
+            <ul class="order-items" id="checkoutItems"></ul>
+            <div class="checkout-totals">
+              <div><span>상품 금액</span><strong id="checkoutSubtotal">0원</strong></div>
+              <div><span>배송비</span><strong class="free">무료</strong></div>
+              <div class="checkout-total"><span>총 결제 금액</span><strong id="checkoutTotal">0원</strong></div>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-section">
+            <legend>받는 분</legend>
+            <div class="field">
+              <label for="customerName">받는 분 이름 <span class="req" aria-hidden="true">*</span></label>
+              <input id="customerName" name="customerName" type="text" autocomplete="name" placeholder="홍길동" maxlength="30" required>
+              <p class="field-error" data-error-for="customerName"></p>
+            </div>
+
+            <div class="field">
+              <label for="customerPhone">받는 분 연락처 <span class="req" aria-hidden="true">*</span></label>
+              <input id="customerPhone" name="customerPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13" required>
+              <p class="field-error" data-error-for="customerPhone"></p>
+            </div>
+
+            <div class="field">
+              <label for="customerPostalCode">우편번호 <span class="req" aria-hidden="true">*</span></label>
+              <div class="field-row">
+                <input id="customerPostalCode" name="customerPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="12345" maxlength="6" required>
+                <button type="button" class="btn btn-outline" id="postcodeBtn">우편번호 찾기</button>
+              </div>
+              <p class="field-error" data-error-for="customerPostalCode"></p>
+            </div>
+
+            <div class="field">
+              <label for="customerAddress">주소 <span class="req" aria-hidden="true">*</span></label>
+              <input id="customerAddress" name="customerAddress" type="text" autocomplete="street-address" placeholder="도로명 주소" required>
+              <p class="field-error" data-error-for="customerAddress"></p>
+            </div>
+
+            <div class="field">
+              <label for="customerAddressDetail">상세주소</label>
+              <input id="customerAddressDetail" name="customerAddressDetail" type="text" autocomplete="address-line2" placeholder="동·호수 (선택)">
+            </div>
+
+            <p class="inline-note" id="postcodeNote" hidden>주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.</p>
+
+            <div class="field">
+              <label for="customerRequest">배송 요청사항</label>
+              <textarea id="customerRequest" name="customerRequest" rows="2" maxlength="200" placeholder="예: 문 앞에 놓아 주세요"></textarea>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-section">
+            <legend>입금 정보</legend>
+            <div class="field">
+              <label for="depositorName">입금자명 <span class="req" aria-hidden="true">*</span></label>
+              <input id="depositorName" name="depositorName" type="text" placeholder="입금하실 때의 이름" maxlength="30" required>
+              <p class="field-error" data-error-for="depositorName"></p>
+            </div>
+
+            <div class="pay-box">
+              <div class="pay-head">
+                <span class="pay-method">무통장입금</span>
+                <span class="pay-bank">토스뱅크</span>
+              </div>
+              <div class="pay-row">
+                <span class="pay-label">입금 계좌</span>
+                <span class="pay-value" id="payAccount">1002-7302-2311</span>
+                <button type="button" class="copy-btn" id="copyAccountBtn">복사</button>
+              </div>
+              <div class="pay-row">
+                <span class="pay-label">예금주</span>
+                <span class="pay-value">악마토끼</span>
+              </div>
+              <div class="pay-row">
+                <span class="pay-label">입금 금액</span>
+                <span class="pay-value strong" id="payAmount">0원</span>
+              </div>
+              <p class="pay-note">주문 완료 후 위 계좌로 입금해 주세요. 입금 확인 후 순차 출고됩니다.</p>
+            </div>
+          </fieldset>
+
+          <label class="agree">
+            <input type="checkbox" id="privacyAgree" required>
+            <span>주문 접수와 배송을 위해 이름, 연락처, 주소를 수집·이용하는 데 동의합니다. <span class="req" aria-hidden="true">*</span></span>
+          </label>
+          <p class="field-error" data-error-for="privacyAgree"></p>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitOrderBtn">주문 완료하기</button>
+          <p class="form-foot-note">결제는 무통장입금으로만 진행됩니다. 카드 결제는 지원하지 않습니다.</p>
+        </form>
+      </div>
+
+      <!-- 주문 완료 -->
+      <div id="confirmStep" hidden>
+        <div class="confirm">
+          <div class="confirm-mark" aria-hidden="true">✓</div>
+          <h2 id="confirmTitle">주문이 접수되었습니다</h2>
+          <p class="muted">아래 계좌로 입금해 주시면 확인 후 순차 출고됩니다.</p>
+
+          <div class="confirm-order-no">
+            <span>주문번호</span>
+            <strong id="orderNumber">OF-00000000-0000</strong>
+          </div>
+
+          <div class="confirm-pay">
+            <div class="pay-row">
+              <span class="pay-label">입금 계좌</span>
+              <span class="pay-value" id="confirmAccount">토스뱅크 1002-7302-2311</span>
+              <button type="button" class="copy-btn" id="confirmCopyAccount">복사</button>
+            </div>
+            <div class="pay-row">
+              <span class="pay-label">예금주</span>
+              <span class="pay-value">악마토끼</span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-label">입금 금액</span>
+              <span class="pay-value strong" id="confirmAmount">0원</span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-label">입금자명</span>
+              <span class="pay-value" id="confirmDepositor">-</span>
+            </div>
+          </div>
+
+          <div class="confirm-block">
+            <h3>주문 상품</h3>
+            <ul class="order-items" id="confirmItems"></ul>
+            <div class="confirm-total"><span>총 결제 금액</span><strong id="confirmTotal">0원</strong></div>
+          </div>
+
+          <div class="confirm-block">
+            <h3>배송지</h3>
+            <p class="confirm-address" id="confirmAddress">-</p>
+            <p class="confirm-address sub" id="confirmRequest" hidden></p>
+          </div>
+
+          <div class="confirm-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="sendOrderBtn">판매자에게 주문서 보내기</button>
+            <button type="button" class="btn btn-ghost btn-lg" id="copyOrderBtn">주문 내용 복사</button>
+          </div>
+          <p class="webhook-status" id="webhookStatus" hidden></p>
+          <p class="confirm-help">메일 앱이 열리지 않으면 '주문 내용 복사'로 내용을 복사해 <a href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> 또는 문자(010-9416-9521)로 보내 주세요.</p>
+
+          <button type="button" class="btn btn-text" id="continueShopping">쇼핑 계속하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="cart-bar" id="cartBar" hidden>
+    <span class="cart-bar-count" id="cartBarCount">0개</span>
+    <span class="cart-bar-total" id="cartBarTotal">0원</span>
+    <span class="cart-bar-cta">장바구니 보기</span>
+  </button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
