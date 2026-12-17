@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="오늘의과일">
+  <rect width="64" height="64" rx="15" fill="#FFF6E8"/>
+  <circle cx="31" cy="37" r="17.5" fill="#F4712B"/>
+  <circle cx="31" cy="37" r="17.5" fill="none" stroke="#D9581A" stroke-width="1.2" opacity=".35"/>
+  <ellipse cx="25" cy="30" rx="5" ry="3.6" fill="#FFB983" opacity=".85" transform="rotate(-25 25 30)"/>
+  <path d="M31 20c1.8-5.2 6.6-7.6 11.6-6.6-.9 5.2-5.1 8.3-9.6 8.2" fill="#11745A"/>
+  <path d="M31.4 20.4c-.9-3.6-3.6-5.6-6.8-5.6" fill="none" stroke="#11745A" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
