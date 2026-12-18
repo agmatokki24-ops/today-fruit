@@ -510,9 +510,9 @@
 
     // 배송 안내
     var notice = [];
-    notice.push("<strong>전 상품 무료배송</strong><span>결제 금액에 배송비가 포함되어 있습니다.</span>");
+    notice.push("<strong>전 상품 기본 무료배송</strong><span>결제 금액에 배송비가 포함되어 있습니다. 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 추가배송비가 발생합니다.</span>");
     if (product.orderCutoffTime) {
-      notice.push("<span>평일 " + escapeHtml(product.orderCutoffTime) + " 이전 결제 시 당일 산지 출고</span>");
+      notice.push("<span>평일 " + escapeHtml(product.orderCutoffTime) + " 이전 결제 시 당일 산지 출고(원칙) · 상품·산지 사정에 따라 달라질 수 있습니다</span>");
     }
     if (product.jejuShippable) {
       notice.push("<span>제주 지역 배송 가능 · 추가배송비 " + won(product.jejuExtraShippingFee) + " 발생</span>");
@@ -2128,7 +2128,7 @@
 
     if (/(제주|도서\s*산간|도서산간|산간|섬\s*지역|추가\s*배송비)/.test(q)) {
       return {
-        text: "제주·도서산간 배송 안내\n· 전 상품 무료배송이 원칙이지만, 제주·도서산간은 상품에 따라 추가배송비가 발생할 수 있으며 해당 상품 상세 화면에 금액을 표시합니다.\n· 배송은 일반 지역보다 1일 이상 늦어질 수 있습니다.\n· 제주·도서산간 지역의 배송 지연으로 생긴 품질 문제는 교환·환불이 어렵습니다.\n정확한 추가배송비와 배송 가능 여부는 상품 상세에서 확인해 주세요.",
+        text: "제주·도서산간 배송 안내\n· 전 상품 기본 무료배송이 원칙이지만, 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 상품에 따라 추가배송비가 발생할 수 있으며 해당 상품 상세 화면에 금액을 표시합니다.\n· 배송은 일반 지역보다 1일 이상 늦어질 수 있습니다.\n· 제주·도서산간 지역의 배송 지연으로 생긴 품질 문제는 교환·환불이 어렵습니다.\n정확한 추가배송비와 배송 가능 여부는 상품 상세에서 확인해 주세요.",
         actions: [{ label: "1:1 문의로 연결", action: "form", category: "delivery", orderId: orderNo }]
       };
     }
@@ -2190,7 +2190,7 @@
     }
 
     if (/(배송|송장|택배|도착|언제|추적|조회|출고|마감|주문)/.test(q)) {
-      var trackText = "배송·주문 조회 안내\n· 평일 오전 9시 이전 결제 완료 건은 당일 산지에서 출고되며, 출고 후 보통 1~2일 안에 도착합니다.\n· 전 상품 무료배송입니다. 제주·도서산간은 상품에 따라 추가배송비가 발생할 수 있습니다.";
+      var trackText = "배송·주문 조회 안내\n· 평일 오전 9시 이전 결제 완료 건은 당일 산지 출고를 원칙으로 하며, 상품·산지 사정에 따라 달라질 수 있습니다. 출고 후 보통 1~2일 안에 도착합니다.\n· 전 상품 기본 무료배송입니다. 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 상품에 따라 추가배송비가 발생할 수 있습니다.";
       if (order) {
         trackText += "\n\n" + aiOrderSummaryLine(order);
         var trackNow = orderTrackingText(order);

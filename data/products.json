@@ -1,8 +1,8 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-18T15:57:30+09:00",
+ "generatedAt": "2026-12-18T17:00:38+09:00",
  "currency": "KRW",
- "shippingPolicy": "전 상품 무료배송 (제주·도서산간은 추가배송비 별도 고지)",
+ "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
  "paymentMethods": [
   "카드",
@@ -50,10 +50,10 @@
    "key": "seasonal",
    "label": "감·밤·건과",
    "emoji": "🌰",
-   "count": 7
+   "count": 5
   }
  ],
- "productCount": 32,
+ "productCount": 30,
  "products": [
   {
    "id": "01M9HCH7H4571A4VD1XAD4Q20C",
@@ -1617,7 +1617,7 @@
   {
    "id": "01KPN2JSHYSC3XX9ZFE73BRH1T",
    "name": "정품 수박",
-   "prefixName": "🍉고당도🍉",
+   "prefixName": "🍉",
    "origin": "대한민국",
    "category": "melon",
    "categoryLabel": "수박·멜론·참외",
@@ -1754,69 +1754,6 @@
    "minPrice": 8000,
    "maxPrice": 12500,
    "optionCount": 2
-  },
-  {
-   "id": "01M8TV5RWWJ0FC10X5VAC5MH28",
-   "name": "감말랭이",
-   "prefixName": "🟠프리미엄",
-   "origin": "전북 부안",
-   "category": "seasonal",
-   "categoryLabel": "감·밤·건과",
-   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M8TY922WDPHM9WDAKXGY0F76.webp",
-   "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M8TYCGR6T4EKTXVVVG0ME5ZY.png",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200540673-sec-s1_hero-6e43b8.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200541576-sec-s2_intro-57bb3f.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200543432-sec-s4_cross_section-3b3e5a.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200545994-sec-s5_packaging-550351.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200547130-sec-s6_points-449a35.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200548706-sec-s7_steps-e1f1db.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200549339-sec-s8_appearance-88af7a.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200549811-sec-s9_storage-dd8cf7.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200550580-sec-s10_faq-32c348.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M8TV5RWWJ0FC10X5VAC5MH28/published/1796200551256-sec-s11_notice-808924.jpg"
-   ],
-   "orderCutoffTime": "09:00",
-   "allowsDesiredShippingDate": false,
-   "jejuShippable": true,
-   "jejuExtraShippingFee": 3000,
-   "remoteShippable": true,
-   "remoteExtraShippingFee": 7000,
-   "options": [
-    {
-     "id": "01M8TV5RXR9JXP5W33FJGW6HKE",
-     "name": "500g 1봉",
-     "prefixName": "",
-     "price": 17000
-    },
-    {
-     "id": "01M8TV5RXR2G0KYESQYYRHRS3K",
-     "name": "100g 5봉",
-     "prefixName": "",
-     "price": 18400
-    },
-    {
-     "id": "01M8TV5RXR6FPNEQKM3AYRGT32",
-     "name": "500g 2봉",
-     "prefixName": "",
-     "price": 31500
-    },
-    {
-     "id": "01M8TV5RXSH5QEV0ZQWZ93WY8J",
-     "name": "100g 10봉",
-     "prefixName": "",
-     "price": 34300
-    },
-    {
-     "id": "01M8TV5RXRZTXN4BERW90VKQCS",
-     "name": "500g 3봉",
-     "prefixName": "",
-     "price": 42500
-    }
-   ],
-   "minPrice": 17000,
-   "maxPrice": 42500,
-   "optionCount": 5
   },
   {
    "id": "01M6GB60SD6G95V0W9XASTKA72",
@@ -1994,53 +1931,6 @@
    ],
    "minPrice": 11000,
    "maxPrice": 31800,
-   "optionCount": 4
-  },
-  {
-   "id": "01M36NNGW4AQC3CR126MACW11J",
-   "name": "유기농 깐밤",
-   "prefixName": "✅",
-   "origin": "충남 공주",
-   "category": "seasonal",
-   "categoryLabel": "감·밤·건과",
-   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M36PE58T6R6GQRR3FFK5PP4B.webp",
-   "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M36P4W3190MKNG51ZDDAQD8N.webp"
-   ],
-   "orderCutoffTime": "09:00",
-   "allowsDesiredShippingDate": false,
-   "jejuShippable": false,
-   "jejuExtraShippingFee": 3000,
-   "remoteShippable": false,
-   "remoteExtraShippingFee": 7000,
-   "options": [
-    {
-     "id": "01M36NNGXBEX9YJ588J3EM01V0",
-     "name": "250g 1팩",
-     "prefixName": "",
-     "price": 12700
-    },
-    {
-     "id": "01M36NNGXB2WM5Z6XZ91KYCXAD",
-     "name": "250g 2팩",
-     "prefixName": "",
-     "price": 20400
-    },
-    {
-     "id": "01M36NNGXBS890C1QR6BS8BWNX",
-     "name": "250g 3팩",
-     "prefixName": "",
-     "price": 28000
-    },
-    {
-     "id": "01M36NNGXBGNQHEQ6ZPQ6AXW6X",
-     "name": "250g 4팩",
-     "prefixName": "",
-     "price": 36400
-    }
-   ],
-   "minPrice": 12700,
-   "maxPrice": 36400,
    "optionCount": 4
   },
   {
