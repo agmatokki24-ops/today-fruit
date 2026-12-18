@@ -1026,6 +1026,7 @@
     var postal = digitsOnly(els.authPostalCode && els.authPostalCode.value || "").slice(0, 5);
     var address = String(els.authAddress && els.authAddress.value || "").trim();
     var addressDetail = String(els.authAddressDetail && els.authAddressDetail.value || "").trim();
+    var marketingAgreed = !!(els.authAgreeMarketing && els.authAgreeMarketing.checked);
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setAuthError("이메일 형식을 확인해 주세요."); return; }
     if (password.length < 6) { setAuthError("비밀번호는 6자 이상이어야 합니다."); return; }
@@ -1057,7 +1058,8 @@
               phone: phone,
               postal_code: postal,
               address: address,
-              address_detail: addressDetail
+              address_detail: addressDetail,
+              marketing_agreed: marketingAgreed
             }
           }
         })
@@ -1140,6 +1142,9 @@
       state.addresses = [];
       state.checkoutAddressChoice = "manual";
       state.orders = [];
+      if (els.myMarketingAgreed) els.myMarketingAgreed.checked = false;
+      if (els.myMarketingAgreedAt) els.myMarketingAgreedAt.textContent = "";
+      if (els.marketingStatus) els.marketingStatus.textContent = "";
       syncAuthUi();
       setReviewFormState();
       if (els.myOrdersList) els.myOrdersList.innerHTML = "";
@@ -1189,6 +1194,9 @@
     state.orders = [];
     state.csInquiries = [];
     state.orderCancelling = "";
+    if (els.myMarketingAgreed) els.myMarketingAgreed.checked = false;
+    if (els.myMarketingAgreedAt) els.myMarketingAgreedAt.textContent = "";
+    if (els.marketingStatus) els.marketingStatus.textContent = "";
     syncAuthUi();
     setReviewFormState();
     if (els.myOrdersList) els.myOrdersList.innerHTML = "";
@@ -1267,6 +1275,7 @@
     if (!MEMBER_MODE) { openAuth("login"); return; }
     if (!state.user) { openAuth("login", "mypage"); return; }
     if (els.myAccountEmail) els.myAccountEmail.textContent = state.user.email || "";
+    if (els.marketingStatus) els.marketingStatus.textContent = "";
     fillProfileForm(state.profile || {});
     renderAddressList();
     resetWithdrawUi();
@@ -1296,6 +1305,64 @@
     els.profileName.value = profile.name || "";
     if (els.myNicknameInput) els.myNicknameInput.value = profile.nickname || "";
     if (els.profilePhone) els.profilePhone.value = profile.phone || "";
+    if (els.myMarketingAgreed) els.myMarketingAgreed.checked = !!profile.marketing_agreed;
+    renderMarketingAgreedHint(profile);
+  }
+
+  /* 마이페이지 — 마케팅 활용 및 광고성 정보 수신 동의(선택) */
+  function formatMarketingAgreedAt(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    function pad(n) { return n < 10 ? "0" + n : String(n); }
+    return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function marketingAgreedHintText(profile) {
+    if (profile && profile.marketing_agreed) {
+      var when = formatMarketingAgreedAt(profile.marketing_agreed_at);
+      return when
+        ? "마케팅 정보 수신에 동의했습니다. (동의 시각: " + when + ")"
+        : "마케팅 정보 수신에 동의했습니다.";
+    }
+    return "현재 마케팅 정보 수신에 동의하지 않았습니다. 동의하지 않아도 서비스 이용에는 제한이 없습니다.";
+  }
+
+  function renderMarketingAgreedHint(profile) {
+    if (els.myMarketingAgreedAt) els.myMarketingAgreedAt.textContent = marketingAgreedHintText(profile);
+  }
+
+  function saveMarketing() {
+    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login"); return; }
+    var agreed = !!(els.myMarketingAgreed && els.myMarketingAgreed.checked);
+    var agreedAt = agreed ? new Date().toISOString() : null;
+    if (els.marketingSaveBtn) { els.marketingSaveBtn.disabled = true; els.marketingSaveBtn.textContent = "저장 중…"; }
+    if (els.marketingStatus) els.marketingStatus.textContent = "";
+
+    sb.from("profiles")
+      .update({ marketing_agreed: agreed, marketing_agreed_at: agreedAt })
+      .eq("id", state.user.id)
+      .then(function (res) {
+        if (els.marketingSaveBtn) { els.marketingSaveBtn.disabled = false; els.marketingSaveBtn.textContent = "마케팅 수신 설정 저장"; }
+        if (res && res.error) {
+          if (els.marketingStatus) {
+            els.marketingStatus.textContent = "저장하지 못했습니다. " + (res.error.message || "잠시 후 다시 시도해 주세요.");
+          }
+          return;
+        }
+        state.profile = Object.assign({}, state.profile || {}, {
+          marketing_agreed: agreed,
+          marketing_agreed_at: agreedAt
+        });
+        renderMarketingAgreedHint(state.profile);
+        if (els.marketingStatus) {
+          els.marketingStatus.textContent = agreed
+            ? "마케팅 정보 수신에 동의했습니다."
+            : "마케팅 정보 수신 동의를 철회했습니다. 서비스 이용에는 제한이 없습니다.";
+        }
+        toast(agreed ? "마케팅 정보 수신에 동의했습니다." : "마케팅 정보 수신 동의를 철회했습니다.");
+      });
   }
 
   function prefillCheckoutFromProfile() {
@@ -2356,7 +2423,12 @@
   /* 약관 · 정책                                                          */
   /* ------------------------------------------------------------------ */
 
-  var LEGAL_TITLES = { terms: "이용약관", privacy: "개인정보처리방침", policy: "교환·환불·배송 정책" };
+  var LEGAL_TITLES = {
+    terms: "이용약관",
+    privacy: "개인정보처리방침",
+    policy: "교환·환불·배송 정책",
+    marketing: "마케팅 정보 수신 동의 안내"
+  };
 
   function openLegal(kind) {
     var key = LEGAL_TITLES[kind] ? kind : "terms";
@@ -2364,6 +2436,7 @@
     if (els.termsContent) els.termsContent.hidden = key !== "terms";
     if (els.privacyContent) els.privacyContent.hidden = key !== "privacy";
     if (els.policyContent) els.policyContent.hidden = key !== "policy";
+    if (els.marketingContent) els.marketingContent.hidden = key !== "marketing";
     openModal(els.legalModal);
     var panel = els.legalModal.querySelector(".modal-panel");
     if (panel) panel.scrollTop = 0;
@@ -3446,6 +3519,7 @@
       });
     }
     els.profileForm.addEventListener("submit", saveProfile);
+    if (els.marketingSaveBtn) els.marketingSaveBtn.addEventListener("click", saveMarketing);
     els.logoutBtn.addEventListener("click", signOut);
     if (els.withdrawBtn) els.withdrawBtn.addEventListener("click", openWithdrawConfirm);
     if (els.withdrawCancelBtn) els.withdrawCancelBtn.addEventListener("click", closeWithdrawConfirm);
@@ -3721,15 +3795,16 @@
       "authNameField", "authNicknameField", "authNickname", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
       "authTabLogin", "authTabSignup",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
-      "authAgreeFields", "authAgreeTerms", "authAgreePrivacy",
+      "authAgreeFields", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
       "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
+      "myMarketingAgreed", "myMarketingAgreedAt", "marketingSaveBtn", "marketingStatus",
       "withdrawBtn", "withdrawConfirmBox", "withdrawAgree", "withdrawError", "withdrawConfirmBtn", "withdrawCancelBtn",
       "addressList", "addressEmpty", "addressLoading", "addressForm", "addAddressBtn",
       "addressLabel", "addressRecipient", "addressPhone", "addressPostalCode", "addressPostcodeBtn",
       "addressLine", "addressDetail", "addressPostcodeNote", "addressDefault", "addressFormError",
       "addressSaveBtn", "addressCancelBtn",
-      "legalModal", "legalTitle", "termsContent", "privacyContent", "policyContent",
+      "legalModal", "legalTitle", "termsContent", "privacyContent", "policyContent", "marketingContent",
       "csModal", "csTitle", "csSubtitle", "csTabAi", "csTabForm", "csTabHistory", "csAiPane", "csFormPane", "csHistoryPane",
       "csAiMessages", "csAiChips", "csAiForm", "csAiInput", "csAiSendBtn",
       "csForm", "csOrderSelect", "csCategorySelect", "csRuleNotice", "csPhotoFields",
