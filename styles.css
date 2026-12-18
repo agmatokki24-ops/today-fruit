@@ -930,7 +930,8 @@ a { color: inherit; }
     right: 12px;
   }
   .gallery-main {
-    max-height: 82vw;
+    width: 100%;
+    aspect-ratio: 1 / 1;
   }
   .product-info {
     padding: 18px 16px 0;
