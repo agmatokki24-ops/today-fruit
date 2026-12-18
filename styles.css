@@ -620,6 +620,8 @@ a { color: inherit; }
 
 .drawer { position: fixed; inset: 0; z-index: 90; display: flex; justify-content: flex-end; }
 #authModal { z-index: 105; }
+/* 회원가입 모달 위에서도 약관·정책(마케팅 정보 수신 동의 안내 포함)이 보이도록 */
+#legalModal { z-index: 110; }
 .drawer[hidden] { display: none; }
 .drawer-backdrop {
   position: absolute; inset: 0; background: rgba(35, 24, 13, 0.42);
