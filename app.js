@@ -1092,11 +1092,14 @@
     }
   }
 
+  var AUTH_VERIFY_SENT_MSG = "가입 확인 메일을 보냈어요. 메일함(스팸함 포함)의 인증 링크를 누른 뒤 로그인해 주세요.";
+  var AUTH_UNCONFIRMED_MSG = "이메일 인증이 아직 완료되지 않았어요. 메일함(스팸함 포함)의 인증 링크를 먼저 눌러주세요.";
+
   function authErrorMessage(error) {
     var msg = String((error && (error.message || error.error_description)) || "");
     var code = String((error && error.code) || "");
     if (/invalid login credentials/i.test(msg)) return "이메일 또는 비밀번호가 올바르지 않습니다.";
-    if (/email not confirmed/i.test(msg)) return "이메일 인증이 남아 있습니다. 받은 메일함의 인증 링크를 눌러 주세요.";
+    if (/email not confirmed/i.test(msg) || code === "email_not_confirmed") return AUTH_UNCONFIRMED_MSG;
     if (/user already registered/i.test(msg)) return "이미 가입된 이메일입니다. 로그인해 주세요.";
     if (/password should be at least/i.test(msg)) return "비밀번호는 6자 이상이어야 합니다.";
     if (/email address .* is invalid|invalid email/i.test(msg)) return "이메일 형식을 확인해 주세요.";
@@ -1163,6 +1166,7 @@
         : '아직 회원이 아니신가요? <button type="button" class="link-button" id="authSwitchLink">회원가입</button>';
     }
     if (els.authPassword) els.authPassword.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+    hideAuthVerifyBox();
     if (els.authError) els.authError.textContent = "";
   }
 
@@ -1251,13 +1255,43 @@
         els.authSubmitBtn.disabled = false;
         els.authSubmitBtn.textContent = isSignup ? "가입하기" : "로그인";
       }
-      if (res && res.error) { setAuthError(authErrorMessage(res.error)); return; }
+      if (res && res.error) {
+        // 미인증 이메일로 로그인 → 안내 문구 + 인증 메일 재발송 버튼
+        if (!isSignup && isEmailNotConfirmedError(res.error)) {
+          setAuthError(AUTH_UNCONFIRMED_MSG);
+          showAuthVerifyBox("메일이 보이지 않으면 아래 버튼으로 인증 메일을 다시 보내 드릴게요.");
+          return;
+        }
+        // 이미 가입된 이메일로 회원가입 → 로그인 폼으로 전환(입력한 이메일 유지)
+        if (isSignup && /user already registered/i.test(String(res.error.message || ""))) {
+          setAuthMode("login");
+          setAuthError("이미 가입된 이메일입니다. 로그인해 주세요.");
+          showAuthVerifyBox("메일함(스팸함 포함)의 인증 링크를 누른 뒤 로그인해 주세요. 인증 메일이 오지 않았다면 다시 보내 드릴게요.");
+          return;
+        }
+        setAuthError(authErrorMessage(res.error));
+        return;
+      }
 
       var session = res && res.data ? res.data.session : null;
       var user = res && res.data ? res.data.user : null;
 
       if (isSignup && !session) {
-        setAuthError("가입 확인 메일을 보냈습니다. 메일함의 인증 링크를 누른 뒤 로그인해 주세요.");
+        // 이메일 인증(Confirm email)이 켜져 있으면 가입 직후에는 세션이 없다.
+        // 이미 가입된 이메일이면 Supabase 가 identities 가 빈 사용자를 돌려준다(계정 열거 방지).
+        var alreadyRegistered = !!(user && user.identities && user.identities.length === 0);
+        setAuthMode("login");
+        if (els.authEmail && !els.authEmail.value) els.authEmail.value = email;
+        if (els.authPassword) els.authPassword.value = "";
+        if (alreadyRegistered) {
+          setAuthError("이미 가입된 이메일입니다. 로그인해 주세요.");
+          showAuthVerifyBox("메일함(스팸함 포함)의 인증 링크를 누른 뒤 로그인해 주세요. 인증 메일이 오지 않았다면 다시 보내 드릴게요.");
+        } else {
+          if (els.authError) els.authError.textContent = "";
+          showAuthVerifyBox(AUTH_VERIFY_SENT_MSG);
+          toast(AUTH_VERIFY_SENT_MSG);
+        }
+        if (els.authPassword) els.authPassword.focus({ preventScroll: true });
         return;
       }
 
@@ -1307,6 +1341,49 @@
   function setAuthError(message) {
     if (els.authError) els.authError.textContent = message || "";
     if (message) toast(message);
+  }
+
+  function hideAuthVerifyBox() {
+    if (els.authVerifyBox) els.authVerifyBox.hidden = true;
+    if (els.authVerifyText) els.authVerifyText.textContent = "";
+    if (els.authResendBtn) {
+      els.authResendBtn.disabled = false;
+      els.authResendBtn.textContent = "인증 메일 다시 보내기";
+    }
+  }
+
+  function showAuthVerifyBox(message) {
+    if (els.authVerifyBox) els.authVerifyBox.hidden = false;
+    if (els.authVerifyText) els.authVerifyText.textContent = message || "";
+    if (els.authResendBtn) {
+      els.authResendBtn.disabled = false;
+      els.authResendBtn.textContent = "인증 메일 다시 보내기";
+    }
+  }
+
+  function isEmailNotConfirmedError(error) {
+    var msg = String((error && (error.message || error.error_description)) || "");
+    var code = String((error && error.code) || "");
+    return /email not confirmed/i.test(msg) || code === "email_not_confirmed";
+  }
+
+  function resendAuthEmail() {
+    if (!MODE_HAS_AUTH()) { toast("회원 기능이 아직 설정되지 않았습니다."); return; }
+    var email = String(els.authEmail && els.authEmail.value || "").trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAuthError("이메일을 입력해 주세요.");
+      if (els.authEmail) els.authEmail.focus({ preventScroll: true });
+      return;
+    }
+    if (els.authResendBtn) { els.authResendBtn.disabled = true; els.authResendBtn.textContent = "보내는 중…"; }
+    sb.auth.resend({ type: "signup", email: email }).then(function (res) {
+      if (els.authResendBtn) { els.authResendBtn.disabled = false; els.authResendBtn.textContent = "인증 메일 다시 보내기"; }
+      if (res && res.error) { setAuthError(authErrorMessage(res.error)); return; }
+      var okMsg = "인증 메일을 다시 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.";
+      if (els.authError) els.authError.textContent = "";
+      showAuthVerifyBox(okMsg);
+      toast(okMsg);
+    });
   }
 
   function applyUser(user) {
@@ -4412,6 +4489,7 @@
     });
     els.authTabLogin.addEventListener("click", function () { setAuthMode("login"); });
     els.authTabSignup.addEventListener("click", function () { setAuthMode("signup"); });
+    if (els.authResendBtn) els.authResendBtn.addEventListener("click", resendAuthEmail);
     if (els.authPassword) els.authPassword.addEventListener("input", function () { updatePasswordMatchError(false); });
     if (els.authPasswordConfirm) els.authPasswordConfirm.addEventListener("input", function () { updatePasswordMatchError(false); });
     els.authForm.addEventListener("submit", submitAuth);
@@ -4728,7 +4806,7 @@
       "customerRequest", "confirmCopyAccount",
       "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
       "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authPasswordConfirmField", "authPasswordConfirm", "authPasswordMatchError", "authName", "authPhone",
-      "authNameField", "authNicknameField", "authNickname", "authReferralField", "authReferralCode", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
+      "authNameField", "authNicknameField", "authNickname", "authReferralField", "authReferralCode", "authPhoneField", "authSubmitBtn", "authError", "authVerifyBox", "authVerifyText", "authResendBtn", "authNotice", "authSwitchHint",
       "authTabLogin", "authTabSignup",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
       "authAgreeFields", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing",

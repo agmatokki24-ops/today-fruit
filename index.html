@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181815">
+  <link rel="stylesheet" href="styles.css?v=202612181915">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181815" defer></script>
-  <script src="app.js?v=202612181815" defer></script>
+  <script src="config.js?v=202612181915" defer></script>
+  <script src="app.js?v=202612181915" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -684,11 +684,15 @@
           <p class="agree-hint">이메일·문자·알림톡으로 할인 쿠폰, 제철 과일 소식 등 광고성 정보를 보내 드립니다. 동의하지 않아도 회원가입과 서비스 이용에는 제한이 없으며, 마이페이지에서 언제든 철회할 수 있습니다.</p>
         </div>
         <p class="field-error" id="authError" role="alert"></p>
+        <div class="auth-verify-box" id="authVerifyBox" hidden>
+          <p id="authVerifyText" role="status"></p>
+          <button type="button" class="btn btn-outline btn-compact" id="authResendBtn">인증 메일 다시 보내기</button>
+        </div>
         <button type="submit" class="btn btn-primary btn-lg btn-block" id="authSubmitBtn">로그인</button>
       </form>
 
       <p class="auth-foot" id="authSwitchHint">아직 회원이 아니신가요? <button type="button" class="link-button" id="authSwitchLink">회원가입</button></p>
-      <p class="auth-foot muted">비밀번호를 잊으셨다면 고객문의로 알려 주세요.</p>
+      <p class="auth-foot muted">가입하면 입력한 이메일로 가입 확인(인증) 메일이 발송되며, 메일의 인증 링크를 누른 뒤 로그인할 수 있습니다. 비밀번호를 잊으셨다면 고객문의로 알려 주세요.</p>
     </div>
   </div>
 
@@ -993,7 +997,7 @@
           <h3>제3조 (약관의 효력과 변경)</h3>
           <p>이 약관은 쇼핑몰 화면에 게시함으로써 효력이 발생합니다. 회사가 약관을 변경하는 경우 시행일 7일 전(회원에게 불리한 변경은 30일 전)부터 공지하며, 공지 후 계속 이용하면 변경에 동의한 것으로 봅니다.</p>
           <h3>제4조 (회원가입 및 계정 관리)</h3>
-          <p>회원은 만 14세 이상만 가입할 수 있으며, 이메일과 비밀번호로 가입하고 실제 정보를 입력해야 합니다. 계정 정보의 관리 책임은 회원에게 있고, 도용을 알게 된 경우 즉시 회사에 알려야 합니다. 회사는 다음에 해당하면 이용을 제한할 수 있습니다: 타인 정보 도용, 비정상적 주문·결제 반복, 회사 업무 방해.</p>
+          <p>회원은 만 14세 이상만 가입할 수 있으며, 이메일과 비밀번호로 가입하고 실제 정보를 입력해야 합니다. 가입 시 입력한 이메일로 발송되는 가입 확인 메일의 인증 링크를 눌러 이메일 인증을 마쳐야 로그인할 수 있습니다. 계정 정보의 관리 책임은 회원에게 있고, 도용을 알게 된 경우 즉시 회사에 알려야 합니다. 회사는 다음에 해당하면 이용을 제한할 수 있습니다: 타인 정보 도용, 비정상적 주문·결제 반복, 회사 업무 방해.</p>
           <h3>제5조 (주문과 계약의 성립)</h3>
           <p>주문은 회원이 상품·옵션·수량·배송지를 확인하고 결제를 완료한 때 성립합니다. 결제 완료 후 산지(공급처)의 품절·판매중단으로 발주가 불가능한 경우, 회사는 해당 주문의 결제를 즉시 자동 취소(환불)하고 사용한 쿠폰을 복구합니다. 회사는 다음의 경우 주문을 취소할 수 있고, 이미 결제된 금액은 전액 환불합니다: 재고·출고 불가, 배송지 정보 오류, 결제 승인 취소, 가격 표시 오류.</p>
           <h3>제6조 (결제)</h3>
@@ -1029,7 +1033,7 @@
           </ul>
           <p><strong>만 14세 미만 아동</strong>은 회원가입할 수 없으며, 회사는 만 14세 미만 아동의 개인정보를 수집하지 않습니다. 보호자는 회원가입 시 만 14세 이상 확인 체크로 연령을 확인합니다.</p>
           <h3>2. 개인정보의 처리 목적</h3>
-          <p>회원 식별 및 로그인, 주문 접수·결제·배송 이행, 고객 문의 응대, 교환·환불 처리, 법령상 의무 이행, 서비스 부정 이용 방지에 사용합니다. 리뷰에는 작성자의 닉네임을 가운데를 가린 형태(예: 과일조아 → 과**아)로만 상품 페이지에 공개 게시하며, 리뷰 작성 시 입력한 이름·닉네임 원문은 외부에 공개하지 않습니다.</p>
+          <p>회원 식별 및 로그인, 가입 시 이메일 인증(가입 확인 메일 발송), 주문 접수·결제·배송 이행, 고객 문의 응대, 교환·환불 처리, 법령상 의무 이행, 서비스 부정 이용 방지에 사용합니다. 리뷰에는 작성자의 닉네임을 가운데를 가린 형태(예: 과일조아 → 과**아)로만 상품 페이지에 공개 게시하며, 리뷰 작성 시 입력한 이름·닉네임 원문은 외부에 공개하지 않습니다.</p>
           <h3>3. 보유 및 이용 기간</h3>
           <p>회원 정보는 회원 탈퇴 시까지 보유·이용합니다. 관련 법령에 따라 계약 또는 청약철회 등에 관한 기록 5년, 대금 결제 및 재화 공급에 관한 기록 5년, 소비자 불만 또는 분쟁 처리에 관한 기록 3년, 표시·광고에 관한 기록 6개월을 보관합니다.</p>
           <p>회원이 탈퇴하면 회원 정보(이름·닉네임·연락처·이메일), 저장된 배송지, 리뷰, 고객문의 내용은 즉시 삭제되고, 고객문의에 첨부한 사진(cs-photos 저장소)도 탈퇴 즉시 파기됩니다. 법령상 보관이 필요한 주문·결제 기록은 이름·연락처·우편번호·주소·요청사항을 "탈퇴회원"·"000-0000-0000"·"00000"·"탈퇴회원 정보 삭제"로 마스킹(비식별화)하여 개인을 식별할 수 없는 상태로 보관하며, 상품·금액·주문번호·결제수단 등 거래 기록만 남깁니다.</p>
@@ -1045,7 +1049,7 @@
             <li>Supabase Inc. — 회원·주문 데이터베이스 및 고객문의 사진 저장소(Supabase Storage) 보관. 리전: 대한민국 서울(ap-northeast-2) — 국내 보관</li>
             <li>Amazon Web Services Korea(서울 리전 Lightsail) — 주문 처리 서버 운영</li>
             <li>토스페이먼츠 — 전자결제 처리</li>
-            <li>Google LLC — Gmail SMTP를 이용한 주문 접수·품절 자동 환불 등 거래 필수 안내 메일 발송, Google Fonts(Noto Sans KR) 폰트 제공</li>
+            <li>Google LLC — Gmail SMTP를 이용한 회원가입 이메일 인증(가입 확인) 메일 및 주문 접수·품절 자동 환불 등 거래 필수 안내 메일 발송, Google Fonts(Noto Sans KR) 폰트 제공</li>
             <li>Cloudflare, Inc. — 웹 보안·DDoS 방어 및 CDN 전송</li>
             <li>jsDelivr(Prospect One Sp. z o.o.) — 오픈소스 CDN을 통한 Pretendard 폰트·Supabase JS SDK 파일 전송</li>
             <li>GitHub, Inc. — GitHub Pages 정적 웹사이트 호스팅</li>
@@ -1053,7 +1057,7 @@
           <h3>6. 개인정보의 국외 이전</h3>
           <p>회사의 데이터베이스·저장소(Supabase)와 주문 서버(AWS Lightsail)는 대한민국 서울 리전에 있어 국외로 이전되지 않습니다. 다만 아래 해외 사업자의 폰트·보안·호스팅·메일 서비스를 이용하면서 접속 정보 등이 국외로 전송됩니다.</p>
           <ul>
-            <li><strong>Google LLC (미국)</strong> — ① Google Fonts 로딩: 접속 IP, 브라우저 정보 / 사이트 접속 즉시, HTTPS 요청으로 전송 / 거부: 브라우저에서 외부 폰트 차단 또는 서비스 이용 중단(기본 글꼴로 표시됨). ② Gmail SMTP: 이메일 주소, 이름, 주문 내용(주문번호·상품·금액) / 주문 접수·품절 자동 환불 등 거래 안내 메일 발송 시, TLS 이메일 전송 / 거부: 고객문의로 요청 시 메일 발송 제외(단, 주문·환불 안내를 받을 수 없습니다).</li>
+            <li><strong>Google LLC (미국)</strong> — ① Google Fonts 로딩: 접속 IP, 브라우저 정보 / 사이트 접속 즉시, HTTPS 요청으로 전송 / 거부: 브라우저에서 외부 폰트 차단 또는 서비스 이용 중단(기본 글꼴로 표시됨). ② Gmail SMTP: 이메일 주소, 이름, 주문 내용(주문번호·상품·금액) / 회원가입 이메일 인증(가입 확인) 메일 및 주문 접수·품절 자동 환불 등 거래 안내 메일 발송 시, TLS 이메일 전송 / 거부: 고객문의로 요청 시 메일 발송 제외(단, 가입 확인 메일을 받을 수 없어 회원가입이 제한되며 주문·환불 안내도 받을 수 없습니다).</li>
             <li><strong>Cloudflare, Inc. (미국)</strong> — 접속 IP, 요청 정보(보안·DDoS 방어, CDN) / 사이트·API 접속 시 자동 전송 / 거부: 서비스 이용 중단 외에는 거부 수단이 제한됩니다(보안 처리를 위한 필수 경로).</li>
             <li><strong>jsDelivr (Prospect One Sp. z o.o., 폴란드)</strong> — 접속 IP, 브라우저 정보 / 사이트 접속 즉시, HTTPS 요청으로 Pretendard 폰트·Supabase JS SDK 파일 전송 / 거부: 브라우저의 제3자 요청 차단 또는 서비스 이용 중단(로그인 등 일부 기능 제한).</li>
             <li><strong>GitHub, Inc. (미국)</strong> — 접속 IP, 요청 URL, 브라우저 정보 / 사이트 접속 즉시(GitHub Pages 정적 호스팅) / 거부: 서비스 이용 중단.</li>
