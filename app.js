@@ -51,6 +51,10 @@
   var PENDING_KEY = "today-fruit.pending.v1";
   var REVIEWED_KEY = "today-fruit.reviewed.v1";
 
+  // 쿠폰 정책 — migration_coupons.sql · 주문 서버(main.py)와 같은 값
+  var COUPON_DISCOUNT = 1000;
+  var COUPON_MIN_ORDER = 15000;
+
   var STATUS_LABELS = {
     pending_payment: "결제 대기",
     paid: "결제 완료",
@@ -157,6 +161,8 @@
     profile: null,
     addresses: [],
     checkoutAddressChoice: "manual",
+    coupons: [],
+    checkoutCouponChoice: "",
     orders: [],
     authMode: "login",
     afterAuth: "",
@@ -301,6 +307,10 @@
   }
 
   function digitsOnly(text) { return String(text || "").replace(/[^0-9]/g, ""); }
+
+  function normalizeReferralCode(raw) {
+    return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  }
 
   function formatDate(value) {
     if (!value) return "";
@@ -1013,6 +1023,8 @@
     if (els.authPasswordMatchError) { els.authPasswordMatchError.textContent = ""; els.authPasswordMatchError.hidden = true; }
     if (els.authNameField) els.authNameField.hidden = !isSignup;
     if (els.authNicknameField) els.authNicknameField.hidden = !isSignup;
+    if (els.authReferralField) els.authReferralField.hidden = !isSignup;
+    if (els.authReferralCode && !isSignup) els.authReferralCode.value = "";
     if (els.authPhoneField) els.authPhoneField.hidden = !isSignup;
     if (els.authAddressFields) els.authAddressFields.hidden = !isSignup;
     if (els.authAgreeFields) els.authAgreeFields.hidden = !isSignup;
@@ -1054,6 +1066,7 @@
     var address = String(els.authAddress && els.authAddress.value || "").trim();
     var addressDetail = String(els.authAddressDetail && els.authAddressDetail.value || "").trim();
     var marketingAgreed = !!(els.authAgreeMarketing && els.authAgreeMarketing.checked);
+    var referralCode = normalizeReferralCode(els.authReferralCode && els.authReferralCode.value || "");
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setAuthError("이메일 형식을 확인해 주세요."); return; }
     if (password.length < 6) { setAuthError("비밀번호는 6자 이상이어야 합니다."); return; }
@@ -1070,6 +1083,9 @@
       if (nicknameLength(nickname) < 2 || nicknameLength(nickname) > 20) {
         setAuthError("닉네임은 2~20자로 입력해 주세요."); return;
       }
+      if (referralCode && !/^[A-Z0-9]{8}$/.test(referralCode)) {
+        setAuthError("추천인 코드는 영문 대문자와 숫자 8자리입니다. (예: K7M2QX9A)"); return;
+      }
       if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) {
         setAuthError("휴대폰 번호 형식으로 입력해 주세요. (예: 010-1234-5678)"); return;
       }
@@ -1081,25 +1097,7 @@
 
     if (els.authSubmitBtn) { els.authSubmitBtn.disabled = true; els.authSubmitBtn.textContent = isSignup ? "가입 중…" : "로그인 중…"; }
 
-    var request = isSignup
-      ? sb.auth.signUp({
-          email: email,
-          password: password,
-          options: {
-            data: {
-              name: name,
-              nickname: nickname,
-              phone: phone,
-              postal_code: postal,
-              address: address,
-              address_detail: addressDetail,
-              marketing_agreed: marketingAgreed
-            }
-          }
-        })
-      : sb.auth.signInWithPassword({ email: email, password: password });
-
-    request.then(function (res) {
+    var finishSubmit = function (res) {
       if (els.authSubmitBtn) {
         els.authSubmitBtn.disabled = false;
         els.authSubmitBtn.textContent = isSignup ? "가입하기" : "로그인";
@@ -1118,7 +1116,43 @@
       closeModal(els.authModal, true);
       toast(isSignup ? "가입이 완료되었습니다. 환영합니다!" : "로그인했습니다.");
       afterAuthSuccess();
-    });
+    };
+
+    var sendAuthRequest = function () {
+      var metaData = {
+        name: name,
+        nickname: nickname,
+        phone: phone,
+        postal_code: postal,
+        address: address,
+        address_detail: addressDetail,
+        marketing_agreed: marketingAgreed
+      };
+      if (referralCode) metaData.referral_code = referralCode;
+      var request = isSignup
+        ? sb.auth.signUp({ email: email, password: password, options: { data: metaData } })
+        : sb.auth.signInWithPassword({ email: email, password: password });
+      request.then(finishSubmit);
+    };
+
+    if (isSignup && referralCode) {
+      // 추천인 코드가 실제 회원 코드인지 먼저 확인한다(가입 전이라 anon 도 실행 가능한 RPC).
+      // RPC 자체를 부를 수 없으면 가입은 그대로 진행하고, 서버(handle_new_user)가 최종 판정한다.
+      sb.rpc("check_referral_code", { p_code: referralCode }).then(function (chk) {
+        if (chk && chk.error) { sendAuthRequest(); return; }
+        if (!chk || chk.data !== true) {
+          if (els.authSubmitBtn) {
+            els.authSubmitBtn.disabled = false;
+            els.authSubmitBtn.textContent = "가입하기";
+          }
+          setAuthError("추천인 코드를 찾을 수 없습니다. 코드를 확인하시거나 비워 두고 가입해 주세요.");
+          return;
+        }
+        sendAuthRequest();
+      });
+      return;
+    }
+    sendAuthRequest();
   }
 
   function setAuthError(message) {
@@ -1175,7 +1209,11 @@
       state.profile = null;
       state.addresses = [];
       state.checkoutAddressChoice = "manual";
+      state.coupons = [];
+      state.checkoutCouponChoice = "";
       state.orders = [];
+      renderMyCoupons();
+      renderMyReferralCode();
       if (els.myMarketingAgreed) els.myMarketingAgreed.checked = false;
       if (els.myMarketingAgreedAt) els.myMarketingAgreedAt.textContent = "";
       if (els.marketingStatus) els.marketingStatus.textContent = "";
@@ -1225,9 +1263,13 @@
     state.profile = null;
     state.addresses = [];
     state.checkoutAddressChoice = "manual";
+    state.coupons = [];
+    state.checkoutCouponChoice = "";
     state.orders = [];
     state.csInquiries = [];
     state.orderCancelling = "";
+    renderMyCoupons();
+    renderMyReferralCode();
     if (els.myMarketingAgreed) els.myMarketingAgreed.checked = false;
     if (els.myMarketingAgreedAt) els.myMarketingAgreedAt.textContent = "";
     if (els.marketingStatus) els.marketingStatus.textContent = "";
@@ -1312,10 +1354,13 @@
     if (els.marketingStatus) els.marketingStatus.textContent = "";
     fillProfileForm(state.profile || {});
     renderAddressList();
+    renderMyReferralCode();
+    renderMyCoupons();
     resetWithdrawUi();
     openModal(els.myPageModal);
     loadOrderHistory();
     loadAddresses();
+    loadCoupons();
     if (!state.profile) loadProfile();
   }
 
@@ -1331,6 +1376,71 @@
       fillProfileForm(state.profile || {});
       prefillCheckoutFromProfile();
       updateReviewNicknameHint();
+      renderMyReferralCode();
+    });
+  }
+
+  /* 마이페이지 — 내 추천인 코드 · 보유 쿠폰 */
+  function couponExpired(coupon) {
+    if (!coupon || !coupon.expires_at) return false;
+    var t = new Date(coupon.expires_at).getTime();
+    if (isNaN(t)) return false;
+    return t <= Date.now();
+  }
+
+  function renderMyReferralCode() {
+    if (!els.myReferralCode) return;
+    var code = (state.profile && state.profile.referral_code) || "";
+    els.myReferralCode.textContent = code || "-";
+  }
+
+  function copyMyReferralCode() {
+    var code = (state.profile && state.profile.referral_code) || "";
+    if (!code) { toast("추천인 코드를 불러오는 중입니다. 잠시 후 다시 시도해 주세요."); return; }
+    copyText(code, "추천인 코드를 복사했습니다.");
+  }
+
+  function renderMyCoupons() {
+    if (!els.myCouponsList) return;
+    var list = state.coupons || [];
+    if (els.myCouponsLoading) els.myCouponsLoading.hidden = true;
+    if (!list.length) {
+      els.myCouponsList.innerHTML = "";
+      if (els.myCouponsEmpty) els.myCouponsEmpty.hidden = false;
+      return;
+    }
+    if (els.myCouponsEmpty) els.myCouponsEmpty.hidden = true;
+    els.myCouponsList.innerHTML = list.map(function (coupon) {
+      var expired = couponExpired(coupon);
+      var available = coupon.status === "available" && !expired;
+      var badge = available ? "사용 가능" : (coupon.status === "used" ? "사용 완료" : "기간 만료");
+      var discount = Number(coupon.discount_amount) || COUPON_DISCOUNT;
+      var minOrder = Number(coupon.min_order_amount) || COUPON_MIN_ORDER;
+      return (
+        '<li class="coupon-card' + (available ? "" : " is-inactive") + '" data-coupon-id="' + escapeHtml(coupon.id) + '">' +
+          '<div class="coupon-card-head">' +
+            '<strong>' + escapeHtml(coupon.title || "1,000원 할인 쿠폰") + '</strong>' +
+            '<span class="coupon-badge' + (available ? "" : " is-off") + '">' + badge + '</span>' +
+          '</div>' +
+          '<p class="coupon-card-desc">' + won(discount) + ' 할인 · ' + won(minOrder) + ' 이상 주문 시 사용 가능</p>' +
+          '<p class="coupon-card-meta">' + (coupon.expires_at ? ("사용 기한 " + formatDate(coupon.expires_at) + "까지") : "사용 기한 없음") + '</p>' +
+        '</li>'
+      );
+    }).join("");
+  }
+
+  function loadCoupons(callback) {
+    if (!MODE_HAS_AUTH() || !state.user) {
+      state.coupons = [];
+      renderMyCoupons();
+      if (typeof callback === "function") callback();
+      return;
+    }
+    sb.from("coupons").select("*").eq("user_id", state.user.id).order("created_at", { ascending: false }).then(function (res) {
+      if (res && !res.error && Array.isArray(res.data)) state.coupons = res.data;
+      else state.coupons = [];
+      renderMyCoupons();
+      if (typeof callback === "function") callback();
     });
   }
 
@@ -2517,6 +2627,68 @@
 
   function payOptions() { return PAY_MODE ? PAY_OPTIONS_PG : PAY_OPTIONS_DEPOSIT; }
 
+  /* 주문서 — 쿠폰 선택 · 할인 금액 실시간 반영 (1,000원 할인 · 15,000원 이상 · 1주문 1장) */
+  function couponUsableForAmount(coupon, subtotal) {
+    if (!coupon || coupon.status !== "available" || couponExpired(coupon)) return false;
+    var discount = Number(coupon.discount_amount) || 0;
+    var minOrder = Math.max(Number(coupon.min_order_amount) || COUPON_MIN_ORDER, COUPON_MIN_ORDER);
+    return discount === COUPON_DISCOUNT && subtotal >= minOrder;
+  }
+
+  function selectedCheckoutCoupon(subtotal) {
+    if (!state.checkoutCouponChoice) return null;
+    for (var i = 0; i < state.coupons.length; i++) {
+      if (String(state.coupons[i].id) === String(state.checkoutCouponChoice) && couponUsableForAmount(state.coupons[i], subtotal)) {
+        return state.coupons[i];
+      }
+    }
+    return null;
+  }
+
+  function renderCheckoutCoupons() {
+    var lines = cartLines();
+    var subtotal = lines.reduce(function (sum, l) { return sum + l.amount; }, 0);
+    if (els.checkoutCouponBox) els.checkoutCouponBox.hidden = !MEMBER_MODE;
+    if (!els.checkoutCoupon) { updateCheckoutTotals(); return; }
+    var usable = (state.coupons || []).filter(function (c) { return couponUsableForAmount(c, subtotal); });
+    els.checkoutCoupon.innerHTML = '<option value="">쿠폰 사용 안 함</option>' + usable.map(function (c) {
+      return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.title || "1,000원 할인 쿠폰") + ' · ' + won(Number(c.discount_amount) || COUPON_DISCOUNT) + ' 할인</option>';
+    }).join("");
+    var keep = "";
+    for (var i = 0; i < usable.length; i++) {
+      if (String(usable[i].id) === String(state.checkoutCouponChoice)) keep = String(usable[i].id);
+    }
+    state.checkoutCouponChoice = keep;
+    els.checkoutCoupon.value = keep;
+    els.checkoutCoupon.disabled = subtotal < COUPON_MIN_ORDER || !usable.length;
+    if (els.checkoutCouponNote) {
+      if (subtotal < COUPON_MIN_ORDER) {
+        els.checkoutCouponNote.textContent = "쿠폰은 상품 금액 " + won(COUPON_MIN_ORDER) + " 이상 주문부터 사용할 수 있습니다. (현재 " + won(subtotal) + ")";
+      } else if (usable.length) {
+        els.checkoutCouponNote.textContent = "1주문당 쿠폰 1장만 사용할 수 있습니다. 쿠폰을 고르면 총 결제 금액에서 " + won(COUPON_DISCOUNT) + "이 바로 차감됩니다.";
+      } else if (!(state.coupons || []).length) {
+        els.checkoutCouponNote.textContent = "사용 가능한 쿠폰이 없습니다. 회원가입 시 첫 가입 1,000원 쿠폰이 자동 발급됩니다.";
+      } else {
+        els.checkoutCouponNote.textContent = "지금 사용할 수 있는 쿠폰이 없습니다.";
+      }
+    }
+    updateCheckoutTotals();
+  }
+
+  function updateCheckoutTotals() {
+    var lines = cartLines();
+    var subtotal = lines.reduce(function (sum, l) { return sum + l.amount; }, 0);
+    var coupon = selectedCheckoutCoupon(subtotal);
+    var discount = coupon ? Math.min(Number(coupon.discount_amount) || COUPON_DISCOUNT, subtotal) : 0;
+    var total = Math.max(0, subtotal - discount);
+    if (els.checkoutSubtotal) els.checkoutSubtotal.textContent = won(subtotal);
+    if (els.checkoutDiscount) els.checkoutDiscount.textContent = discount ? ("-" + won(discount)) : won(0);
+    if (els.checkoutDiscountRow) els.checkoutDiscountRow.classList.toggle("is-active", !!discount);
+    if (els.checkoutTotal) els.checkoutTotal.textContent = won(total);
+    if (els.payAmount) els.payAmount.textContent = won(total);
+    return { subtotal: subtotal, discount: discount, total: total, coupon: coupon };
+  }
+
   function currentPayOption() {
     var options = payOptions();
     for (var i = 0; i < options.length; i++) {
@@ -2576,12 +2748,10 @@
     }
 
     var lines = cartLines();
-    var total = lines.reduce(function (sum, l) { return sum + l.amount; }, 0);
 
     els.checkoutItems.innerHTML = orderItemsMarkup(lines);
-    els.checkoutSubtotal.textContent = won(total);
-    els.checkoutTotal.textContent = won(total);
-    els.payAmount.textContent = won(total);
+    state.checkoutCouponChoice = "";
+    renderCheckoutCoupons();
 
     els.checkoutStep.hidden = false;
     els.confirmStep.hidden = true;
@@ -2589,9 +2759,11 @@
 
     renderPaymentMethods();
     if (MEMBER_MODE && state.user) {
-      // 로그인 회원: 저장된 배송지를 불러와 기본 배송지(없으면 첫 배송지)를 미리 선택한다.
+      // 로그인 회원: 저장된 배송지를 불러와 기본 배송지(없으면 첫 배송지)를 미리 선택하고,
+      // 보유 쿠폰을 불러와 주문서 쿠폰 선택지를 채운다.
       setupCheckoutAddresses();
       loadAddresses(function () { setupCheckoutAddresses(); });
+      loadCoupons(function () { renderCheckoutCoupons(); });
     } else {
       setupCheckoutAddresses();
     }
@@ -2799,13 +2971,17 @@
     return name.length > 90 ? name.slice(0, 90) : name;
   }
 
-  function buildLocalOrder(data, lines, total) {
+  function buildLocalOrder(data, lines, amounts) {
     var opt = currentPayOption();
     return {
       userOrderNumber: makeOrderNumber(),
       createdAt: new Date().toISOString(),
       items: lines,
-      totalAmount: total,
+      subtotalAmount: amounts.subtotal,
+      discountAmount: amounts.discount,
+      couponId: amounts.coupon ? amounts.coupon.id : null,
+      couponTitle: amounts.coupon ? (amounts.coupon.title || "") : "",
+      totalAmount: amounts.total,
       customer: {
         name: data.customerName,
         phone: data.customerPhone,
@@ -2844,8 +3020,8 @@
       return;
     }
 
-    var total = lines.reduce(function (sum, l) { return sum + l.amount; }, 0);
-    var order = buildLocalOrder(data, lines, total);
+    var amounts = updateCheckoutTotals();
+    var order = buildLocalOrder(data, lines, amounts);
 
     if (MEMBER_MODE && !state.user) {
       state.afterAuth = "checkout";
@@ -2866,6 +3042,9 @@
       user_id: state.user.id,
       status: "pending_payment",
       payment_method: order.payment.method,
+      subtotal_amount: order.subtotalAmount,
+      discount_amount: order.discountAmount,
+      coupon_id: order.couponId || null,
       total_amount: order.totalAmount,
       customer_name: order.customer.name,
       customer_phone: order.customer.phone,
@@ -3045,7 +3224,10 @@
           persistCart();
           updateCartUi();
           renderCart();
-          if (MEMBER_MODE && state.user) loadOrderHistory();
+          if (MEMBER_MODE && state.user) {
+            loadOrderHistory();
+            loadCoupons();
+          }
         } else {
           var detail = body && body.detail ? body.detail : body;
           var message = (detail && (detail.message || detail.code)) || "결제 승인에 실패했습니다.";
@@ -3265,6 +3447,8 @@
     els.customerAddressDetail.value = "";
     els.customerRequest.value = "";
     state.checkoutAddressChoice = "manual";
+    state.checkoutCouponChoice = "";
+    if (els.checkoutCoupon) els.checkoutCoupon.value = "";
     if (els.saveAddressOnOrder) els.saveAddressOnOrder.checked = false;
     if (els.checkoutAddressPicker) els.checkoutAddressPicker.hidden = true;
     if (els.saveAddressOnOrderField) els.saveAddressOnOrderField.hidden = true;
@@ -3456,6 +3640,12 @@
 
     // 주문서
     els.orderForm.addEventListener("submit", submitOrder);
+    if (els.checkoutCoupon) {
+      els.checkoutCoupon.addEventListener("change", function () {
+        state.checkoutCouponChoice = els.checkoutCoupon.value || "";
+        updateCheckoutTotals();
+      });
+    }
 
     els.customerPhone.addEventListener("input", function () {
       var digits = els.customerPhone.value.replace(/[^0-9]/g, "").slice(0, 11);
@@ -3554,6 +3744,7 @@
     }
     els.profileForm.addEventListener("submit", saveProfile);
     if (els.marketingSaveBtn) els.marketingSaveBtn.addEventListener("click", saveMarketing);
+    if (els.copyReferralCodeBtn) els.copyReferralCodeBtn.addEventListener("click", copyMyReferralCode);
     els.logoutBtn.addEventListener("click", signOut);
     if (els.withdrawBtn) els.withdrawBtn.addEventListener("click", openWithdrawConfirm);
     if (els.withdrawCancelBtn) els.withdrawCancelBtn.addEventListener("click", closeWithdrawConfirm);
@@ -3812,7 +4003,8 @@
       "reviewPrompt", "reviewPromptText", "reviewLoginBtn",
       "cartDrawer", "cartBody", "cartSubtotal", "cartTotal", "checkoutBtn",
       "checkoutModal", "checkoutStep", "checkoutTitle", "orderForm", "checkoutItems", "checkoutSubtotal",
-      "checkoutTotal", "postcodeBtn", "postcodeNote", "paymentMethods", "paymentNote", "depositorField",
+      "checkoutTotal", "checkoutCouponBox", "checkoutCoupon", "checkoutCouponNote", "checkoutDiscountRow", "checkoutDiscount",
+      "postcodeBtn", "postcodeNote", "paymentMethods", "paymentNote", "depositorField",
       "depositorName", "depositBox", "payBank", "payAccount", "payHolder", "payAmount", "copyAccountBtn",
       "payInfoBox", "agreePolicy", "formFootNote",
       "submitOrderBtn", "confirmStep", "confirmSuccess", "confirmFail", "confirmTitle", "confirmSubtitle",
@@ -3826,11 +4018,12 @@
       "customerRequest", "confirmCopyAccount",
       "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
       "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authPasswordConfirmField", "authPasswordConfirm", "authPasswordMatchError", "authName", "authPhone",
-      "authNameField", "authNicknameField", "authNickname", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
+      "authNameField", "authNicknameField", "authNickname", "authReferralField", "authReferralCode", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
       "authTabLogin", "authTabSignup",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
       "authAgreeFields", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
+      "myReferralCode", "copyReferralCodeBtn", "myCouponsList", "myCouponsEmpty", "myCouponsLoading",
       "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
       "myMarketingAgreed", "myMarketingAgreedAt", "marketingSaveBtn", "marketingStatus",
       "withdrawBtn", "withdrawConfirmBox", "withdrawAgree", "withdrawError", "withdrawConfirmBtn", "withdrawCancelBtn",

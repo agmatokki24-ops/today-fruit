@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181515">
+  <link rel="stylesheet" href="styles.css?v=202612181620">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181515" defer></script>
-  <script src="app.js?v=202612181515" defer></script>
+  <script src="config.js?v=202612181620" defer></script>
+  <script src="app.js?v=202612181620" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -347,7 +347,15 @@
             <div class="checkout-totals">
               <div><span>상품 금액</span><strong id="checkoutSubtotal">0원</strong></div>
               <div><span>배송비</span><strong class="free">무료</strong></div>
+              <div id="checkoutDiscountRow"><span>쿠폰 할인</span><strong id="checkoutDiscount">0원</strong></div>
               <div class="checkout-total"><span>총 결제 금액</span><strong id="checkoutTotal">0원</strong></div>
+            </div>
+            <div class="coupon-picker" id="checkoutCouponBox">
+              <label class="coupon-picker-label" for="checkoutCoupon">할인 쿠폰</label>
+              <select id="checkoutCoupon" aria-describedby="checkoutCouponNote">
+                <option value="">쿠폰 사용 안 함</option>
+              </select>
+              <p class="field-hint" id="checkoutCouponNote"></p>
             </div>
           </fieldset>
 
@@ -596,6 +604,11 @@
           <input id="authNickname" type="text" autocomplete="nickname" placeholder="과일조아 (리뷰에 일부 가려져 표시)" maxlength="20">
           <p class="field-hint">리뷰에 남길 이름입니다. 가운데를 가려서 보여 줍니다. (예: 과일조아 → 과**아)</p>
         </div>
+        <div class="field" id="authReferralField" hidden>
+          <label for="authReferralCode">추천인 코드 <span class="agree-optional-tag">(선택)</span></label>
+          <input id="authReferralCode" type="text" autocomplete="off" placeholder="추천인 코드 8자리 (예: K7M2QX9A)" maxlength="8" autocapitalize="characters" spellcheck="false">
+          <p class="field-hint">친구가 알려 준 추천인 코드를 입력하세요. 가입하면 <strong>첫 가입 1,000원 쿠폰</strong>이 바로 발급되고, 친구는 회원님의 첫 결제 완료 시 <strong>1,000원 추천 감사 쿠폰</strong>을 받습니다. (둘 다 15,000원 이상 주문 시 사용 가능)</p>
+        </div>
         <div class="field" id="authPhoneField" hidden>
           <label for="authPhone">휴대폰 번호</label>
           <input id="authPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
@@ -659,6 +672,22 @@
         <ul class="order-history" id="myOrdersList"></ul>
         <p class="empty-desc" id="myOrdersEmpty" hidden>아직 주문 내역이 없습니다.</p>
         <p class="inline-note" id="myOrdersLoading" hidden>주문 내역을 불러오는 중입니다…</p>
+      </section>
+
+      <section class="mypage-section" id="couponSection">
+        <h3>내 쿠폰 · 추천인 코드</h3>
+        <div class="referral-box">
+          <div class="referral-code-row">
+            <span class="referral-label">내 추천인 코드</span>
+            <strong id="myReferralCode">-</strong>
+            <button type="button" class="copy-btn" id="copyReferralCodeBtn">복사</button>
+          </div>
+          <p class="field-hint">친구가 회원가입 시 이 코드를 입력하고 <strong>첫 결제를 완료</strong>하면, 친구는 첫 가입 1,000원 쿠폰을, 회원님은 추천 감사 1,000원 쿠폰을 받습니다.</p>
+        </div>
+        <h4 class="coupon-subtitle">보유 쿠폰</h4>
+        <p class="inline-note" id="myCouponsLoading" hidden>쿠폰을 불러오는 중입니다…</p>
+        <ul class="coupon-list" id="myCouponsList"></ul>
+        <p class="empty-desc" id="myCouponsEmpty" hidden>보유한 쿠폰이 없습니다.</p>
       </section>
 
       <section class="mypage-section">
