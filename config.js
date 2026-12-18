@@ -18,8 +18,8 @@ window.TODAY_FRUIT_CONFIG = {
      apiBaseUrl: 주문 서버 주소(예: https://todayfruit-order.fly.dev).
        * 결제 승인과 행운프레시 자동 발주는 이 서버가 처리합니다.
        * 비워 두면 카드 결제가 꺼지고 무통장입금으로만 주문됩니다. */
-  tossClientKey: "test_ck_D5GePWvyJnrK0W0k6q8gLzN97Eoq",
-  apiBaseUrl: "",
+  tossClientKey: "test_ck_c19FA60pHcwY6JsjuntB5L9kEw2lI4ksvG",
+  apiBaseUrl: "https://api.todayfruit.co.kr",
 
   /* 사이트 주소(결제 후 돌아올 주소). 비워 두면 현재 페이지 주소를 씁니다. */
   siteUrl: "",
