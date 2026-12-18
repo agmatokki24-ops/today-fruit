@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://todayfruit.co.kr/sitemap.xml
