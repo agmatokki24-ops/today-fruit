@@ -29,7 +29,7 @@ window.TODAY_FRUIT_CONFIG = {
   webhookUrl: "",
 
   sellerEmail: "agmatokki24@gmail.com",
-  sellerPhone: "010-9416-9521",
+  sellerPhone: "070-8098-2442",
 
   /* 무통장입금(결제 연동 전 fallback) 계좌 */
   bank: {
@@ -51,7 +51,7 @@ window.TODAY_FRUIT_CONFIG = {
     ecomNumber: "2026-용인수지-2976",
     address: "경기도 용인시 수지구 용구대로2790번길 7, 302동 S417호",
     email: "agmatokki24@gmail.com",
-    phone: "010-9416-9521",
+    phone: "070-8098-2442",
     hours: "고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수"
   }
 };

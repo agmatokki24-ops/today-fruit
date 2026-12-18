@@ -20,7 +20,7 @@
       siteUrl: "",
       webhookUrl: "",
       sellerEmail: "agmatokki24@gmail.com",
-      sellerPhone: "010-9416-9521",
+      sellerPhone: "070-8098-2442",
       bank: { name: "토스뱅크", account: "1002-7302-2311", holder: "악마토끼" },
       cutoffTime: "09:30",
       biz: {}
@@ -36,7 +36,7 @@
       ecomNumber: "신고 준비 중",
       address: "경기도 안성시 공도읍 진사길 32",
       email: "agmatokki24@gmail.com",
-      phone: "010-9416-9521",
+      phone: "070-8098-2442",
       hours: "고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수"
     },
     CONFIG.biz || {}
@@ -1867,7 +1867,7 @@
 
     if (/(운영\s*시간|상담\s*시간|상담\s*가능|몇\s*시|점심|근무\s*시간|24\s*시간)/.test(q)) {
       return {
-        text: CS_HOURS_TEXT + "\n\n· 1:1 문의는 24시간 접수되며, 담당자 답변은 평일 10:00~18:00(점심 12:00~13:00 제외)에 접수 순서대로 드립니다.\n· 급한 문의는 010-9416-9521 또는 agmatokki24@gmail.com으로 연락해 주세요.",
+        text: CS_HOURS_TEXT + "\n\n· 1:1 문의는 24시간 접수되며, 담당자 답변은 평일 10:00~18:00(점심 12:00~13:00 제외)에 접수 순서대로 드립니다.\n· 급한 문의는 070-8098-2442 또는 agmatokki24@gmail.com으로 연락해 주세요.",
         actions: [{ label: "1:1 문의 남기기", action: "form", category: "other", orderId: orderNo }]
       };
     }
