@@ -187,7 +187,7 @@
     adminCsFilter: "",
     adminCsInquiries: [],
     adminCsSaving: "",
-    // 관리자 2차 인증(텔레그램 6자리 → 8시간 토큰)
+    // 관리자 2차 인증(6자리 인증번호 → 8시간 토큰)
     admin2faSending: false,
     admin2faVerifying: false,
     admin2faResume: "",
@@ -3385,7 +3385,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* 관리자 2차 인증(텔레그램 6자리 OTP → 8시간 admin_2fa_token)             */
+  /* 관리자 2차 인증(6자리 OTP → 8시간 admin_2fa_token)                     */
   /* ------------------------------------------------------------------ */
 
   function getAdmin2faToken() {
@@ -3452,7 +3452,7 @@
     state.admin2faSending = true;
     syncAdmin2faButtons();
     if (els.admin2faError) els.admin2faError.textContent = "";
-    if (els.admin2faStatus) els.admin2faStatus.textContent = "텔레그램으로 인증번호를 보내는 중…";
+    if (els.admin2faStatus) els.admin2faStatus.textContent = "등록된 관리자 기기로 인증번호를 보내는 중…";
     adminCsApi("/api/admin/2fa/request", "POST", null).then(function (result) {
       state.admin2faSending = false;
       syncAdmin2faButtons();
@@ -3464,8 +3464,8 @@
         return;
       }
       var ttl = Math.round((Number(result.body.expires_in) || 300) / 60) || 5;
-      if (els.admin2faStatus) els.admin2faStatus.textContent = "텔레그램(@todayfruit_bot)으로 6자리 인증번호를 보냈어요. " + ttl + "분 안에 입력해 주세요.";
-      toast("텔레그램으로 인증번호를 보냈습니다.");
+      if (els.admin2faStatus) els.admin2faStatus.textContent = "등록된 관리자 기기로 6자리 인증번호를 보냈어요. " + ttl + "분 안에 입력해 주세요.";
+      toast("등록된 관리자 기기로 인증번호를 보냈습니다.");
     }).catch(function () {
       state.admin2faSending = false;
       syncAdmin2faButtons();
@@ -5246,7 +5246,7 @@
         saveAdminInquiry(saveBtn.getAttribute("data-admin-save") || "", saveBtn);
       });
     }
-    // 관리자 2차 인증 모달 (텔레그램 6자리 인증번호)
+    // 관리자 2차 인증 모달 (6자리 인증번호)
     if (els.admin2faForm) els.admin2faForm.addEventListener("submit", submitAdmin2fa);
     if (els.admin2faResendBtn) els.admin2faResendBtn.addEventListener("click", requestAdmin2faCode);
     if (els.admin2faCode) {

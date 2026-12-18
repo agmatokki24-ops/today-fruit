@@ -1770,7 +1770,7 @@ a { color: inherit; }
   .notice-actions { grid-template-columns: 1fr; }
 }
 
-/* ---------- 비밀번호 변경·재설정 · 관리자 2차 인증(텔레그램) ---------- */
+/* ---------- 비밀번호 변경·재설정 · 관리자 2차 인증 ---------- */
 .auth-forgot { margin: 6px 0 0; text-align: right; }
 .auth-forgot[hidden] { display: none; }
 .forgot-panel { margin-top: 4px; }
