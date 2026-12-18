@@ -33,8 +33,8 @@
       name: "악마토끼",
       owner: "이규찬",
       number: "560-02-03968",
-      ecomNumber: "신고 준비 중",
-      address: "경기도 안성시 공도읍 진사길 32",
+      ecomNumber: "2026-용인수지-2976",
+      address: "경기도 용인시 수지구 용구대로2790번길 7, 302동 S417호",
       email: "agmatokki24@gmail.com",
       phone: "070-8098-2442",
       hours: "고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수"
@@ -445,12 +445,12 @@
           '<span class="card-thumb">' +
             thumbMarkup(p.thumbnailUrl, emoji, p.name) +
             '<span class="card-badges">' +
-              '<span class="badge badge-origin" title="' + escapeHtml("원산지 " + (p.origin || "국내산")) + '">' + escapeHtml(p.origin || "국내산") + "</span>" +
               '<span class="badge badge-free">무료배송</span>' +
             "</span>" +
           "</span>" +
           '<span class="card-body">' +
             '<span class="card-name" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + "</span>" +
+            '<span class="card-origin">원산지 · ' + escapeHtml(p.origin || "국내산") + "</span>" +
             '<span class="card-meta">' + cutoff + '<span class="opt-count">옵션 ' +
               Number(p.optionCount || (p.options || []).length) + "개</span></span>" +
             '<span class="card-price"><strong>' + won(p.minPrice) + "</strong><span>부터</span></span>" +
@@ -502,7 +502,6 @@
     els.productOrigin.textContent = "원산지 · " + (product.origin || "국내산");
 
     var badges =
-      '<span class="badge badge-origin">' + escapeHtml(product.origin || "국내산") + "</span>" +
       '<span class="badge badge-free">무료배송</span>' +
       (product.orderCutoffTime ? '<span class="badge badge-cutoff">당일 ' + escapeHtml(product.orderCutoffTime) + " 마감</span>" : "") +
       (product.allowsDesiredShippingDate ? '<span class="badge badge-cutoff">배송일 지정 가능</span>' : "") +
