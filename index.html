@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181705">
+  <link rel="stylesheet" href="styles.css?v=202612181725">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181705" defer></script>
-  <script src="app.js?v=202612181705" defer></script>
+  <script src="config.js?v=202612181725" defer></script>
+  <script src="app.js?v=202612181725" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -196,7 +196,7 @@
         <button type="button" class="link-button" data-legal="policy">교환·환불·배송 정책</button>
       </nav>
 
-      <p class="footer-note">통신판매업 신고 완료 사업자 · 결제대행: 토스페이먼츠</p>
+      <p class="footer-note">통신판매업 신고 완료 사업자 · 결제대행: 토스페이먼츠 · <a class="footer-link" href="LICENSES.txt" target="_blank" rel="noopener">폰트 라이선스</a></p>
       <p class="footer-copy">© 2026 오늘의과일. All rights reserved.</p>
     </div>
   </footer>
@@ -280,15 +280,16 @@
 
         <form class="review-form" id="reviewForm" hidden novalidate>
           <p class="review-form-title">이 상품을 받아보셨나요? 후기를 남겨 주세요.</p>
+          <p class="field-hint review-form-notice">작성한 후기는 닉네임 일부를 가린 상태로 상품 페이지에 공개 게시됩니다.</p>
           <p class="field-hint" id="reviewNicknameHint"></p>
           <div class="review-rating">
             <span class="review-rating-label">별점</span>
             <div class="review-star-input" role="radiogroup" aria-label="별점 선택">
-              <input type="radio" id="reviewStar5" name="reviewRating" value="5"><label for="reviewStar5" title="5점">★</label>
-              <input type="radio" id="reviewStar4" name="reviewRating" value="4"><label for="reviewStar4" title="4점">★</label>
-              <input type="radio" id="reviewStar3" name="reviewRating" value="3"><label for="reviewStar3" title="3점">★</label>
-              <input type="radio" id="reviewStar2" name="reviewRating" value="2"><label for="reviewStar2" title="2점">★</label>
-              <input type="radio" id="reviewStar1" name="reviewRating" value="1"><label for="reviewStar1" title="1점">★</label>
+              <input type="radio" id="reviewStar5" name="reviewRating" value="5" aria-label="5점"><label for="reviewStar5" title="5점">★</label>
+              <input type="radio" id="reviewStar4" name="reviewRating" value="4" aria-label="4점"><label for="reviewStar4" title="4점">★</label>
+              <input type="radio" id="reviewStar3" name="reviewRating" value="3" aria-label="3점"><label for="reviewStar3" title="3점">★</label>
+              <input type="radio" id="reviewStar2" name="reviewRating" value="2" aria-label="2점"><label for="reviewStar2" title="2점">★</label>
+              <input type="radio" id="reviewStar1" name="reviewRating" value="1" aria-label="1점"><label for="reviewStar1" title="1점">★</label>
             </div>
           </div>
           <label class="sr-only" for="reviewContent">리뷰 내용</label>
@@ -348,6 +349,7 @@
             <div class="checkout-totals">
               <div><span>상품 금액</span><strong id="checkoutSubtotal">0원</strong></div>
               <div><span>배송비</span><strong class="free">무료</strong></div>
+              <div id="checkoutShippingRow"><span>추가배송비(제주/도서산간)</span><strong id="checkoutShipping">0원</strong></div>
               <div id="checkoutDiscountRow"><span>쿠폰 할인</span><strong id="checkoutDiscount">0원</strong></div>
               <div class="checkout-total"><span>총 결제 금액</span><strong id="checkoutTotal">0원</strong></div>
             </div>
@@ -398,6 +400,8 @@
               <label for="customerAddressDetail">상세주소</label>
               <input id="customerAddressDetail" name="customerAddressDetail" type="text" autocomplete="address-line2" placeholder="동·호수 (선택)">
             </div>
+
+            <p class="field-error" id="checkoutShippingNotice" role="alert"></p>
 
             <p class="inline-note" id="postcodeNote" hidden>주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.</p>
 
@@ -670,7 +674,7 @@
           </label>
           <label class="agree">
             <input type="checkbox" id="authAgreePrivacy">
-            <span><button type="button" class="link-button" data-legal="privacy">개인정보 수집·이용</button>에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
+            <span><button type="button" class="link-button" data-legal="privacy">개인정보 수집·이용 및 배송·결제를 위한 제3자 제공(행운프레시·토스페이먼츠)</button>에 동의합니다. 동의를 거부할 권리가 있으며, 거부 시 회원가입과 주문·결제가 제한됩니다. <span class="req" aria-hidden="true">*</span></span>
           </label>
           <label class="agree agree-optional">
             <input type="checkbox" id="authAgreeMarketing">
@@ -919,6 +923,12 @@
             <p class="field-hint">받으신 상품 상태와 문제 부위, 원하시는 처리(부분 환불·교환)를 적어 주세요.</p>
           </div>
 
+          <label class="agree">
+            <input type="checkbox" id="csAgreePrivacy">
+            <span>문의 처리 및 산지 교환·환불 확인을 위한 개인정보(운송장 정보 포함) 수집·이용에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
+          </label>
+          <p class="field-error" data-error-for="csAgreePrivacy"></p>
+
           <p class="field-error" id="csFormError" role="alert"></p>
           <button type="submit" class="btn btn-primary btn-lg btn-block" id="csSubmitBtn">문의 접수</button>
           <p class="cs-foot-note">고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수<br>접수 후 운영시간 내 순서대로 답변드립니다. 급한 문의는 070-8098-2442로 연락해 주세요.</p>
@@ -955,7 +965,7 @@
           <h3>제6조 (결제)</h3>
           <p>결제는 토스페이먼츠가 제공하는 전자결제 서비스(신용·체크카드, 간편결제, 가상계좌)로 진행됩니다. 가상계좌 주문은 안내된 입금 기한 안에 입금해야 하며, 기한이 지나면 주문이 자동 취소됩니다. 현금영수증·세금계산서 발행이 필요한 경우 고객문의로 요청할 수 있습니다.</p>
           <h3>제7조 (배송)</h3>
-          <p>배송은 산지(공급처)에서 직접 발송되며, 평일 오전 9시 이전 결제 완료 건은 당일 산지 출고를 원칙으로 합니다. 상품·산지 사정에 따라 달라질 수 있으며, 상품별 마감 시각과 출고일은 상품 상세에 표시된 내용이 우선합니다. 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 상품에 따라 추가배송비가 발생할 수 있습니다.</p>
+          <p>배송은 산지(공급처)에서 직접 발송되며, 평일 오전 9시 이전 결제 완료 건은 당일 산지 출고를 원칙으로 합니다. 상품·산지 사정에 따라 달라질 수 있으며, 상품별 마감 시각과 출고일은 상품 상세에 표시된 내용이 우선합니다. 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 상품에 따라 추가배송비가 발생할 수 있습니다. 배송 가능 여부와 상품별 추가배송비는 주문서에 입력한 우편번호·주소를 기준으로 주문서 결제 금액에 합산되어 표시되며, 배송이 불가한 상품이 포함된 경우 주문이 접수되지 않습니다.</p>
           <h3>제8조 (청약철회 및 환불)</h3>
           <p>신선식품은 「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항에 따라 단순 변심에 의한 청약철회가 제한됩니다. 상품이 표시·광고와 다르거나 하자가 있는 경우 수령 후 24시간 이내 사진과 함께 연락하면 교환 또는 환불해 드립니다. 자세한 기준은 교환·환불·배송 정책을 따릅니다.</p>
           <h3>제9조 (회원의 의무)</h3>
@@ -967,9 +977,9 @@
           <h3>제12조 (고객센터 운영)</h3>
           <p>회사는 고객 문의를 위해 AI 고객센터와 1:1 고객문의를 운영합니다. 고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수. AI 고객센터는 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송을 24시간 안내하며, 개별 처리(취소 확정·환불)는 1:1 고객문의 접수 후 담당자가 확인합니다.</p>
           <h3>제13조 (회원 탈퇴)</h3>
-          <p>회원은 마이페이지의 '회원 탈퇴' 기능으로 언제든지 탈퇴할 수 있습니다. 탈퇴 즉시 회원 정보(이름·닉네임·연락처), 저장된 배송지, 고객문의 내역이 삭제되며, 법령상 보관이 필요한 주문·결제 기록은 개인 식별 정보와 분리해 보관합니다. 탈퇴 후에도 완료되지 않은 주문·환불 절차는 관련 법령과 제8조에 따라 처리됩니다.</p>
+          <p>회원은 마이페이지의 '회원 탈퇴' 기능으로 언제든지 탈퇴할 수 있습니다. 탈퇴 즉시 회원 정보(이름·닉네임·연락처·이메일), 저장된 배송지, 리뷰, 고객문의 내용이 삭제되고 고객문의에 첨부한 사진도 파기됩니다. 법령상 보관이 필요한 주문·결제 기록은 이름·연락처·우편번호·주소·요청사항을 마스킹(비식별화)하여 개인을 식별할 수 없는 상태로 보관합니다. 탈퇴 후에도 완료되지 않은 주문·환불 절차는 관련 법령과 제8조에 따라 처리됩니다.</p>
           <h3>사업자 정보</h3>
-          <p>상호 악마토끼 · 대표 이규찬 · 사업자등록번호 560-02-03968 · 고객문의 agmatokki24@gmail.com · 070-8098-2442</p>
+          <p>상호 악마토끼 · 대표 이규찬 · 사업자등록번호 560-02-03968 · 통신판매업 신고번호 2026-용인수지-2976 · 사업장 주소 경기도 용인시 수지구 용구대로2790번길 7, 302동 S417호 · 고객문의 agmatokki24@gmail.com · 070-8098-2442</p>
         </article>
 
         <article id="privacyContent" hidden>
@@ -983,34 +993,70 @@
             <li>고객문의(교환·환불) 시: 문의 내용, 주문번호, 첨부한 사진 3장(운송장·전체·문제 사진) — 운송장 사진에는 받는 분 성함·연락처·주소가 함께 찍혀 있을 수 있습니다.</li>
             <li>자동 수집: 접속 로그, 기기·브라우저 정보, 서비스 이용 기록</li>
           </ul>
+          <p><strong>만 14세 미만 아동</strong>은 회원가입할 수 없으며, 회사는 만 14세 미만 아동의 개인정보를 수집하지 않습니다. 보호자는 회원가입 시 만 14세 이상 확인 체크로 연령을 확인합니다.</p>
           <h3>2. 개인정보의 처리 목적</h3>
-          <p>회원 식별 및 로그인, 주문 접수·결제·배송 이행, 고객 문의 응대, 교환·환불 처리, 법령상 의무 이행, 서비스 부정 이용 방지에 사용합니다. 리뷰에는 작성자의 닉네임을 가운데를 가린 형태(예: 과일조아 → 과**아)로만 표시하며, 리뷰 작성 시 입력한 이름·닉네임 원문은 외부에 공개하지 않습니다.</p>
+          <p>회원 식별 및 로그인, 주문 접수·결제·배송 이행, 고객 문의 응대, 교환·환불 처리, 법령상 의무 이행, 서비스 부정 이용 방지에 사용합니다. 리뷰에는 작성자의 닉네임을 가운데를 가린 형태(예: 과일조아 → 과**아)로만 상품 페이지에 공개 게시하며, 리뷰 작성 시 입력한 이름·닉네임 원문은 외부에 공개하지 않습니다.</p>
           <h3>3. 보유 및 이용 기간</h3>
-          <p>회원 정보는 회원 탈퇴 시까지 보유·이용합니다. 다만 관련 법령에 따라 다음 기록은 정해진 기간 보관합니다: 계약 또는 청약철회 등에 관한 기록 5년, 대금 결제 및 재화 공급에 관한 기록 5년, 소비자 불만 또는 분쟁 처리에 관한 기록 3년(고객문의 내용과 첨부 사진 포함), 표시·광고에 관한 기록 6개월. 회원 탈퇴 후에는 문의 처리에 필요한 최소한의 기록만 남기고 사진은 파기합니다.</p>
+          <p>회원 정보는 회원 탈퇴 시까지 보유·이용합니다. 관련 법령에 따라 계약 또는 청약철회 등에 관한 기록 5년, 대금 결제 및 재화 공급에 관한 기록 5년, 소비자 불만 또는 분쟁 처리에 관한 기록 3년, 표시·광고에 관한 기록 6개월을 보관합니다.</p>
+          <p>회원이 탈퇴하면 회원 정보(이름·닉네임·연락처·이메일), 저장된 배송지, 리뷰, 고객문의 내용은 즉시 삭제되고, 고객문의에 첨부한 사진(cs-photos 저장소)도 탈퇴 즉시 파기됩니다. 법령상 보관이 필요한 주문·결제 기록은 이름·연락처·우편번호·주소·요청사항을 "탈퇴회원"·"000-0000-0000"·"00000"·"탈퇴회원 정보 삭제"로 마스킹(비식별화)하여 개인을 식별할 수 없는 상태로 보관하며, 상품·금액·주문번호·결제수단 등 거래 기록만 남깁니다.</p>
           <h3>4. 개인정보의 제3자 제공</h3>
           <p>회사는 원칙적으로 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 서비스 이행을 위해 다음 범위에서 제공합니다.</p>
           <ul>
             <li>행운프레시(상품 공급·배송 대행): 받는 분 이름, 휴대폰 번호, 우편번호, 주소, 배송 요청사항, 주문 상품·수량 — 배송 이행 목적 · 보유 기간: 배송 완료 및 정산·관계 법령상 보관기간 종료 시까지</li>
             <li>토스페이먼츠(결제대행): 결제 승인에 필요한 결제 정보, 주문번호, 결제 금액 — 결제 처리 목적 · 보유 기간: 전자결제 서비스 계약 종료 및 관계 법령상 보관기간 종료 시까지</li>
           </ul>
+          <p><strong>동의를 거부할 권리와 불이익</strong>: 이용자는 개인정보 수집·이용 및 제3자 제공에 대한 동의를 거부할 권리가 있습니다. 다만 배송에 필요한 정보(행운프레시)나 결제에 필요한 정보(토스페이먼츠)의 제공에 동의하지 않으면 회원가입·주문·결제·배송이 불가능합니다.</p>
           <h3>5. 개인정보 처리의 위탁</h3>
           <ul>
-            <li>Supabase Inc. — 회원·주문 데이터베이스 및 고객문의 사진 저장소 보관 (해외 리전 사용 시 국외 이전)</li>
-            <li>클라우드 호스팅 사업자 AWS Lightsail — 주문 처리 서버 운영</li>
+            <li>Supabase Inc. — 회원·주문 데이터베이스 및 고객문의 사진 저장소(Supabase Storage) 보관. 리전: 대한민국 서울(ap-northeast-2) — 국내 보관</li>
+            <li>Amazon Web Services Korea(서울 리전 Lightsail) — 주문 처리 서버 운영</li>
             <li>토스페이먼츠 — 전자결제 처리</li>
-            <li>Google LLC — Gmail SMTP를 이용한 주문 접수·품절 자동 환불 등 거래 필수 안내 메일 발송</li>
+            <li>Google LLC — Gmail SMTP를 이용한 주문 접수·품절 자동 환불 등 거래 필수 안내 메일 발송, Google Fonts(Noto Sans KR) 폰트 제공</li>
             <li>Cloudflare, Inc. — 웹 보안·DDoS 방어 및 CDN 전송</li>
+            <li>jsDelivr(Prospect One Sp. z o.o.) — 오픈소스 CDN을 통한 Pretendard 폰트·Supabase JS SDK 파일 전송</li>
+            <li>GitHub, Inc. — GitHub Pages 정적 웹사이트 호스팅</li>
           </ul>
-          <h3>6. 이용자의 권리</h3>
-          <p>이용자는 언제든지 자신의 개인정보를 조회·수정하거나 처리 정지를 요청할 수 있습니다. 마이페이지에서 이름·닉네임·연락처·배송지를 직접 수정할 수 있고, 마이페이지 맨 아래의 '회원 탈퇴' 버튼으로 회원 정보·저장된 배송지·고객문의 내역을 직접 삭제(탈퇴)할 수 있습니다. 그 밖의 삭제·정지가 필요한 경우 고객문의로 요청하면 지체 없이 처리합니다.</p>
-          <h3>7. 개인정보의 파기</h3>
-          <p>보유 기간이 지나거나 처리 목적이 달성되면 해당 개인정보를 지체 없이 파기합니다. 전자적 파일은 복구할 수 없는 방법으로 삭제하고, 종이 문서는 분쇄합니다.</p>
-          <h3>8. 쿠키 및 저장소 사용</h3>
-          <p>쇼핑몰은 로그인 유지와 장바구니 보관을 위해 브라우저 저장소(localStorage)와 쿠키를 사용합니다. 브라우저 설정에서 저장소를 차단할 수 있으나, 이 경우 로그인·장바구니 기능이 제한됩니다.</p>
-          <h3>9. 개인정보 보호책임자</h3>
+          <h3>6. 개인정보의 국외 이전</h3>
+          <p>회사의 데이터베이스·저장소(Supabase)와 주문 서버(AWS Lightsail)는 대한민국 서울 리전에 있어 국외로 이전되지 않습니다. 다만 아래 해외 사업자의 폰트·보안·호스팅·메일 서비스를 이용하면서 접속 정보 등이 국외로 전송됩니다.</p>
+          <ul>
+            <li><strong>Google LLC (미국)</strong> — ① Google Fonts 로딩: 접속 IP, 브라우저 정보 / 사이트 접속 즉시, HTTPS 요청으로 전송 / 거부: 브라우저에서 외부 폰트 차단 또는 서비스 이용 중단(기본 글꼴로 표시됨). ② Gmail SMTP: 이메일 주소, 이름, 주문 내용(주문번호·상품·금액) / 주문 접수·품절 자동 환불 등 거래 안내 메일 발송 시, TLS 이메일 전송 / 거부: 고객문의로 요청 시 메일 발송 제외(단, 주문·환불 안내를 받을 수 없습니다).</li>
+            <li><strong>Cloudflare, Inc. (미국)</strong> — 접속 IP, 요청 정보(보안·DDoS 방어, CDN) / 사이트·API 접속 시 자동 전송 / 거부: 서비스 이용 중단 외에는 거부 수단이 제한됩니다(보안 처리를 위한 필수 경로).</li>
+            <li><strong>jsDelivr (Prospect One Sp. z o.o., 폴란드)</strong> — 접속 IP, 브라우저 정보 / 사이트 접속 즉시, HTTPS 요청으로 Pretendard 폰트·Supabase JS SDK 파일 전송 / 거부: 브라우저의 제3자 요청 차단 또는 서비스 이용 중단(로그인 등 일부 기능 제한).</li>
+            <li><strong>GitHub, Inc. (미국)</strong> — 접속 IP, 요청 URL, 브라우저 정보 / 사이트 접속 즉시(GitHub Pages 정적 호스팅) / 거부: 서비스 이용 중단.</li>
+          </ul>
+          <p>이용자는 국외 이전에 대한 동의를 거부할 권리가 있습니다. 거부를 원하시면 고객문의로 연락해 주시면 국외 이전 없이 처리할 수 있는 범위에서 안내드리며, 거부 시 회원가입·주문·결제 등 서비스 이용이 제한될 수 있습니다.</p>
+          <h3>7. 이용자의 권리</h3>
+          <p>이용자는 언제든지 자신의 개인정보를 조회·수정하거나 처리 정지·이전 거부를 요청할 수 있습니다. 마이페이지에서 이름·닉네임·연락처·배송지를 직접 수정할 수 있고, 마이페이지 맨 아래의 '회원 탈퇴' 버튼으로 회원 정보·저장된 배송지·리뷰·고객문의 내역과 첨부 사진을 직접 삭제(탈퇴)할 수 있습니다. 그 밖의 삭제·정지가 필요한 경우 고객문의 또는 이메일로 요청하면 지체 없이 처리합니다.</p>
+          <h3>8. 개인정보의 파기</h3>
+          <p>보유 기간이 지나거나 처리 목적이 달성되면 해당 개인정보를 지체 없이 파기합니다. 전자적 파일은 복구할 수 없는 방법으로 삭제하고, 종이 문서는 분쇄합니다. 회원 탈퇴 시 주문 기록의 개인 식별 정보는 마스킹(비식별화)하고, 고객문의 사진 저장소(cs-photos)의 객체는 탈퇴 즉시 삭제합니다.</p>
+          <h3>9. 개인정보의 안전성 확보조치</h3>
+          <ul>
+            <li>암호화: 사이트 전 구간 HTTPS(TLS) 암호화, 비밀번호는 복호화할 수 없는 형태로 저장(Supabase Auth), 결제 정보는 토스페이먼츠가 처리하며 카드번호 전체를 저장하지 않습니다.</li>
+            <li>접근 통제: 데이터베이스 행 수준 보안(RLS)으로 회원이 본인 데이터만 조회·수정할 수 있게 하고, 관리자·서버 전용 키(service_role)는 서버 환경변수에만 보관합니다. 고객문의 사진도 비공개 버킷(public=false)에 저장하고, 본인 폴더에만 접근 가능하며 화면 표시는 1시간 유효한 서명 URL(signed URL)로만 허용합니다.</li>
+            <li>방화벽·보안: Cloudflare 보안·DDoS 방어를 거쳐 서비스하며, 주문 서버는 127.0.0.1 내부 포트에만 열고 리버스 프록시(HTTPS)로만 노출합니다.</li>
+            <li>접속 기록: 접속 로그와 결제 이벤트 기록을 보관·점검하여 부정 이용과 침해 사고에 대비합니다.</li>
+          </ul>
+          <h3>10. 브라우저 저장소 및 쿠키 사용</h3>
+          <p>쇼핑몰은 회원 로그인 유지와 장바구니 보관을 위해 브라우저 저장소(localStorage)를 사용하며, 보안·결제 과정에서 Cloudflare·토스페이먼츠의 기능성 쿠키가 사용될 수 있습니다. 자체 광고·분석 추적 쿠키는 사용하지 않습니다. 브라우저 설정에서 저장소·쿠키를 차단할 수 있으나, 이 경우 로그인·장바구니·결제 기능이 제한됩니다. 폰트(Noto Sans KR·Pretendard)와 Supabase JS SDK는 Google Fonts·jsDelivr CDN에서 내려받습니다.</p>
+          <table class="legal-table">
+            <thead><tr><th>저장소·키</th><th>목적</th><th>보유 기간</th></tr></thead>
+            <tbody>
+              <tr><td>localStorage · today-fruit.cart.v1</td><td>장바구니 상품·옵션·수량</td><td>장바구니를 비우거나 브라우저 데이터 삭제 시까지</td></tr>
+              <tr><td>localStorage · today-fruit.orders.v1</td><td>미리보기/로컬 주문 내역(최근 50건)</td><td>브라우저 데이터 삭제 시까지</td></tr>
+              <tr><td>localStorage · today-fruit.issued.v1</td><td>주문번호 중복 방지 기록</td><td>브라우저 데이터 삭제 시까지</td></tr>
+              <tr><td>localStorage · today-fruit.pending.v1</td><td>결제 승인 대기 주문(주문번호·금액·상품·받는 분)</td><td>결제 완료·취소·실패 시 삭제</td></tr>
+              <tr><td>localStorage · today-fruit.reviewed.v1</td><td>상품별 리뷰 작성 여부</td><td>브라우저 데이터 삭제 시까지</td></tr>
+              <tr><td>localStorage · Supabase 인증 토큰(sb-…-auth-token)</td><td>로그인 세션 유지</td><td>로그아웃 또는 세션 만료 시까지</td></tr>
+              <tr><td>기능성 쿠키 · Cloudflare</td><td>보안·DDoS 방어(__cf_bm 등)</td><td>세션 또는 최대 30분</td></tr>
+              <tr><td>기능성 쿠키 · 토스페이먼츠</td><td>결제창 진행 상태 유지</td><td>결제 종료 시까지</td></tr>
+            </tbody>
+          </table>
+          <h3>11. 고충 처리 안내</h3>
+          <p>개인정보 관련 문의·불만·피해 구제는 고객센터(이메일 agmatokki24@gmail.com, 전화 070-8098-2442, 운영 평일 10:00~18:00) 또는 사이트 1:1 고객문의로 접수할 수 있으며, 접수 후 지체 없이(늦어도 10일 이내) 답변합니다. 추가 구제가 필요한 경우 개인정보분쟁조정위원회(1833-6972), 개인정보침해신고센터(118), 경찰청·검찰 사이버수사대 등에 도움을 요청할 수 있습니다.</p>
+          <h3>12. 개인정보 보호책임자</h3>
           <p>성명 이규찬 · 이메일 agmatokki24@gmail.com · 전화 070-8098-2442</p>
-          <h3>10. 고지의 의무</h3>
-          <p>이 방침의 내용이 추가·삭제·수정되는 경우 시행 7일 전부터 쇼핑몰 화면에 공지합니다.</p>
+          <h3>13. 고지의 의무</h3>
+          <p>이 방침의 내용이 추가·삭제·수정되는 경우 시행 7일 전부터 쇼핑몰 화면에 공지합니다. 폰트 라이선스(Pretendard·Noto Sans KR — SIL OFL 1.1)는 사이트의 LICENSES.txt에 안내합니다.</p>
         </article>
 
         <article id="marketingContent" class="legal-marketing" hidden>
@@ -1037,7 +1083,7 @@
             <li>배송은 산지(공급처)에서 직접 발송됩니다.</li>
             <li>평일 오전 9시 이전 결제 완료 건은 당일 출고를 원칙으로 하며, 상품별 마감 시각과 출고일은 상품 상세 안내가 우선합니다.</li>
             <li>출고 후 보통 1~2일 안에 도착하며, 택배사 사정에 따라 달라질 수 있습니다.</li>
-            <li>전 상품 기본 무료배송입니다. 다만 제주·도서산간은 일부 상품은 배송이 불가하며, 나머지도 상품에 따라 추가배송비가 발생하고 해당 상품 상세에 금액을 표시합니다.</li>
+            <li>전 상품 기본 무료배송입니다. 다만 제주·도서산간은 일부 상품은 배송이 불가하며, 나머지도 상품에 따라 추가배송비가 발생하고 해당 상품 상세에 금액을 표시합니다. 주문서에 받는 분 우편번호·주소를 입력하면 해당 지역 기준으로 상품별 추가배송비가 자동 계산되어 '추가배송비(제주/도서산간)' 항목으로 결제 금액에 포함됩니다. 배송 불가 상품이 포함된 주문은 결제할 수 없습니다.</li>
             <li>주소·연락처 오류로 반송된 경우 재배송 비용은 주문자 부담입니다.</li>
           </ul>
           <h3>2. CS 접수 기한 — 배송 완료 후 24시간</h3>

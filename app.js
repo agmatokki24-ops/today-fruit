@@ -187,6 +187,7 @@
   var sb = null;
   var els = {};
   var modalStack = [];
+  var modalFocusStack = [];
   var lastFocused = null;
   var toastTimer = null;
 
@@ -347,6 +348,122 @@
       if (opts[i].id === optionId) return opts[i];
     }
     return null;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 배송 권역 판별 (제주 · 도서산간) — server/main.py 의 classify_shipping_region 과 같은 값 */
+  /*   제주: 우편번호 63000~63644 / 도서산간: 공개 택배사 표준 도서산간 우편번호표 */
+  /*   + 우편번호가 맞지 않거나 빠져도 주소의 섬 지역 명칭으로 보완 판별한다.             */
+  /* ------------------------------------------------------------------ */
+  var JEJU_POSTAL_RANGES = [[63000, 63644]];
+  var REMOTE_POSTAL_RANGES = [
+    [15654, 15654],
+    [22386, 22388],
+    [23004, 23010],
+    [23100, 23116],
+    [23124, 23136],
+    [31708, 31708],
+    [32133, 32133],
+    [33411, 33411],
+    [40200, 40240],
+    [46768, 46771],
+    [52570, 52571],
+    [53031, 53033],
+    [53088, 53104],
+    [54000, 54000],
+    [56347, 56349],
+    [57068, 57069],
+    [58760, 58762],
+    [58800, 58810],
+    [58816, 58818],
+    [58826, 58826],
+    [58828, 58866],
+    [58953, 58958],
+    [59102, 59103],
+    [59106, 59106],
+    [59127, 59127],
+    [59129, 59129],
+    [59137, 59170],
+    [59421, 59421],
+    [59531, 59531],
+    [59551, 59551],
+    [59563, 59563],
+    [59568, 59568],
+    [59650, 59650],
+    [59766, 59766],
+    [59781, 59790]
+  ];
+  var REMOTE_ADDRESS_KEYWORDS = [
+    "울릉군", "옹진군", "신안군",
+    "강화군 삼산면", "강화군 서도면",
+    "진도군 조도면",
+    "완도군 군외면", "완도군 금당면", "완도군 금일읍", "완도군 생일면",
+    "완도군 청산면", "완도군 소안면", "완도군 노화읍", "완도군 보길면",
+    "통영시 한산면", "통영시 욕지면", "통영시 사량면", "통영시 산양읍", "통영시 용남면",
+    "여수시 삼산면", "여수시 남면", "여수시 화정면", "여수시 경호동",
+    "고흥군 도양읍", "고흥군 도화면", "고흥군 봉래면", "보성군 벌교읍",
+    "부안군 위도면", "영광군 낙월면", "목포시 율도동", "목포시 달동",
+    "군산시 옥도면", "사천시 마도동", "사천시 신수동",
+    "태안군 근흥면", "보령시 오천면", "안산시 단원구 풍도동",
+    "중구 무의동", "강서구 가덕도동"
+  ];
+
+  function inPostalRanges(code, ranges) {
+    for (var i = 0; i < ranges.length; i++) {
+      if (code >= ranges[i][0] && code <= ranges[i][1]) return true;
+    }
+    return false;
+  }
+
+  function classifyShippingRegion(postalCode, address) {
+    var digits = digitsOnly(postalCode);
+    var text = String(address || "").replace(/\s+/g, " ").trim();
+    if (digits.length >= 5) {
+      var code = parseInt(digits.slice(0, 5), 10);
+      if (inPostalRanges(code, JEJU_POSTAL_RANGES)) return "jeju";
+      if (inPostalRanges(code, REMOTE_POSTAL_RANGES)) return "remote";
+    }
+    if (text.indexOf("제주특별자치도") >= 0 || text.indexOf("제주도") >= 0) return "jeju";
+    for (var i = 0; i < REMOTE_ADDRESS_KEYWORDS.length; i++) {
+      if (text.indexOf(REMOTE_ADDRESS_KEYWORDS[i]) >= 0) return "remote";
+    }
+    return "mainland";
+  }
+
+  /*
+   * 장바구니 항목(lines)을 배송 권역으로 보낼 때의 추가배송비·배송 불가 상품을 계산한다.
+   * 행운프레시 OPEN API 의 제주·도서산간 추가배송비는 상품(product) 단위 필드이므로
+   * 같은 상품의 여러 옵션·수량을 담아도 상품 1개당 1회만 부과한다.
+   */
+  function computeShippingForLines(lines, region) {
+    var result = { region: region || "mainland", extra: 0, blocked: [] };
+    if (result.region !== "jeju" && result.region !== "remote") return result;
+    var seen = {};
+    (lines || []).forEach(function (line) {
+      var pid = line.productId;
+      if (!pid || seen[pid]) return;
+      seen[pid] = true;
+      var product = findProduct(pid);
+      if (!product) return;
+      if (result.region === "jeju") {
+        if (product.jejuShippable === false) { result.blocked.push(product.name); return; }
+        result.extra += Number(product.jejuExtraShippingFee) || 0;
+      } else {
+        if (product.remoteShippable === false) { result.blocked.push(product.name); return; }
+        result.extra += Number(product.remoteExtraShippingFee) || 0;
+      }
+    });
+    return result;
+  }
+
+  function checkoutShippingInfo(lines) {
+    var postal = els.customerPostalCode ? String(els.customerPostalCode.value || "") : "";
+    var address = [
+      els.customerAddress ? String(els.customerAddress.value || "") : "",
+      els.customerAddressDetail ? String(els.customerAddressDetail.value || "") : ""
+    ].join(" ");
+    var region = classifyShippingRegion(postal, address);
+    return computeShippingForLines(lines, region);
   }
 
   function emojiFor(product) {
@@ -1327,24 +1444,49 @@
       els.withdrawConfirmBtn.disabled = true;
       els.withdrawConfirmBtn.textContent = "탈퇴 처리 중…";
     }
-    sb.rpc("delete_my_account").then(function (res) {
-      if (res && res.error) {
-        if (els.withdrawConfirmBtn) {
-          els.withdrawConfirmBtn.disabled = false;
-          els.withdrawConfirmBtn.textContent = "탈퇴 확정";
+    // 1) 비공개 버킷 cs-photos 의 본인 폴더 사진을 Storage API 로 먼저 파기(RLS: cs_photos_delete_own)
+    //    실패해도 2) 탈퇴 RPC 가 이어서 진행된다 — RPC 안에서도 storage.objects 메타데이터를 정리한다.
+    purgeMyCsPhotos(function () {
+      sb.rpc("delete_my_account").then(function (res) {
+        if (res && res.error) {
+          if (els.withdrawConfirmBtn) {
+            els.withdrawConfirmBtn.disabled = false;
+            els.withdrawConfirmBtn.textContent = "탈퇴 확정";
+          }
+          if (els.withdrawError) {
+            els.withdrawError.textContent = "회원 탈퇴를 처리하지 못했습니다. " + (res.error.message || "잠시 후 다시 시도해 주세요.");
+          }
+          return;
         }
-        if (els.withdrawError) {
-          els.withdrawError.textContent = "회원 탈퇴를 처리하지 못했습니다. " + (res.error.message || "잠시 후 다시 시도해 주세요.");
+        var finish = function () { clearMemberStateAfterWithdrawal(); };
+        if (sb && sb.auth && typeof sb.auth.signOut === "function") {
+          sb.auth.signOut().then(finish, finish);
+        } else {
+          finish();
         }
-        return;
-      }
-      var finish = function () { clearMemberStateAfterWithdrawal(); };
-      if (sb && sb.auth && typeof sb.auth.signOut === "function") {
-        sb.auth.signOut().then(finish, finish);
-      } else {
-        finish();
-      }
+      });
     });
+  }
+
+  function purgeMyCsPhotos(done) {
+    var finished = false;
+    var finish = function () { if (!finished) { finished = true; done(); } };
+    if (!csStorage() || !state.user) { finish(); return; }
+    try {
+      var uid = String(state.user.id);
+      var bucket = csStorage().from("cs-photos");
+      if (!bucket || typeof bucket.list !== "function" || typeof bucket.remove !== "function") { finish(); return; }
+      var listing = bucket.list(uid, { limit: 100 });
+      if (!listing || typeof listing.then !== "function") { finish(); return; }
+      listing.then(function (res) {
+        var files = (res && !res.error && res.data) ? res.data : [];
+        var paths = files.filter(function (f) { return f && f.name; }).map(function (f) { return uid + "/" + f.name; });
+        if (!paths.length) { finish(); return; }
+        bucket.remove(paths).then(finish, finish);
+      }, finish);
+    } catch (err) {
+      finish();
+    }
   }
 
   function restoreSession() {
@@ -1544,6 +1686,7 @@
     if (!els.customerPostalCode.value && state.profile.postal_code) els.customerPostalCode.value = state.profile.postal_code;
     if (!els.customerAddress.value && state.profile.address) els.customerAddress.value = state.profile.address;
     if (!els.customerAddressDetail.value && state.profile.address_detail) els.customerAddressDetail.value = state.profile.address_detail;
+    if (els.checkoutTotal) updateCheckoutTotals();
   }
 
   function setStatusMessage(id, message) {
@@ -2404,6 +2547,71 @@
     return sb.storage;
   }
 
+  /* 비공개 버킷 cs-photos(public=false) 사진 주소
+       - 새 업로드: objects 테이블에 객체 경로({user_id}/{파일명})를 저장한다.
+       - 과거 행: 공개 상태일 때 저장된 public URL 에서 경로를 뽑아낸다.
+       - 화면 표시: createSignedUrl(path, 3600) 로 1시간 유효한 서명 URL 을 발급해 <img src> 에 쓴다. */
+  var CS_PHOTO_PATH_MARKER = "/storage/v1/object/public/cs-photos/";
+
+  function csPhotoPath(value) {
+    var text = String(value || "").trim();
+    if (!text) return "";
+    var at = text.indexOf(CS_PHOTO_PATH_MARKER);
+    if (at >= 0) {
+      var extracted = text.slice(at + CS_PHOTO_PATH_MARKER.length).split("?")[0];
+      try { return decodeURIComponent(extracted).replace(/^\/+/, ""); } catch (err) { return extracted.replace(/^\/+/, ""); }
+    }
+    if (/^https?:\/\//i.test(text)) return "";
+    return text.replace(/^\/+/, "");
+  }
+
+  function signCsPhoto(path, onOk, onFail) {
+    if (!path || !csStorage()) { onFail && onFail(); return; }
+    try {
+      var bucket = csStorage().from("cs-photos");
+      if (!bucket || typeof bucket.createSignedUrl !== "function") { onFail && onFail(); return; }
+      var ret = bucket.createSignedUrl(path, 3600);
+      if (!ret || typeof ret.then !== "function") { onFail && onFail(); return; }
+      ret.then(function (res) {
+        var url = (res && !res.error && res.data) ? (res.data.signedUrl || res.data.signedURL || "") : "";
+        if (url) onOk(url); else (onFail && onFail());
+      }, function () { onFail && onFail(); });
+    } catch (err) {
+      onFail && onFail();
+    }
+  }
+
+  function signCsPhotosInRows(rows, done) {
+    var tasks = [];
+    (rows || []).forEach(function (row) {
+      if (!row) return;
+      row.__signed = {};
+      CS_PHOTO_FIELDS.forEach(function (meta) {
+        var raw = row[meta.field];
+        if (!raw) return;
+        var path = csPhotoPath(raw);
+        if (!path) return;
+        tasks.push({ row: row, key: meta.key, path: path });
+      });
+    });
+    if (!tasks.length) { done(); return; }
+    var pending = tasks.length;
+    tasks.forEach(function (task) {
+      var settle = function (url) {
+        task.row.__signed[task.key] = url || "";
+        pending -= 1;
+        if (pending === 0) done();
+      };
+      signCsPhoto(task.path, settle, function () { settle(""); });
+    });
+  }
+
+  var CS_PHOTO_FIELDS = [
+    { key: "waybill", field: "photo_waybill_url", label: "운송장" },
+    { key: "all", field: "photo_all_url", label: "전체" },
+    { key: "issue", field: "photo_issue_url", label: "문제" }
+  ];
+
   function uploadCsPhoto(slotKey, file) {
     var ext = csPhotoExt(file && file.name);
     var path = state.user.id + "/" + Date.now().toString(36) + "-" + slotKey + "-" + randomCode().toLowerCase() + "." + ext;
@@ -2414,10 +2622,8 @@
       contentType: String((file && file.type) || "image/jpeg")
     }).then(function (res) {
       if (res && res.error) throw res.error;
-      var pub = bucket.getPublicUrl(path);
-      var url = pub && pub.data ? pub.data.publicUrl : "";
-      if (!url) throw new Error("사진 주소를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
-      return url;
+      // 비공개 버킷 — 공개 URL 대신 객체 경로만 돌려주고, 화면 표시 시 서명 URL 을 발급한다.
+      return path;
     });
   }
 
@@ -2451,6 +2657,11 @@
       CS_PHOTO_SLOTS.forEach(function (slot) {
         if (!state.csPhotos[slot.key]) missing.push(slot.label);
       });
+    }
+    if (els.csAgreePrivacy && !els.csAgreePrivacy.checked) {
+      setCsError("문의 처리 및 산지 교환·환불 확인을 위한 개인정보(운송장 정보 포함) 수집·이용에 동의해 주세요.");
+      if (els.csAgreePrivacy.focus) els.csAgreePrivacy.focus();
+      return;
     }
     if (missing.length) {
       CS_PHOTO_SLOTS.forEach(function (slot) {
@@ -2514,6 +2725,7 @@
 
   function resetCsForm(orderId) {
     if (els.csContentInput) els.csContentInput.value = "";
+    if (els.csAgreePrivacy) els.csAgreePrivacy.checked = false;
     clearCsPhotos();
     state.csOrderId = orderId || "";
     state.csCategory = "product_issue";
@@ -2539,19 +2751,25 @@
           console.warn("[오늘의과일] 문의 내역 조회 실패:", res.error);
         }
         var rows = (res && !res.error && res.data) ? res.data : [];
-        state.csInquiries = rows;
-        renderCsHistory(rows);
+        signCsPhotosInRows(rows, function () {
+          state.csInquiries = rows;
+          renderCsHistory(rows);
+        });
       });
   }
 
   function csPhotoStrip(row) {
+    var signed = (row && row.__signed) || {};
     var photos = [
-      { url: row.photo_waybill_url, label: "운송장" },
-      { url: row.photo_all_url, label: "전체" },
-      { url: row.photo_issue_url, label: "문제" }
-    ].filter(function (photo) { return !!photo.url; });
+      { raw: row.photo_waybill_url, url: signed.waybill, label: "운송장" },
+      { raw: row.photo_all_url, url: signed.all, label: "전체" },
+      { raw: row.photo_issue_url, url: signed.issue, label: "문제" }
+    ].filter(function (photo) { return !!photo.raw; });
     if (!photos.length) return "";
     return '<div class="cs-item-photos">' + photos.map(function (photo) {
+      if (!photo.url) {
+        return '<span class="cs-item-photo">' + escapeHtml(photo.label) + ' 사진 <small>(불러올 수 없음)</small></span>';
+      }
       return '<span class="cs-item-photo">' +
         '<img src="' + escapeHtml(photo.url) + '" alt="' + escapeHtml(photo.label) + ' 사진" loading="lazy" decoding="async">' +
         escapeHtml(photo.label) +
@@ -2712,13 +2930,32 @@
     var subtotal = lines.reduce(function (sum, l) { return sum + l.amount; }, 0);
     var coupon = selectedCheckoutCoupon(subtotal);
     var discount = coupon ? Math.min(Number(coupon.discount_amount) || COUPON_DISCOUNT, subtotal) : 0;
-    var total = Math.max(0, subtotal - discount);
+    var shipping = checkoutShippingInfo(lines);
+    var blocked = shipping.blocked || [];
+    var extraShipping = blocked.length ? 0 : (Number(shipping.extra) || 0);
+    var total = Math.max(0, subtotal + extraShipping - discount);
     if (els.checkoutSubtotal) els.checkoutSubtotal.textContent = won(subtotal);
+    if (els.checkoutShipping) els.checkoutShipping.textContent = extraShipping ? ("+" + won(extraShipping)) : won(0);
+    if (els.checkoutShippingRow) els.checkoutShippingRow.classList.toggle("is-active", extraShipping > 0);
     if (els.checkoutDiscount) els.checkoutDiscount.textContent = discount ? ("-" + won(discount)) : won(0);
     if (els.checkoutDiscountRow) els.checkoutDiscountRow.classList.toggle("is-active", !!discount);
     if (els.checkoutTotal) els.checkoutTotal.textContent = won(total);
     if (els.payAmount) els.payAmount.textContent = won(total);
-    return { subtotal: subtotal, discount: discount, total: total, coupon: coupon };
+    if (els.checkoutShippingNotice) {
+      if (blocked.length) {
+        els.checkoutShippingNotice.textContent = (shipping.region === "jeju" ? "제주" : "도서산간") +
+          " 지역은 다음 상품을 배송할 수 없습니다: " + blocked.join(", ") + " — 장바구니에서 해당 상품을 빼 주세요.";
+      } else if (shipping.region === "jeju" || shipping.region === "remote") {
+        els.checkoutShippingNotice.textContent = (shipping.region === "jeju" ? "제주 지역" : "도서산간 지역") +
+          " 배송: 상품별 추가배송비 " + won(extraShipping) + "이 결제 금액에 포함됩니다.";
+      } else {
+        els.checkoutShippingNotice.textContent = "";
+      }
+    }
+    return {
+      subtotal: subtotal, discount: discount, extraShipping: extraShipping, total: total,
+      coupon: coupon, region: shipping.region || "mainland", blocked: blocked
+    };
   }
 
   function currentPayOption() {
@@ -2833,6 +3070,7 @@
     if (els.saveAddressOnOrderField) els.saveAddressOnOrderField.hidden = true;
     if (els.saveAddressOnOrder) els.saveAddressOnOrder.checked = false;
     ["customerName", "customerPhone", "customerPostalCode", "customerAddress"].forEach(function (name) { setFieldError(name, ""); });
+    if (els.checkoutTotal) updateCheckoutTotals();
   }
 
   function renderCheckoutAddressPicker() {
@@ -2891,6 +3129,7 @@
       setCheckoutAddressLocked(false);
       if (els.saveAddressOnOrderField) els.saveAddressOnOrderField.hidden = !state.user;
       if (els.customerName) els.customerName.focus({ preventScroll: true });
+      if (els.checkoutTotal) updateCheckoutTotals();
       return;
     }
     var addr = findAddress(value);
@@ -2964,6 +3203,12 @@
     if (!data.customerAddress || data.customerAddress.length < 5) {
       errors.customerAddress = "주소를 입력해 주세요.";
     }
+    var region = classifyShippingRegion(data.customerPostalCode, [data.customerAddress, data.customerAddressDetail].join(" "));
+    var shipping = computeShippingForLines(cartLines(), region);
+    if (shipping.blocked.length) {
+      errors.shipping = (region === "jeju" ? "제주" : "도서산간") +
+        " 지역은 다음 상품을 배송할 수 없습니다: " + shipping.blocked.join(", ") + " — 장바구니에서 해당 상품을 빼 주세요.";
+    }
     if (!opt.toss && !data.depositorName) {
       errors.depositorName = "입금자명을 입력해 주세요.";
     }
@@ -3010,6 +3255,8 @@
       createdAt: new Date().toISOString(),
       items: lines,
       subtotalAmount: amounts.subtotal,
+      extraShippingAmount: amounts.extraShipping || 0,
+      shippingRegion: amounts.region || "mainland",
       discountAmount: amounts.discount,
       couponId: amounts.coupon ? amounts.coupon.id : null,
       couponTitle: amounts.coupon ? (amounts.coupon.title || "") : "",
@@ -3032,7 +3279,7 @@
     if (state.paymentBusy) return;
 
     var names = ["customerName", "customerPhone", "customerPostalCode", "customerAddress",
-      "depositorName", "agreeTerms", "agreePrivacy", "agreePolicy"];
+      "depositorName", "agreeTerms", "agreePrivacy", "agreePolicy", "shipping"];
     names.forEach(function (name) { setFieldError(name, ""); });
 
     var data = readForm();
@@ -3040,6 +3287,7 @@
     var errorNames = Object.keys(errors);
     if (errorNames.length) {
       errorNames.forEach(function (name) { setFieldError(name, errors[name]); });
+      if (errors.shipping && els.checkoutShippingNotice) els.checkoutShippingNotice.textContent = errors.shipping;
       var target = $(errorNames[0]);
       if (target && target.focus) target.focus();
       toast(errors[errorNames[0]]);
@@ -3075,6 +3323,7 @@
       status: "pending_payment",
       payment_method: order.payment.method,
       subtotal_amount: order.subtotalAmount,
+      extra_shipping_fee: order.extraShippingAmount || 0,
       discount_amount: order.discountAmount,
       coupon_id: order.couponId || null,
       total_amount: order.totalAmount,
@@ -3156,6 +3405,7 @@
       userOrderNumber: order.userOrderNumber,
       orderName: orderName(order.items),
       totalAmount: order.totalAmount,
+      extraShippingAmount: order.extraShippingAmount || 0,
       method: opt.method,
       provider: opt.provider || "",
       items: order.items,
@@ -3259,6 +3509,7 @@
             var order = {
               userOrderNumber: (body.order && body.order.userOrderNumber) || orderId,
               totalAmount: (body.order && body.order.totalAmount) || amount,
+              extraShippingAmount: (pending && pending.extraShippingAmount) || 0,
               items: (pending && pending.items) || [],
               customer: (pending && pending.customer) || {},
               payment: { method: (body.payment && body.payment.method) || (pending && pending.method) || "" }
@@ -3444,6 +3695,9 @@
       "",
       "■ 주문 상품",
       lines.join("\n"),
+      "상품 금액: " + won(order.subtotalAmount != null ? order.subtotalAmount : order.totalAmount),
+      "추가배송비(제주/도서산간): " + won(order.extraShippingAmount || 0),
+      "쿠폰 할인: " + (order.discountAmount ? ("-" + won(order.discountAmount)) : won(0)),
       "총 결제 금액: " + won(order.totalAmount),
       "",
       "■ 결제",
@@ -3538,27 +3792,78 @@
   /* 모달 · 드로어                                                        */
   /* ------------------------------------------------------------------ */
 
+  var MODAL_FOCUSABLE = 'a[href], button:not([disabled]):not([hidden]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  var MODAL_BACKGROUND_SELECTOR = ".site-header, main, .site-footer, #cartBar, #csFab, .skip-link";
+
+  function modalFocusable(container) {
+    if (!container || typeof container.querySelectorAll !== "function") return [];
+    var nodes = container.querySelectorAll(MODAL_FOCUSABLE);
+    return Array.prototype.filter.call(nodes, function (node) {
+      return node && node.offsetParent !== null && !node.hidden && node.disabled !== true;
+    });
+  }
+
+  function focusFirstInModal(container) {
+    var list = modalFocusable(container);
+    var target = list.length ? list[0] : null;
+    if (!target && container.querySelector) target = container.querySelector(".modal-close");
+    if (target && typeof target.focus === "function") target.focus({ preventScroll: true });
+  }
+
+  function setModalBackgroundInert(on) {
+    if (typeof document.querySelectorAll !== "function") return;
+    var nodes = document.querySelectorAll(MODAL_BACKGROUND_SELECTOR);
+    Array.prototype.forEach.call(nodes || [], function (node) {
+      if (!node) return;
+      if (on) {
+        node.setAttribute("inert", "");
+        node.setAttribute("aria-hidden", "true");
+        try { node.inert = true; } catch (err) { /* 무시 */ }
+      } else {
+        node.removeAttribute("inert");
+        node.removeAttribute("aria-hidden");
+        try { node.inert = false; } catch (err) { /* 무시 */ }
+      }
+    });
+  }
+
   function openModal(el) {
     if (!el || !el.hidden) return;
     if (!modalStack.length) lastFocused = document.activeElement;
     el.hidden = false;
     modalStack.push(el);
+    modalFocusStack.push(document.activeElement);
     document.body.classList.add("is-locked");
+    setModalBackgroundInert(true);
+    focusFirstInModal(el);
   }
 
   function closeModal(el, silent) {
     if (!el) return;
     var index = modalStack.indexOf(el);
-    if (index !== -1) modalStack.splice(index, 1);
+    var previous = null;
+    if (index !== -1) {
+      modalStack.splice(index, 1);
+      if (index < modalFocusStack.length) {
+        previous = modalFocusStack[index];
+        modalFocusStack.splice(index, 1);
+      }
+    }
     if (!el.hidden) el.hidden = true;
     if (!modalStack.length) {
       document.body.classList.remove("is-locked");
-      if (!silent && lastFocused && lastFocused.focus) lastFocused.focus({ preventScroll: true });
+      setModalBackgroundInert(false);
+    }
+    if (!silent) {
+      var restore = previous || lastFocused;
+      if (restore && typeof restore.focus === "function") restore.focus({ preventScroll: true });
     }
   }
 
   function closeAllModals() {
     modalStack.slice().reverse().forEach(function (el) { closeModal(el, true); });
+    modalFocusStack = [];
+    setModalBackgroundInert(false);
   }
 
   function openCart() {
@@ -3736,6 +4041,13 @@
 
     els.customerPostalCode.addEventListener("input", function () {
       els.customerPostalCode.value = els.customerPostalCode.value.replace(/[^0-9]/g, "").slice(0, 5);
+      if (els.checkoutTotal) updateCheckoutTotals();
+    });
+    if (els.customerAddress) els.customerAddress.addEventListener("input", function () {
+      if (els.checkoutTotal) updateCheckoutTotals();
+    });
+    if (els.customerAddressDetail) els.customerAddressDetail.addEventListener("input", function () {
+      if (els.checkoutTotal) updateCheckoutTotals();
     });
 
     els.postcodeBtn.addEventListener("click", function () {
@@ -3744,6 +4056,7 @@
         els.customerAddress.value = data.address;
         els.postcodeNote.hidden = true;
         els.customerAddressDetail.focus();
+        if (els.checkoutTotal) updateCheckoutTotals();
       });
     });
 
@@ -3968,23 +4281,20 @@
     // 키보드
     document.addEventListener("keydown", handleGlobalEscape);
 
-    // 모달 포커스 트랩 (간단)
+    // 모달 포커스 트랩 — 열린 모달(최상단) 안에서만 Tab 이 돈다. 배경으로 포커스가 빠져도 다시 안으로.
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Tab" || !modalStack.length) return;
       var container = modalStack[modalStack.length - 1];
-      var focusable = container.querySelectorAll(
-        'button:not([disabled]):not([hidden]), [href], input:not([type=hidden]):not([disabled]), textarea, select, [tabindex]:not([tabindex="-1"])'
-      );
-      var visible = Array.prototype.filter.call(focusable, function (el) {
-        return el.offsetParent !== null;
-      });
+      var visible = modalFocusable(container);
       if (!visible.length) return;
       var first = visible[0];
       var last = visible[visible.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      var active = document.activeElement;
+      var inside = container && typeof container.contains === "function" ? container.contains(active) : false;
+      if (event.shiftKey && (active === first || !inside)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (active === last || !inside)) {
         event.preventDefault();
         first.focus();
       }
@@ -4090,6 +4400,7 @@
       "reviewPrompt", "reviewPromptText", "reviewLoginBtn",
       "cartDrawer", "cartBody", "cartSubtotal", "cartTotal", "checkoutBtn",
       "checkoutModal", "checkoutStep", "checkoutTitle", "orderForm", "checkoutItems", "checkoutSubtotal",
+      "checkoutShippingRow", "checkoutShipping", "checkoutShippingNotice",
       "checkoutTotal", "checkoutCouponBox", "checkoutCoupon", "checkoutCouponNote", "checkoutDiscountRow", "checkoutDiscount",
       "postcodeBtn", "postcodeNote", "paymentMethods", "paymentNote", "depositorField",
       "depositorName", "depositBox", "payBank", "payAccount", "payHolder", "payAmount", "copyAccountBtn",
@@ -4125,7 +4436,7 @@
       "csAiMessages", "csAiChips", "csAiForm", "csAiInput", "csAiSendBtn",
       "csForm", "csOrderSelect", "csCategorySelect", "csRuleNotice", "csPhotoFields",
       "csPhotoWaybill", "csPhotoWaybillPreview", "csPhotoAll", "csPhotoAllPreview",
-      "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csFormError", "csSubmitBtn",
+      "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csAgreePrivacy", "csFormError", "csSubmitBtn",
       "csHistoryList", "csHistoryEmpty", "csHistoryLoading",
       "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizPhoneClosed", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });

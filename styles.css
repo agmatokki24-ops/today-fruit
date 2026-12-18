@@ -11,10 +11,14 @@
   --line-soft: #f4ead9;
   --ink: #251c13;
   --ink-soft: #6f5f4e;
-  --ink-mute: #9a8b7a;
+  --ink-mute: #6a5c4e;
+  --ink-faint: #6a5c4e;
   --orange: #f4712b;
-  --orange-deep: #d9581a;
+  --orange-btn: #c24a10;
+  --orange-text: #a9491c;
+  --orange-deep: #a9491c;
   --orange-soft: #fff0e2;
+  --placeholder: #736558;
   --leaf: #11745a;
   --leaf-soft: #e7f4ee;
   --danger: #c0392b;
@@ -146,7 +150,7 @@ a { color: inherit; }
 .cart-badge {
   position: absolute; top: -4px; right: -4px;
   min-width: 20px; height: 20px; padding: 0 5px;
-  background: var(--orange); color: #fff;
+  background: var(--orange-btn); color: #fff;
   border-radius: 999px; font-size: 11px; font-weight: 800;
   display: grid; place-items: center;
   border: 2px solid var(--bg);
@@ -438,7 +442,7 @@ a { color: inherit; }
 .btn:active { transform: scale(0.985); }
 .btn-lg { padding: 14px 20px; font-size: 15px; border-radius: 14px; }
 .btn-block { width: 100%; }
-.btn-primary { background: var(--orange); color: #fff; box-shadow: 0 8px 18px -10px rgba(244, 113, 43, 0.9); }
+.btn-primary { background: var(--orange-btn); color: #fff; box-shadow: 0 8px 18px -10px rgba(244, 113, 43, 0.9); }
 .btn-primary:hover { background: var(--orange-deep); }
 .btn-primary:disabled { background: #e7c7b4; box-shadow: none; cursor: not-allowed; }
 .btn-ghost { background: var(--surface); border-color: var(--line); color: var(--ink); }
@@ -709,7 +713,7 @@ a { color: inherit; }
 
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
-.req { color: var(--orange); }
+.req { color: var(--orange-text); }
 .field input, .field textarea {
   width: 100%;
   padding: 12px 14px;
@@ -726,7 +730,7 @@ a { color: inherit; }
 }
 .field input.is-invalid, .field textarea.is-invalid { border-color: var(--danger); }
 .field input.is-invalid:focus { box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12); }
-.field input::placeholder, .field textarea::placeholder { color: #b9aa98; }
+.field input::placeholder, .field textarea::placeholder { color: var(--placeholder); opacity: 1; }
 .field-row { display: flex; gap: 8px; }
 .field-row input { flex: 1; min-width: 0; }
 
@@ -846,7 +850,7 @@ a { color: inherit; }
 }
 .cart-bar[hidden] { display: none; }
 .cart-bar-count {
-  background: var(--orange); color: #fff;
+  background: var(--orange-btn); color: #fff;
   font-size: 11.5px; font-weight: 800;
   padding: 3px 8px; border-radius: 999px;
 }
@@ -997,7 +1001,7 @@ a { color: inherit; }
 /* ---------- 공통 링크 버튼 ---------- */
 .link-button {
   border: 0; padding: 0; background: none;
-  color: var(--orange); font: inherit; font-weight: 700;
+  color: var(--orange-text); font: inherit; font-weight: 700;
   text-decoration: underline; text-underline-offset: 2px;
   cursor: pointer;
 }
@@ -1029,11 +1033,11 @@ a { color: inherit; }
   max-width: 132px;
 }
 .account-button svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
-.account-button:hover { border-color: var(--orange); color: var(--orange); }
+.account-button:hover { border-color: var(--orange); color: var(--orange-text); }
 .account-label {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.account-button.is-member { border-color: rgba(244, 113, 43, 0.45); color: var(--orange); }
+.account-button.is-member { border-color: rgba(244, 113, 43, 0.45); color: var(--orange-text); }
 
 @media (max-width: 859px) {
   .account-label { display: none; }
@@ -1161,12 +1165,12 @@ a { color: inherit; }
   background: var(--surface-2); color: var(--ink-soft);
   border: 1px solid var(--line);
 }
-.status-badge.s-pending_payment { background: #fff4e0; color: #9a6415; border-color: #f0d6b4; }
+.status-badge.s-pending_payment { background: #fff4e0; color: #8a5712; border-color: #f0d6b4; }
 .status-badge.s-paid { background: #e8f4ff; color: #1667a8; border-color: #c6e2f8; }
 .status-badge.s-vendor_ordered { background: var(--leaf-soft); color: var(--leaf); border-color: rgba(17, 116, 90, 0.18); }
 .status-badge.s-shipped { background: #eaf6ec; color: #1d7a35; border-color: #c8e6cf; }
 .status-badge.s-delivered { background: #eaf6ec; color: #1d7a35; border-color: #c8e6cf; }
-.status-badge.s-cancelled { background: #f6eeee; color: #95605e; border-color: #ecd6d5; }
+.status-badge.s-cancelled { background: #f6eeee; color: #7a4a48; border-color: #ecd6d5; }
 
 /* ---------- 약관 · 정책 ---------- */
 .legal-panel { max-width: 760px; width: 100%; padding: 26px 22px 30px; }
@@ -1187,10 +1191,10 @@ a { color: inherit; }
   border-radius: 10px; background: var(--leaf-soft);
   color: var(--leaf); font-size: 12px; line-height: 1.5;
 }
-.confirm-vendor.is-warn { background: #fff4e0; color: #9a6415; }
-.confirm-fail .confirm-mark.fail { background: #fdecec; color: #c94a45; }
+.confirm-vendor.is-warn { background: #fff4e0; color: #8a5712; }
+.confirm-fail .confirm-mark.fail { background: #fdecec; color: #b8382f; }
 .confirm-fail h2 { font-size: 19px; }
-.confirm-refund .confirm-mark.refund { background: #fff4e0; color: #b26a12; }
+.confirm-refund .confirm-mark.refund { background: #fff4e0; color: #8f550c; }
 .confirm-refund h2 { font-size: 19px; }
 .confirm-refund .confirm-pay { border-style: solid; border-color: #ecd6d5; background: #fcf7f7; }
 
@@ -1203,8 +1207,8 @@ a { color: inherit; }
 .review-head .detail-section-title { margin: 0; }
 .review-score { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
 .review-score strong { font-size: 18px; color: var(--ink); }
-.review-stars { color: #f5a623; letter-spacing: 1px; font-size: 15px; }
-.review-stars .off { color: #ddd4c7; }
+.review-stars { color: #a85f00; letter-spacing: 1px; font-size: 15px; }
+.review-stars .off { color: #8a7d6d; }
 .review-list {
   list-style: none; margin: 0 auto; padding: 0;
   max-width: 720px; width: 100%;
@@ -1237,11 +1241,11 @@ a { color: inherit; }
 .review-star-input { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
 .review-star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .review-star-input label {
-  font-size: 24px; line-height: 1; color: #ddd4c7; cursor: pointer; padding: 0 1px;
+  font-size: 24px; line-height: 1; color: #8a7d6d; cursor: pointer; padding: 0 1px;
 }
 .review-star-input input:checked ~ label,
 .review-star-input label:hover,
-.review-star-input label:hover ~ label { color: #f5a623; }
+.review-star-input label:hover ~ label { color: #a85f00; }
 .review-star-input input:focus-visible + label { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
 .review-form textarea {
   width: 100%; min-height: 84px; resize: vertical;
@@ -1470,10 +1474,10 @@ a { color: inherit; }
   font-size: 11px; font-weight: 800; letter-spacing: -0.01em;
   background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line);
 }
-.cs-status.s-received { background: #fff4e0; color: #9a6415; border-color: #f0d6b4; }
+.cs-status.s-received { background: #fff4e0; color: #8a5712; border-color: #f0d6b4; }
 .cs-status.s-in_progress { background: #e8f4ff; color: #1667a8; border-color: #c6e2f8; }
 .cs-status.s-resolved { background: var(--leaf-soft); color: var(--leaf); border-color: rgba(17, 116, 90, 0.18); }
-.cs-status.s-closed { background: #f6eeee; color: #95605e; border-color: #ecd6d5; }
+.cs-status.s-closed { background: #f6eeee; color: #7a4a48; border-color: #ecd6d5; }
 
 /* 주문 카드의 CS 문의 버튼 */
 .order-card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
@@ -1514,7 +1518,7 @@ a { color: inherit; }
 .cs-ai-intro { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 12px; }
 .cs-ai-badge {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
-  padding: 3px 8px; border-radius: 999px; background: var(--orange); color: #fff;
+  padding: 3px 8px; border-radius: 999px; background: var(--orange-btn); color: #fff;
   font-size: 11px; font-weight: 800; letter-spacing: 0.02em;
 }
 .cs-ai-intro p { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
@@ -1547,7 +1551,7 @@ a { color: inherit; }
   border: 1px solid var(--orange); border-radius: 999px; background: #fff;
   color: var(--orange-deep); font-size: 12px; font-weight: 700; padding: 6px 10px; cursor: pointer;
 }
-.cs-ai-action:hover { background: var(--orange); color: #fff; }
+.cs-ai-action:hover { background: var(--orange-deep); color: #fff; }
 .cs-ai-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .cs-ai-chip {
   border: 1px solid var(--line); border-radius: 999px; background: #fff;
@@ -1630,9 +1634,22 @@ a { color: inherit; }
   flex: none; display: inline-flex; align-items: center;
   padding: 3px 9px; border-radius: 999px;
   font-size: 11px; font-weight: 800;
-  background: var(--orange); color: #fff;
+  background: var(--orange-btn); color: #fff;
 }
 .coupon-badge.is-off { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line); }
 .coupon-card-desc { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: var(--orange-deep); }
 .coupon-card.is-inactive .coupon-card-desc { color: var(--ink-soft); font-weight: 600; }
 .coupon-card-meta { margin: 3px 0 0; font-size: 11.5px; color: var(--ink-mute); }
+
+
+/* ---------- 20대 체크리스트 보완 (추가배송비 · 약관 표 · 리뷰 안내 · 라이선스 링크) ---------- */
+.checkout-totals > #checkoutShippingRow strong { color: var(--ink-soft); }
+.checkout-totals > #checkoutShippingRow.is-active strong { color: var(--orange-text); font-weight: 800; }
+#checkoutShippingNotice:empty { display: none; }
+.review-form-notice { margin: 0; font-weight: 600; color: var(--ink-soft); }
+.footer-link { color: var(--orange-text); text-decoration: underline; text-underline-offset: 2px; }
+.footer-link:hover { color: var(--ink); }
+.legal-table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 12px; line-height: 1.5; }
+.legal-table th, .legal-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.legal-table th { background: var(--surface-2); color: var(--ink); font-weight: 800; }
+.legal-table td { color: var(--ink-soft); }
