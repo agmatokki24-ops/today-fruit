@@ -3637,7 +3637,16 @@
     }
   }
 
-  function fillBizInfo() {
+  function isCsOpenNow(now) {
+    var d = now instanceof Date ? now : new Date();
+    var kst = new Date(d.getTime() + 9 * 3600000);
+    var day = kst.getUTCDay(); // 0=Sun, 6=Sat
+    var hour = kst.getUTCHours();
+    if (day === 0 || day === 6) return false;
+    return hour >= 10 && hour < 18 && hour !== 12;
+  }
+
+  function fillBizInfo(now) {
     var map = {
       bizName: BIZ.name,
       bizOwner: BIZ.owner,
@@ -3654,9 +3663,14 @@
       els.bizEmail.textContent = BIZ.email;
       els.bizEmail.setAttribute("href", "mailto:" + BIZ.email);
     }
+    var open = isCsOpenNow(now);
     if (els.bizPhone) {
       els.bizPhone.textContent = BIZ.phone;
       els.bizPhone.setAttribute("href", "tel:" + digitsOnly(BIZ.phone));
+      els.bizPhone.hidden = !open;
+    }
+    if (els.bizPhoneClosed) {
+      els.bizPhoneClosed.hidden = open;
     }
   }
 
@@ -3722,7 +3736,7 @@
       "csPhotoWaybill", "csPhotoWaybillPreview", "csPhotoAll", "csPhotoAllPreview",
       "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csFormError", "csSubmitBtn",
       "csHistoryList", "csHistoryEmpty", "csHistoryLoading",
-      "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizHours"
+      "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizPhoneClosed", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });
   }
 
