@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-18T17:12:30+09:00",
+ "generatedAt": "2026-12-18T18:01:26+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -14,7 +14,7 @@
    "key": "citrus",
    "label": "감귤·만감류",
    "emoji": "🍊",
-   "count": 12
+   "count": 13
   },
   {
    "key": "apple-pear",
@@ -53,7 +53,7 @@
    "count": 5
   }
  ],
- "productCount": 30,
+ "productCount": 31,
  "products": [
   {
    "id": "01M9HCH7H4571A4VD1XAD4Q20C",
@@ -130,6 +130,83 @@
    ],
    "minPrice": 25300,
    "maxPrice": 43600,
+   "optionCount": 8
+  },
+  {
+   "id": "01MA40V4FM3G7B2SXWDP7J2NQW",
+   "name": "윈터프린스 선물세트",
+   "prefixName": "🎁",
+   "origin": "제주도",
+   "category": "citrus",
+   "categoryLabel": "감귤·만감류",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01MA42VYD0W7A3TZSPMD2N5PZM.webp",
+   "detailImageUrls": [
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA40V4FM3G7B2SXWDP7J2NQW/published/1797580915089-sec-s1_hero-218a52.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA40V4FM3G7B2SXWDP7J2NQW/published/1797580917625-sec-s2_intro-5f96d1.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA40V4FM3G7B2SXWDP7J2NQW/published/1797580919726-sec-s5_points-53041a.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA40V4FM3G7B2SXWDP7J2NQW/published/1797580924609-sec-s4_packaging-1fd2f1.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA40V4FM3G7B2SXWDP7J2NQW/published/1797580926656-sec-s6_storage-cf0406.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA40V4FM3G7B2SXWDP7J2NQW/published/1797580927303-sec-s7_appearance-b1baf8.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA40V4FM3G7B2SXWDP7J2NQW/published/1797580928160-sec-s8_notice-e0face.jpg"
+   ],
+   "orderCutoffTime": "09:00",
+   "allowsDesiredShippingDate": false,
+   "jejuShippable": true,
+   "jejuExtraShippingFee": 3000,
+   "remoteShippable": true,
+   "remoteExtraShippingFee": 7000,
+   "options": [
+    {
+     "id": "01MA40V4GFFCVFHRA82FPWD1QM",
+     "name": "3kg 중",
+     "prefixName": "(15과 내외)",
+     "price": 23400
+    },
+    {
+     "id": "01MA40V4GF1FR2E2W5N2DT7Z1Q",
+     "name": "3kg 대",
+     "prefixName": "(11과 내외)",
+     "price": 25300
+    },
+    {
+     "id": "01MA40V4GFEA7GCEQ8CE8FXGTP",
+     "name": "3kg 중 (+선물가방)",
+     "prefixName": "(15과 내외)",
+     "price": 25800
+    },
+    {
+     "id": "01MA40V4GF4CN0TCVVQAXJ4JQR",
+     "name": "3kg 대 (+선물가방)",
+     "prefixName": "(11과 내외)",
+     "price": 27600
+    },
+    {
+     "id": "01MA40V4GG352W677NZJYFJDWE",
+     "name": "5kg 중",
+     "prefixName": "(26과 내외)",
+     "price": 35900
+    },
+    {
+     "id": "01MA40V4GG8XZ1YN0S8RERTT55",
+     "name": "5kg 중 (+선물가방)",
+     "prefixName": "(26과 내외)",
+     "price": 38200
+    },
+    {
+     "id": "01MA40V4GGZ960R7NEMQNCRAN5",
+     "name": "5kg 대",
+     "prefixName": "(21과 내외)",
+     "price": 38900
+    },
+    {
+     "id": "01MA40V4GG4FY005XH45YQS6SF",
+     "name": "5kg 대 (+선물가방)",
+     "prefixName": "(21과 내외)",
+     "price": 41200
+    }
+   ],
+   "minPrice": 23400,
+   "maxPrice": 41200,
    "optionCount": 8
   },
   {
