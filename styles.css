@@ -126,10 +126,14 @@ a { color: inherit; }
   font-size: 15px; line-height: 1; display: grid; place-items: center;
 }
 
+.header-actions {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+}
+
 .cart-button {
   position: relative;
-  display: inline-flex; align-items: center; gap: 7px;
-  height: 42px; padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; padding: 0;
   background: var(--ink); color: #fff;
   border: 0; border-radius: 999px;
   font-size: 13.5px; font-weight: 700;
@@ -862,7 +866,6 @@ a { color: inherit; }
 /* ---------- Responsive ---------- */
 
 @media (min-width: 560px) {
-  .cart-label { display: inline; }
   .header-inner { padding: 14px 20px 10px; }
   .hero-inner { padding: 46px 20px 40px; }
   .catalog { padding: 36px 20px 12px; }

@@ -16,14 +16,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181235">
+  <link rel="stylesheet" href="styles.css?v=202612181250">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181235" defer></script>
-  <script src="app.js?v=202612181235" defer></script>
+  <script src="config.js?v=202612181250" defer></script>
+  <script src="app.js?v=202612181250" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -55,16 +55,17 @@
         <button type="button" id="searchClear" class="search-clear" aria-label="검색어 지우기" hidden>×</button>
       </div>
 
-      <button type="button" class="account-button" id="accountButton" aria-label="로그인 또는 마이페이지">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 9c4.1 0 7.5 2.2 8.4 5.2.2.7-.4 1.3-1.1 1.3H4.7c-.7 0-1.3-.6-1.1-1.3C4.5 16.2 7.9 14 12 14Zm0 2c-2.6 0-4.9 1.2-6 3h12c-1.1-1.8-3.4-3-6-3Z"/></svg>
-        <span class="account-label" id="accountLabel">로그인</span>
-      </button>
+      <div class="header-actions">
+        <button type="button" class="account-button" id="accountButton" aria-label="로그인 또는 마이페이지">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 9c4.1 0 7.5 2.2 8.4 5.2.2.7-.4 1.3-1.1 1.3H4.7c-.7 0-1.3-.6-1.1-1.3C4.5 16.2 7.9 14 12 14Zm0 2c-2.6 0-4.9 1.2-6 3h12c-1.1-1.8-3.4-3-6-3Z"/></svg>
+          <span class="account-label" id="accountLabel">로그인</span>
+        </button>
 
-      <button type="button" class="cart-button" id="cartButton" aria-label="장바구니 열기">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h-2a1 1 0 0 0 0 2h1.2l2.2 9.2A2 2 0 0 0 10.3 17H18a2 2 0 0 0 1.9-1.4L21.7 8H7.4l-.4-1.7A2 2 0 0 0 5 4.7L5 4Zm3.6 5h9.2l-1.2 4.7a.4.4 0 0 1-.4.3h-6.4l-1.2-5ZM10 19a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 10 19Zm8 0a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 18 19Z"/></svg>
-        <span class="cart-label">장바구니</span>
-        <span class="cart-badge" id="cartBadge" hidden>0</span>
-      </button>
+        <button type="button" class="cart-button" id="cartButton" aria-label="장바구니 열기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h-2a1 1 0 0 0 0 2h1.2l2.2 9.2A2 2 0 0 0 10.3 17H18a2 2 0 0 0 1.9-1.4L21.7 8H7.4l-.4-1.7A2 2 0 0 0 5 4.7L5 4Zm3.6 5h9.2l-1.2 4.7a.4.4 0 0 1-.4.3h-6.4l-1.2-5ZM10 19a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 10 19Zm8 0a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 18 19Z"/></svg>
+          <span class="cart-badge" id="cartBadge" hidden>0</span>
+        </button>
+      </div>
     </div>
 
     <nav class="category-tabs" id="categoryTabs" aria-label="상품 카테고리">
