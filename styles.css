@@ -1281,3 +1281,159 @@ a { color: inherit; }
     padding: max(22px, calc(12px + env(safe-area-inset-top))) 18px 28px;
   }
 }
+
+/* ---------- 1:1 고객문의 · 교환·환불 접수 ---------- */
+.cs-panel { max-width: 620px; width: 100%; padding: 26px 22px 26px; }
+.cs-panel h2 { font-size: 20px; font-weight: 800; }
+.cs-subtitle {
+  margin-top: 6px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.6;
+}
+.cs-subtitle strong { color: var(--orange-deep); }
+
+.cs-tabs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  background: var(--surface-2); border-radius: 12px; padding: 4px; margin: 16px 0 16px;
+}
+.cs-tab {
+  border: 0; background: none; padding: 10px 0;
+  border-radius: 9px; font-size: 13.5px; font-weight: 700; color: var(--ink-soft);
+}
+.cs-tab.is-active { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(45, 30, 15, 0.1); }
+
+.field select {
+  width: 100%; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink);
+  font-size: 14px; font-family: inherit;
+}
+.field select:focus {
+  outline: none; border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(244, 113, 43, 0.13);
+}
+
+/* 문의 유형별 안내 (행운프레시 CS 규정) */
+.cs-rule {
+  margin: 0 0 16px; padding: 13px 15px;
+  border: 1px solid #f0d6b4; border-radius: 12px;
+  background: #fff8ee; color: #7d5420;
+  font-size: 12.5px; line-height: 1.62;
+}
+.cs-rule:empty { display: none; }
+.cs-rule h4 { margin: 0 0 6px; font-size: 12.5px; font-weight: 800; color: #8a5a20; }
+.cs-rule ul { margin: 0; padding-left: 16px; }
+.cs-rule li { margin-bottom: 3px; }
+.cs-rule li:last-child { margin-bottom: 0; }
+.cs-rule strong { color: #6b4210; }
+
+/* 사진 3종 슬롯 */
+.cs-photo-fields { margin-bottom: 16px; }
+.cs-photo-head {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  font-size: 13px; font-weight: 700; margin-bottom: 8px;
+}
+.cs-photo-head-hint { font-size: 11.5px; font-weight: 500; color: var(--ink-soft); }
+.cs-photo-grid { display: grid; gap: 8px; }
+.cs-photo-slot {
+  position: relative;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 11px 13px;
+  border: 1px dashed var(--line); border-radius: 12px;
+  background: var(--surface-2);
+}
+.cs-photo-slot.is-filled { border-style: solid; border-color: rgba(17, 116, 90, 0.45); background: #f4fbf6; }
+.cs-photo-slot.is-missing { border-color: var(--danger); background: #fff6f5; }
+.cs-photo-title { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+.cs-photo-hint { font-size: 11.5px; color: var(--ink-mute); line-height: 1.5; }
+.cs-photo-input {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+}
+.cs-photo-pick {
+  align-self: flex-start;
+  margin-top: 4px; padding: 7px 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: #fff; color: var(--ink);
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.cs-photo-pick:hover { border-color: var(--orange); color: var(--orange-deep); }
+.cs-photo-input:focus-visible + .cs-photo-pick { outline: 2px solid var(--orange); outline-offset: 2px; }
+.cs-photo-preview {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 8px; padding: 8px;
+  border-radius: 10px; background: #fff; border: 1px solid var(--line);
+}
+.cs-photo-preview[hidden] { display: none; }
+.cs-photo-preview img {
+  width: 56px; height: 56px; flex: none;
+  object-fit: cover; border-radius: 8px; background: var(--surface-2);
+}
+.cs-photo-preview-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cs-photo-preview-name {
+  font-size: 12px; color: var(--ink); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.cs-photo-preview-size { font-size: 11px; color: var(--ink-mute); }
+.cs-photo-remove {
+  margin-left: auto; flex: none;
+  border: 0; background: none; padding: 4px 6px;
+  font-size: 11.5px; font-weight: 700; color: var(--ink-soft); cursor: pointer;
+}
+.cs-photo-remove:hover { color: var(--danger); }
+
+.cs-foot-note { margin-top: 10px; font-size: 11.5px; color: var(--ink-mute); line-height: 1.55; }
+
+/* 내 문의 내역 */
+.cs-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cs-item {
+  border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; padding: 12px 14px;
+}
+.cs-item-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 12px; color: var(--ink-soft);
+}
+.cs-item-category { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+.cs-item-date { margin-left: auto; font-size: 11.5px; color: var(--ink-mute); }
+.cs-item-order {
+  margin-top: 6px; font-size: 11.5px; color: var(--ink-soft);
+}
+.cs-item-content {
+  margin-top: 6px; font-size: 13px; line-height: 1.6; color: var(--ink);
+  white-space: pre-wrap; word-break: keep-all;
+}
+.cs-item-photos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.cs-item-photo {
+  display: flex; flex-direction: column; gap: 3px; align-items: center;
+  font-size: 10.5px; color: var(--ink-mute);
+}
+.cs-item-photo img {
+  width: 64px; height: 64px; object-fit: cover;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2);
+}
+.cs-reply {
+  margin-top: 10px; padding: 10px 12px;
+  border-radius: 10px; background: var(--leaf-soft, #eef7f0);
+  border: 1px solid rgba(17, 116, 90, 0.18);
+}
+.cs-reply strong { display: block; font-size: 11.5px; font-weight: 800; color: var(--leaf, #11745a); margin-bottom: 4px; }
+.cs-reply p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; }
+
+.cs-status {
+  display: inline-flex; align-items: center;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; letter-spacing: -0.01em;
+  background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--line);
+}
+.cs-status.s-received { background: #fff4e0; color: #9a6415; border-color: #f0d6b4; }
+.cs-status.s-in_progress { background: #e8f4ff; color: #1667a8; border-color: #c6e2f8; }
+.cs-status.s-resolved { background: var(--leaf-soft); color: var(--leaf); border-color: rgba(17, 116, 90, 0.18); }
+.cs-status.s-closed { background: #f6eeee; color: #95605e; border-color: #ecd6d5; }
+
+/* 주문 카드의 CS 문의 버튼 */
+.order-card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.order-card-actions .btn { flex: none; }
+.guide-cs-button { margin-top: 10px; }
+
+@media (max-width: 859px) {
+  .cs-panel { padding: max(22px, calc(12px + env(safe-area-inset-top))) 18px 26px; }
+}

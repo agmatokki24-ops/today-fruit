@@ -59,6 +59,73 @@
     cancelled: "취소"
   };
 
+  /* 고객문의(1:1 CS) — 문의 유형·상태·사진 3종 슬롯 */
+  var CS_CATEGORY_LABELS = {
+    product_issue: "상품 문제 (교환·환불)",
+    cancel_request: "주문 취소 요청",
+    delivery: "배송·송장 문의",
+    other: "기타 문의"
+  };
+
+  var CS_STATUS_LABELS = {
+    received: "접수됨",
+    in_progress: "처리 중",
+    resolved: "답변 완료",
+    closed: "종료"
+  };
+
+  // 슬롯 순서 = 행운프레시 CS 규정의 사진 3종(운송장 → 전체 → 문제)
+  var CS_PHOTO_SLOTS = [
+    { key: "waybill", input: "csPhotoWaybill", preview: "csPhotoWaybillPreview", label: "운송장 사진" },
+    { key: "all", input: "csPhotoAll", preview: "csPhotoAllPreview", label: "전체 사진" },
+    { key: "issue", input: "csPhotoIssue", preview: "csPhotoIssuePreview", label: "문제 사진" }
+  ];
+
+  var CS_MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 버킷 file_size_limit(5MB)와 같은 값
+  var CS_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
+
+  /* 문의 유형별 안내 — 행운프레시 CS 규정
+       (24시간 접수 / 사진 3장 / 부분 환불·자체 폐기·임의 반송 금지 /
+        영업일 오전 10시 취소 마감 / 송장 미입력≠미출고) */
+  var CS_RULES = {
+    product_issue: {
+      title: "상품 문제(교환·환불) 접수 기준",
+      items: [
+        "<strong>배송 완료 후 24시간 이내</strong> 접수된 문의만 처리할 수 있습니다.",
+        "사진 3장(운송장·전체·문제)이 모두 있어야 접수됩니다. 운송장을 버리셨다면 택배 도착 문자 캡처로 대신해 주세요.",
+        "품질 문제는 전체 과수 대비 문제 과수 비율에 따라 <strong>부분 환불</strong>이 원칙이고, 중량 미달은 미달된 부분만큼 환불됩니다.",
+        "상품은 <strong>고객 자체 폐기</strong>가 원칙입니다. 협의 없이 임의로 반송하면 왕복 배송비가 발생하고 환불되지 않습니다.",
+        "맛·냄새 등 주관적 평가, 가정용 상품의 경결점, 포장 방법 변경, 상위 옵션 대체 출고, 제주·도서산간 배송 지연은 CS 대상이 아닙니다."
+      ]
+    },
+    cancel_request: {
+      title: "주문 취소 요청 기준",
+      items: [
+        "<strong>영업일 오전 10시까지</strong> 접수된 취소 요청을 우선 처리합니다.",
+        "오전 10시 이후에도 미출고로 확인되면 취소를 도와드리지만, 출고 포장·송장 작업이 시작된 주문은 취소할 수 없습니다.",
+        "송장 번호가 아직 입력되지 않았더라도 출고 작업 중일 수 있으니, 송장 미입력만으로 미출고라 판단하지 마세요.",
+        "모든 취소는 저희 확인 이후에 처리되며, 확인 전에 임의로 처리하신 건에 대해서는 책임지지 않습니다."
+      ]
+    },
+    delivery: {
+      title: "배송·송장 문의 기준",
+      items: [
+        "주문번호와 함께 문의해 주시면 송장·배송 상태를 확인해 드립니다.",
+        "'문 앞', '경비실' 등 직접 수령하지 않는 요청으로 생긴 분실은 택배사 사고 처리가 되지 않습니다.",
+        "제주·도서산간은 배송이 1일 이상 늦어질 수 있고, 그로 인한 품질 문제는 CS 처리가 어렵습니다.",
+        "주소·연락처 오류로 배송되지 못한 상품은 반품 비용이 발생할 수 있습니다."
+      ]
+    },
+    other: {
+      title: "기타 문의",
+      items: [
+        "주문과 상관없는 문의는 '주문 선택 안 함'으로 두고 접수해 주세요.",
+        "답변은 영업일 09:00~18:00에 접수 순서대로 드립니다.",
+        "결제·회원 정보·개인정보 관련 문의도 이곳으로 접수하면 확인 후 안내드립니다."
+      ]
+    }
+  };
+
   var PAY_OPTIONS_PG = [
     { key: "card", label: "신용·체크카드", desc: "모든 카드사", emoji: "💳", method: "카드", toss: "CARD" },
     { key: "tosspay", label: "토스페이", desc: "간편결제", emoji: "🔵", method: "간편결제", toss: "EASY_PAY", provider: "TOSSPAY" },
@@ -89,6 +156,13 @@
     orders: [],
     authMode: "login",
     afterAuth: "",
+    // 고객문의(1:1 CS)
+    csOrderId: "",
+    csCategory: "product_issue",
+    csPhotos: { waybill: null, all: null, issue: null },
+    csBusy: false,
+    csInquiries: [],
+    csTab: "form",
     // 리뷰
     reviews: [],
     reviewRating: 0,
@@ -1029,6 +1103,9 @@
       openCheckout(true);
     } else if (next === "mypage") {
       openMyPage();
+    } else if (next === "cs") {
+      // CS 버튼으로 로그인한 경우: 누르려던 주문을 그대로 선택한 채 문의 모달을 연다.
+      openCs({ resume: true });
     }
   }
 
@@ -1060,6 +1137,8 @@
       if (els.myOrdersEmpty) els.myOrdersEmpty.hidden = false;
       renderAddressList();
       closeAddressForm();
+      clearCsState();
+      closeModal(els.csModal, true);
       closeModal(els.myPageModal, true);
       toast("로그아웃했습니다.");
       renderReviews();
@@ -1426,6 +1505,7 @@
     if (!rows || !rows.length) {
       els.myOrdersList.innerHTML = "";
       if (els.myOrdersEmpty) els.myOrdersEmpty.hidden = false;
+      renderCsOrderOptions();
       return;
     }
     if (els.myOrdersEmpty) els.myOrdersEmpty.hidden = true;
@@ -1455,9 +1535,417 @@
             "<span>" + escapeHtml(formatDate(order.created_at)) + (order.payment_method ? " · " + escapeHtml(order.payment_method) : "") + "</span>" +
             "<strong>" + won(order.total_amount) + "</strong>" +
           "</div>" +
+          '<div class="order-card-actions">' +
+            '<button type="button" class="btn btn-ghost btn-compact" data-cs-open data-cs-order="' + escapeHtml(order.user_order_number || "") + '" data-cs-category="product_issue">CS 문의 / 교환·환불</button>' +
+          "</div>" +
         "</li>"
       );
     }).join("");
+
+    // 주문이 도착하면 CS 문의의 '주문 선택' 목록도 함께 맞춘다.
+    renderCsOrderOptions();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 1:1 고객문의 · 교환·환불 접수                                          */
+  /* ------------------------------------------------------------------ */
+
+  function csSlot(key) {
+    for (var i = 0; i < CS_PHOTO_SLOTS.length; i++) {
+      if (CS_PHOTO_SLOTS[i].key === key) return CS_PHOTO_SLOTS[i];
+    }
+    return null;
+  }
+
+  function currentCsCategory() {
+    var value = String((els.csCategorySelect && els.csCategorySelect.value) || "");
+    if (CS_CATEGORY_LABELS[value]) return value;
+    return CS_CATEGORY_LABELS[state.csCategory] ? state.csCategory : "product_issue";
+  }
+
+  function currentCsOrderId() {
+    var value = String((els.csOrderSelect && els.csOrderSelect.value) || "").trim();
+    return value;
+  }
+
+  function setCsError(message) {
+    if (els.csFormError) els.csFormError.textContent = message || "";
+  }
+
+  function csRuleNoticeHtml(category) {
+    var rule = CS_RULES[category] || CS_RULES.other;
+    return "<h4>" + escapeHtml(rule.title) + "</h4><ul>" +
+      rule.items.map(function (item) { return "<li>" + item + "</li>"; }).join("") +
+      "</ul>";
+  }
+
+  function csStatusBadge(status) {
+    var key = CS_STATUS_LABELS[status] ? status : "received";
+    return '<span class="cs-status s-' + key + '">' + escapeHtml(CS_STATUS_LABELS[key]) + "</span>";
+  }
+
+  function csOrderLabel(order) {
+    var items = Array.isArray(order && order.items) ? order.items : [];
+    var first = items[0] || {};
+    var name = String(first.productName || "주문 상품");
+    if (items.length > 1) name += " 외 " + (items.length - 1) + "건";
+    var date = formatDate(order && order.created_at);
+    var no = String((order && order.user_order_number) || "");
+    return no + " · " + name + (date ? " · " + date : "");
+  }
+
+  function renderCsOrderOptions() {
+    if (!els.csOrderSelect) return;
+    var orders = state.orders || [];
+    var pending = String(state.csOrderId || "");
+    var seen = false;
+    var html = '<option value="">주문 선택 안 함 (일반 문의)</option>';
+    orders.forEach(function (order) {
+      var no = String((order && order.user_order_number) || "");
+      if (!no) return;
+      if (pending && no === pending) seen = true;
+      html += '<option value="' + escapeHtml(no) + '">' + escapeHtml(csOrderLabel(order)) + "</option>";
+    });
+    // 주문 내역을 아직 불러오지 못했더라도, 눌러서 들어온 주문은 선택지로 보여 준다.
+    if (pending && !seen) {
+      html += '<option value="' + escapeHtml(pending) + '">' + escapeHtml(pending) + "</option>";
+    }
+    els.csOrderSelect.innerHTML = html;
+    els.csOrderSelect.value = pending;
+  }
+
+  function syncCsCategoryUi() {
+    var category = currentCsCategory();
+    state.csCategory = category;
+    if (els.csCategorySelect) els.csCategorySelect.value = category;
+    if (els.csRuleNotice) els.csRuleNotice.innerHTML = csRuleNoticeHtml(category);
+    var needsPhotos = category === "product_issue";
+    if (els.csPhotoFields) els.csPhotoFields.hidden = !needsPhotos;
+    if (!needsPhotos) clearCsPhotos();
+  }
+
+  function setCsTab(tab) {
+    var next = tab === "history" ? "history" : "form";
+    state.csTab = next;
+    if (els.csFormPane) els.csFormPane.hidden = next !== "form";
+    if (els.csHistoryPane) els.csHistoryPane.hidden = next !== "history";
+    if (els.csTabForm) {
+      els.csTabForm.classList.toggle("is-active", next === "form");
+      els.csTabForm.setAttribute("aria-selected", String(next === "form"));
+    }
+    if (els.csTabHistory) {
+      els.csTabHistory.classList.toggle("is-active", next === "history");
+      els.csTabHistory.setAttribute("aria-selected", String(next === "history"));
+    }
+  }
+
+  // data-cs-open 버튼(푸터·안내 카드·마이페이지·주문 카드)에서 모두 들어온다.
+  function openCs(options) {
+    var opts = options || {};
+    // resume: 로그인 후 돌아온 경우 — 누르려던 주문·유형을 그대로 유지한다.
+    if (opts.orderId) state.csOrderId = String(opts.orderId);
+    else if (!opts.resume) state.csOrderId = "";
+    if (opts.category && CS_CATEGORY_LABELS[opts.category]) state.csCategory = opts.category;
+    else if (!opts.resume) state.csCategory = "product_issue";
+
+    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login", "cs"); return; }
+
+    if (els.csCategorySelect) els.csCategorySelect.value = state.csCategory;
+    renderCsOrderOptions();
+    syncCsCategoryUi();
+    setCsTab(opts.tab === "history" ? "history" : "form");
+    setCsError("");
+    openModal(els.csModal);
+    if (!state.orders.length) loadOrderHistory();
+    loadCsHistory();
+  }
+
+  /* --- 사진 슬롯 (업로드 전 미리보기) ------------------------------- */
+
+  function csFileSize(bytes) {
+    var n = Number(bytes || 0);
+    if (n >= 1024 * 1024) return (Math.round(n / (1024 * 102.4)) / 10) + "MB";
+    if (n >= 1024) return Math.round(n / 1024) + "KB";
+    return n + "B";
+  }
+
+  function csPhotoExt(name) {
+    var match = /\.([0-9a-z]+)$/i.exec(String(name || ""));
+    var ext = match ? match[1].toLowerCase() : "jpg";
+    if (ext === "jpeg") ext = "jpg";
+    if (["jpg", "png", "webp", "heic"].indexOf(ext) === -1) ext = "jpg";
+    return ext;
+  }
+
+  function csPreviewUrl(file) {
+    if (!file || !window.URL || typeof window.URL.createObjectURL !== "function") return "";
+    try { return window.URL.createObjectURL(file); } catch (err) { return ""; }
+  }
+
+  function renderCsPhotoSlot(key) {
+    var slot = csSlot(key);
+    if (!slot) return;
+    var file = state.csPhotos[key];
+    var input = $(slot.input);
+    if (input && input.parentElement && input.parentElement.classList) {
+      input.parentElement.classList.toggle("is-filled", !!file);
+      if (file) input.parentElement.classList.remove("is-missing");
+    }
+    var preview = $(slot.preview);
+    if (!preview) return;
+    if (!file) {
+      preview.hidden = true;
+      preview.innerHTML = "";
+      return;
+    }
+    var url = csPreviewUrl(file);
+    preview.hidden = false;
+    preview.innerHTML =
+      (url ? '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(slot.label) + ' 미리보기">' : '<span aria-hidden="true">🖼️</span>') +
+      '<span class="cs-photo-preview-info">' +
+        '<span class="cs-photo-preview-name">' + escapeHtml(file.name || slot.label) + "</span>" +
+        '<span class="cs-photo-preview-size">' + escapeHtml(csFileSize(file.size)) + "</span>" +
+      "</span>" +
+      '<button type="button" class="cs-photo-remove" data-cs-photo-remove="' + escapeHtml(key) + '">삭제</button>';
+  }
+
+  function setCsPhoto(key, file) {
+    state.csPhotos[key] = file || null;
+    renderCsPhotoSlot(key);
+  }
+
+  function clearCsPhoto(key) {
+    state.csPhotos[key] = null;
+    var slot = csSlot(key);
+    if (slot) {
+      var input = $(slot.input);
+      if (input) input.value = "";
+    }
+    renderCsPhotoSlot(key);
+  }
+
+  function clearCsPhotos() {
+    CS_PHOTO_SLOTS.forEach(function (slot) { clearCsPhoto(slot.key); });
+  }
+
+  function onCsPhotoChange(event) {
+    var input = event && event.target;
+    if (!input || typeof input.getAttribute !== "function") return;
+    var key = input.getAttribute("data-cs-slot") || "";
+    if (!csSlot(key)) return;
+    var files = input.files;
+    var file = files && files.length ? files[0] : null;
+    if (!file) return;
+
+    var type = String(file.type || "");
+    if (type && CS_PHOTO_TYPES.indexOf(type) === -1) {
+      setCsError("사진은 JPG·PNG·WEBP·HEIC 형식만 올릴 수 있습니다.");
+      clearCsPhoto(key);
+      return;
+    }
+    if (Number(file.size || 0) > CS_MAX_PHOTO_BYTES) {
+      setCsError("사진 한 장은 5MB까지 올릴 수 있습니다. (" + csFileSize(file.size) + ")");
+      clearCsPhoto(key);
+      return;
+    }
+
+    setCsError("");
+    setCsPhoto(key, file);
+  }
+
+  /* --- 접수 (Storage 업로드 → inquiries insert) ---------------------- */
+
+  function csStorage() {
+    if (!sb || !sb.storage || typeof sb.storage.from !== "function") return null;
+    return sb.storage;
+  }
+
+  function uploadCsPhoto(slotKey, file) {
+    var ext = csPhotoExt(file && file.name);
+    var path = state.user.id + "/" + Date.now().toString(36) + "-" + slotKey + "-" + randomCode().toLowerCase() + "." + ext;
+    var bucket = csStorage().from("cs-photos");
+    return bucket.upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: String((file && file.type) || "image/jpeg")
+    }).then(function (res) {
+      if (res && res.error) throw res.error;
+      var pub = bucket.getPublicUrl(path);
+      var url = pub && pub.data ? pub.data.publicUrl : "";
+      if (!url) throw new Error("사진 주소를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      return url;
+    });
+  }
+
+  function setCsBusy(busy) {
+    state.csBusy = !!busy;
+    if (els.csSubmitBtn) {
+      els.csSubmitBtn.disabled = !!busy;
+      els.csSubmitBtn.textContent = busy ? "접수 중…" : "문의 접수";
+    }
+  }
+
+  function submitCs(event) {
+    if (event) event.preventDefault();
+    if (state.csBusy) return;
+    setCsError("");
+
+    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login", "cs"); return; }
+
+    var category = currentCsCategory();
+    var orderId = currentCsOrderId();
+    var content = String((els.csContentInput && els.csContentInput.value) || "").trim();
+
+    if (content.length < 5) {
+      setCsError("문의 내용을 5자 이상 적어 주세요.");
+      if (els.csContentInput && els.csContentInput.focus) els.csContentInput.focus();
+      return;
+    }
+
+    var missing = [];
+    if (category === "product_issue") {
+      CS_PHOTO_SLOTS.forEach(function (slot) {
+        if (!state.csPhotos[slot.key]) missing.push(slot.label);
+      });
+    }
+    if (missing.length) {
+      CS_PHOTO_SLOTS.forEach(function (slot) {
+        if (state.csPhotos[slot.key]) return;
+        var input = $(slot.input);
+        if (input && input.parentElement && input.parentElement.classList) {
+          input.parentElement.classList.add("is-missing");
+        }
+      });
+      setCsError("상품 문제(교환·환불) 문의는 사진 3장이 모두 필요합니다. 빠진 사진: " + missing.join(", "));
+      return;
+    }
+
+    var photoKeys = category === "product_issue" ? CS_PHOTO_SLOTS.map(function (s) { return s.key; }) : [];
+    var urls = {};
+    setCsBusy(true);
+
+    var save = function () {
+      sb.from("inquiries")
+        .insert({
+          user_id: state.user.id,
+          order_id: orderId || null,
+          category: category,
+          content: content,
+          photo_waybill_url: urls.waybill || null,
+          photo_all_url: urls.all || null,
+          photo_issue_url: urls.issue || null,
+          status: "received"
+        })
+        .select()
+        .then(function (res) {
+          setCsBusy(false);
+          if (res && res.error) {
+            setCsError("문의를 접수하지 못했습니다. " + (res.error.message || "잠시 후 다시 시도해 주세요."));
+            return;
+          }
+          resetCsForm(orderId);
+          toast("문의를 접수했습니다. 확인 후 순서대로 답변드립니다.");
+          setCsTab("history");
+          loadCsHistory();
+        });
+    };
+
+    var fail = function (err) {
+      setCsBusy(false);
+      setCsError("사진을 올리지 못했습니다. " + ((err && err.message) || "잠시 후 다시 시도해 주세요."));
+    };
+
+    var next = function (index) {
+      if (index >= photoKeys.length) { save(); return; }
+      if (!csStorage()) { fail({ message: "사진 저장소를 사용할 수 없습니다." }); return; }
+      var key = photoKeys[index];
+      uploadCsPhoto(key, state.csPhotos[key]).then(function (url) {
+        urls[key] = url;
+        next(index + 1);
+      }, fail);
+    };
+
+    next(0);
+  }
+
+  function resetCsForm(orderId) {
+    if (els.csContentInput) els.csContentInput.value = "";
+    clearCsPhotos();
+    state.csOrderId = orderId || "";
+    state.csCategory = "product_issue";
+    if (els.csCategorySelect) els.csCategorySelect.value = "product_issue";
+    renderCsOrderOptions();
+    syncCsCategoryUi();
+    setCsError("");
+  }
+
+  /* --- 내 문의 내역 -------------------------------------------------- */
+
+  function loadCsHistory() {
+    if (!MODE_HAS_AUTH() || !state.user) return;
+    if (els.csHistoryLoading) els.csHistoryLoading.hidden = false;
+    sb.from("inquiries")
+      .select("*")
+      .eq("user_id", state.user.id)
+      .order("created_at", { ascending: false })
+      .limit(30)
+      .then(function (res) {
+        if (els.csHistoryLoading) els.csHistoryLoading.hidden = true;
+        if (res && res.error && window.console) {
+          console.warn("[오늘의과일] 문의 내역 조회 실패:", res.error);
+        }
+        var rows = (res && !res.error && res.data) ? res.data : [];
+        state.csInquiries = rows;
+        renderCsHistory(rows);
+      });
+  }
+
+  function csPhotoStrip(row) {
+    var photos = [
+      { url: row.photo_waybill_url, label: "운송장" },
+      { url: row.photo_all_url, label: "전체" },
+      { url: row.photo_issue_url, label: "문제" }
+    ].filter(function (photo) { return !!photo.url; });
+    if (!photos.length) return "";
+    return '<div class="cs-item-photos">' + photos.map(function (photo) {
+      return '<span class="cs-item-photo">' +
+        '<img src="' + escapeHtml(photo.url) + '" alt="' + escapeHtml(photo.label) + ' 사진" loading="lazy" decoding="async">' +
+        escapeHtml(photo.label) +
+        "</span>";
+    }).join("") + "</div>";
+  }
+
+  function renderCsHistory(rows) {
+    if (!els.csHistoryList) return;
+    var list = rows || [];
+    if (els.csHistoryEmpty) els.csHistoryEmpty.hidden = list.length > 0;
+    els.csHistoryList.innerHTML = list.map(function (row) {
+      var category = String((row && row.category) || "");
+      var label = CS_CATEGORY_LABELS[category] || "문의";
+      return (
+        '<li class="cs-item" data-inquiry-id="' + escapeHtml(row.id || "") + '">' +
+          '<div class="cs-item-head">' +
+            '<span class="cs-item-category">' + escapeHtml(label) + "</span>" +
+            csStatusBadge(row.status) +
+            '<span class="cs-item-date">' + escapeHtml(formatDateTime(row.created_at)) + "</span>" +
+          "</div>" +
+          (row.order_id ? '<p class="cs-item-order">주문 ' + escapeHtml(row.order_id) + "</p>" : "") +
+          '<p class="cs-item-content">' + escapeHtml(row.content || "") + "</p>" +
+          csPhotoStrip(row) +
+          (row.admin_reply ? '<div class="cs-reply"><strong>답변</strong><p>' + escapeHtml(row.admin_reply) + "</p></div>" : "") +
+        "</li>"
+      );
+    }).join("");
+  }
+
+  function clearCsState() {
+    state.csInquiries = [];
+    state.csOrderId = "";
+    state.csCategory = "product_issue";
+    if (els.csHistoryList) els.csHistoryList.innerHTML = "";
+    if (els.csHistoryEmpty) els.csHistoryEmpty.hidden = false;
+    clearCsPhotos();
+    setCsError("");
   }
 
   /* ------------------------------------------------------------------ */
@@ -2371,6 +2859,14 @@
         openLegal(legalBtn.getAttribute("data-legal"));
         return;
       }
+      var csBtn = event.target.closest("[data-cs-open]");
+      if (csBtn) {
+        openCs({
+          orderId: csBtn.getAttribute("data-cs-order") || "",
+          category: csBtn.getAttribute("data-cs-category") || ""
+        });
+        return;
+      }
       var authSwitch = event.target.closest("#authSwitchLink");
       if (authSwitch) {
         setAuthMode(state.authMode === "signup" ? "login" : "signup");
@@ -2384,6 +2880,7 @@
       else if (which === "auth") closeModal(els.authModal);
       else if (which === "mypage") closeModal(els.myPageModal);
       else if (which === "legal") closeModal(els.legalModal);
+      else if (which === "cs") closeModal(els.csModal);
       else if (which === "checkout") {
         if (!els.confirmStep.hidden) finishOrder();
         else closeModal(els.checkoutModal);
@@ -2589,6 +3086,36 @@
       });
     }
 
+    // 1:1 고객문의
+    if (els.csForm) els.csForm.addEventListener("submit", submitCs);
+    if (els.csTabForm) els.csTabForm.addEventListener("click", function () { setCsTab("form"); });
+    if (els.csTabHistory) {
+      els.csTabHistory.addEventListener("click", function () {
+        setCsTab("history");
+        loadCsHistory();
+      });
+    }
+    if (els.csCategorySelect) {
+      els.csCategorySelect.addEventListener("change", function () {
+        state.csCategory = currentCsCategory();
+        setCsError("");
+        syncCsCategoryUi();
+      });
+    }
+    if (els.csOrderSelect) {
+      els.csOrderSelect.addEventListener("change", function () {
+        state.csOrderId = currentCsOrderId();
+      });
+    }
+    if (els.csPhotoFields) {
+      els.csPhotoFields.addEventListener("change", onCsPhotoChange);
+      els.csPhotoFields.addEventListener("click", function (event) {
+        var removeBtn = event.target.closest("[data-cs-photo-remove]");
+        if (!removeBtn) return;
+        clearCsPhoto(removeBtn.getAttribute("data-cs-photo-remove") || "");
+      });
+    }
+
     // 리뷰
     if (els.reviewForm) els.reviewForm.addEventListener("submit", submitReview);
     if (els.reviewContent) {
@@ -2745,6 +3272,11 @@
       "addressLine", "addressDetail", "addressPostcodeNote", "addressDefault", "addressFormError",
       "addressSaveBtn", "addressCancelBtn",
       "legalModal", "legalTitle", "termsContent", "privacyContent", "policyContent",
+      "csModal", "csTitle", "csSubtitle", "csTabForm", "csTabHistory", "csFormPane", "csHistoryPane",
+      "csForm", "csOrderSelect", "csCategorySelect", "csRuleNotice", "csPhotoFields",
+      "csPhotoWaybill", "csPhotoWaybillPreview", "csPhotoAll", "csPhotoAllPreview",
+      "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csFormError", "csSubmitBtn",
+      "csHistoryList", "csHistoryEmpty", "csHistoryLoading",
       "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });
   }
