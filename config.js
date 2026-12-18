@@ -39,7 +39,7 @@ window.TODAY_FRUIT_CONFIG = {
   },
 
   /* 주문 마감 시각 (카탈로그의 orderCutoffTime과 별개로 안내 문구에 사용) */
-  cutoffTime: "09:30",
+  cutoffTime: "09:00",
 
   /* ── 사업자 정보 (footer · 약관) ───────────────────────────────
      PG 심사에서 확인하는 항목입니다. 통신판매업 신고번호와 사업장 주소를

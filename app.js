@@ -22,7 +22,7 @@
       sellerEmail: "agmatokki24@gmail.com",
       sellerPhone: "070-8098-2442",
       bank: { name: "토스뱅크", account: "1002-7302-2311", holder: "악마토끼" },
-      cutoffTime: "09:30",
+      cutoffTime: "09:00",
       biz: {}
     },
     window.TODAY_FRUIT_CONFIG || {}
@@ -1947,7 +1947,7 @@
     }
 
     if (/(배송|송장|택배|도착|언제|추적|조회|출고|마감|주문)/.test(q)) {
-      var trackText = "배송·주문 조회 안내\n· 평일 오전 9시 30분 이전 결제 완료 건은 당일 산지에서 출고되며, 출고 후 보통 1~2일 안에 도착합니다.\n· 전 상품 무료배송입니다. 제주·도서산간은 상품에 따라 추가배송비가 발생할 수 있습니다.";
+      var trackText = "배송·주문 조회 안내\n· 평일 오전 9시 이전 결제 완료 건은 당일 산지에서 출고되며, 출고 후 보통 1~2일 안에 도착합니다.\n· 전 상품 무료배송입니다. 제주·도서산간은 상품에 따라 추가배송비가 발생할 수 있습니다.";
       if (order) {
         trackText += "\n\n" + aiOrderSummaryLine(order);
         var trackNow = orderTrackingText(order);
@@ -3626,7 +3626,7 @@
   }
 
   function updateHero() {
-    var cutoff = CONFIG.cutoffTime || "09:30";
+    var cutoff = CONFIG.cutoffTime || "09:00";
     var parts = cutoff.split(":");
     var now = new Date();
     var limit = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(parts[0] || 9), Number(parts[1] || 30), 0, 0);
