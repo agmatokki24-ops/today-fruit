@@ -123,6 +123,22 @@
 
   function pad2(n) { return String(n).padStart(2, "0"); }
 
+  /* 리뷰에 보여 줄 닉네임 마스킹 — 가운데를 * 로 가린다.
+       1자 → 회* / 2자 → 회* / 3자 이상 → 첫 글자 + *(길이-2) + 마지막 글자
+       예) 과일조아 → 과**아, 홍길동 → 홍*동, apple → a***e
+     이미 마스킹된 값(과**아, a***e)을 다시 통과시켜도 별표 개수가 같아 결과가 바뀌지 않는다. */
+  function maskNickname(raw) {
+    var s = String(raw == null ? "" : raw).trim();
+    if (!s) return "회원*";
+    if (s.length === 1) return s + "*";
+    if (s.length === 2) return s.charAt(0) + "*";
+    return s.charAt(0) + "*".repeat(s.length - 2) + s.charAt(s.length - 1);
+  }
+
+  function nicknameLength(text) {
+    return String(text == null ? "" : text).trim().length;
+  }
+
   function safeRead(key, fallback) {
     try {
       var raw = localStorage.getItem(key);
@@ -581,6 +597,25 @@
       if (els.reviewPromptText) els.reviewPromptText.textContent = "로그인 후 리뷰를 남길 수 있어요.";
       if (els.reviewLoginBtn) els.reviewLoginBtn.textContent = "로그인";
     }
+    updateReviewNicknameHint();
+  }
+
+  // 리뷰에 쓰일 닉네임(없으면 이름, 그것도 없으면 이메일 앞부분)
+  function currentNickname() {
+    if (!state.user) return "";
+    return (
+      (state.profile && state.profile.nickname) ||
+      (state.user.user_metadata && state.user.user_metadata.nickname) ||
+      (state.profile && state.profile.name) ||
+      String(state.user.email || "").split("@")[0]
+    );
+  }
+
+  function updateReviewNicknameHint() {
+    if (!els.reviewNicknameHint) return;
+    if (!MEMBER_MODE || !state.user) { els.reviewNicknameHint.textContent = ""; return; }
+    els.reviewNicknameHint.textContent =
+      "작성자 표시: " + maskNickname(currentNickname()) + " — 닉네임은 가운데가 가려집니다.";
   }
 
   function loadReviews(productId) {
@@ -638,7 +673,7 @@
             '<li class="review-item">' +
               '<div class="review-item-head">' +
                 '<span class="review-stars" aria-label="별점 ' + Number(r.rating) + '점">' + starsMarkup(r.rating) + "</span>" +
-                '<span class="review-item-author">' + escapeHtml(r.author_name || "회원") + (mine ? " (내 리뷰)" : "") + "</span>" +
+                '<span class="review-item-author">' + escapeHtml(maskNickname(r.author_name)) + (mine ? " (내 리뷰)" : "") + "</span>" +
                 '<span class="review-item-date">' + escapeHtml(formatDate(r.created_at)) + "</span>" +
               "</div>" +
               '<p class="review-item-content">' + escapeHtml(r.content || "") + "</p>" +
@@ -664,7 +699,8 @@
     state.reviewBusy = true;
     if (els.reviewSubmitBtn) { els.reviewSubmitBtn.disabled = true; els.reviewSubmitBtn.textContent = "등록 중…"; }
 
-    var authorName = (state.profile && state.profile.name) ? state.profile.name : String(state.user.email || "회원").split("@")[0];
+    // 리뷰에는 닉네임을 가운데만 가려서 남긴다(공개 select 로 원문이 새지 않도록).
+    var authorName = maskNickname(currentNickname());
     var payload = {
       product_id: state.activeProductId,
       user_id: state.user.id,
@@ -869,6 +905,7 @@
       els.authTabSignup.setAttribute("aria-selected", String(isSignup));
     }
     if (els.authNameField) els.authNameField.hidden = !isSignup;
+    if (els.authNicknameField) els.authNicknameField.hidden = !isSignup;
     if (els.authPhoneField) els.authPhoneField.hidden = !isSignup;
     if (els.authAddressFields) els.authAddressFields.hidden = !isSignup;
     if (els.authPostcodeNote) els.authPostcodeNote.hidden = true;
@@ -903,6 +940,7 @@
     var password = String(els.authPassword && els.authPassword.value || "");
     var isSignup = state.authMode === "signup";
     var name = String(els.authName && els.authName.value || "").trim();
+    var nickname = String(els.authNickname && els.authNickname.value || "").trim();
     var phone = String(els.authPhone && els.authPhone.value || "").trim();
     var postal = digitsOnly(els.authPostalCode && els.authPostalCode.value || "").slice(0, 5);
     var address = String(els.authAddress && els.authAddress.value || "").trim();
@@ -912,6 +950,10 @@
     if (password.length < 6) { setAuthError("비밀번호는 6자 이상이어야 합니다."); return; }
     if (isSignup) {
       if (name.length < 2) { setAuthError("이름을 2자 이상 입력해 주세요."); return; }
+      if (!nickname) { setAuthError("닉네임을 입력해 주세요. 리뷰에 일부가 가려져 표시됩니다."); return; }
+      if (nicknameLength(nickname) < 2 || nicknameLength(nickname) > 20) {
+        setAuthError("닉네임은 2~20자로 입력해 주세요."); return;
+      }
       if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) {
         setAuthError("휴대폰 번호 형식으로 입력해 주세요. (예: 010-1234-5678)"); return;
       }
@@ -928,6 +970,7 @@
           options: {
             data: {
               name: name,
+              nickname: nickname,
               phone: phone,
               postal_code: postal,
               address: address,
@@ -1074,12 +1117,14 @@
       syncAuthUi();
       fillProfileForm(state.profile || {});
       prefillCheckoutFromProfile();
+      updateReviewNicknameHint();
     });
   }
 
   function fillProfileForm(profile) {
     if (!els.profileName) return;
     els.profileName.value = profile.name || "";
+    if (els.myNicknameInput) els.myNicknameInput.value = profile.nickname || "";
     if (els.profilePhone) els.profilePhone.value = profile.phone || "";
   }
 
@@ -1102,10 +1147,15 @@
     if (!MODE_HAS_AUTH() || !state.user) { openAuth("login"); return; }
 
     var name = String(els.profileName.value || "").trim();
+    var nickname = String(els.myNicknameInput && els.myNicknameInput.value || "").trim();
     var phone = String(els.profilePhone.value || "").trim();
 
     if (name && name.length < 2) {
       setStatusMessage("profileStatus", "이름을 2자 이상 입력해 주세요.");
+      return;
+    }
+    if (nickname && (nicknameLength(nickname) < 2 || nicknameLength(nickname) > 20)) {
+      setStatusMessage("profileStatus", "닉네임은 2~20자로 입력해 주세요.");
       return;
     }
     if (phone && !/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) {
@@ -1116,10 +1166,13 @@
     setStatusMessage("profileStatus", "");
     if (els.profileSaveBtn) { els.profileSaveBtn.disabled = true; els.profileSaveBtn.textContent = "저장 중…"; }
 
+    var prevNickname = (state.profile && state.profile.nickname) || "";
+
     sb.from("profiles")
       .upsert({
         id: state.user.id,
         name: name || null,
+        nickname: nickname || null,
         phone: phone || null
       }, { onConflict: "id" })
       .then(function (res) {
@@ -1129,11 +1182,28 @@
           return;
         }
         state.profile = Object.assign({}, state.profile || {}, {
-          id: state.user.id, name: name, phone: phone
+          id: state.user.id, name: name, nickname: nickname || null, phone: phone
         });
         syncAuthUi();
         setStatusMessage("profileStatus", "");
+        updateReviewNicknameHint();
+        if (nickname && nickname !== prevNickname) syncMyReviewNames(nickname);
         toast("회원 정보를 저장했습니다.");
+      });
+  }
+
+  // 닉네임을 바꾸면 이미 쓴 리뷰의 표시 이름도 같은 값으로 맞춘다(실패해도 회원 정보 저장은 그대로 둔다).
+  function syncMyReviewNames(nickname) {
+    if (!MODE_HAS_AUTH() || !state.user) return;
+    sb.from("reviews")
+      .update({ author_name: maskNickname(nickname) })
+      .eq("user_id", state.user.id)
+      .then(function (res) {
+        if (res && res.error) {
+          if (window.console) console.warn("[오늘의과일] 리뷰 작성자명 갱신을 건너뒀습니다:", res.error);
+          return;
+        }
+        if (state.activeProductId) loadReviews(state.activeProductId);
       });
   }
 
@@ -2645,6 +2715,7 @@
       "productTotal", "addToCartBtn", "buyNowBtn", "productDetailSection", "productDetailImages",
       "reviewSection", "reviewScore", "reviewAverage", "reviewStars", "reviewCount", "reviewEmpty",
       "reviewList", "reviewForm", "reviewContent", "reviewSubmitBtn", "reviewCountNote", "reviewError",
+      "reviewNicknameHint",
       "reviewPrompt", "reviewPromptText", "reviewLoginBtn",
       "cartDrawer", "cartBody", "cartSubtotal", "cartTotal", "checkoutBtn",
       "checkoutModal", "checkoutStep", "checkoutTitle", "orderForm", "checkoutItems", "checkoutSubtotal",
@@ -2662,11 +2733,11 @@
       "customerRequest", "confirmCopyAccount",
       "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
       "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authName", "authPhone",
-      "authNameField", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
+      "authNameField", "authNicknameField", "authNickname", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
       "authTabLogin", "authTabSignup",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
-      "profileForm", "profileName", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
+      "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
       "addressList", "addressEmpty", "addressLoading", "addressForm", "addAddressBtn",
       "addressLabel", "addressRecipient", "addressPhone", "addressPostalCode", "addressPostcodeBtn",
       "addressLine", "addressDetail", "addressPostcodeNote", "addressDefault", "addressFormError",
