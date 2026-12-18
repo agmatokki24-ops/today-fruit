@@ -16,14 +16,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181022">
+  <link rel="stylesheet" href="styles.css?v=202612181045">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181022" defer></script>
-  <script src="app.js?v=202612181022" defer></script>
+  <script src="config.js?v=202612181045" defer></script>
+  <script src="app.js?v=202612181045" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -327,6 +327,11 @@
 
           <fieldset class="form-section">
             <legend>받는 분</legend>
+            <div class="field address-picker" id="checkoutAddressPicker" hidden>
+              <label id="checkoutAddressPickerLabel">배송지 선택</label>
+              <div class="address-option-list" id="checkoutAddressList" role="radiogroup" aria-labelledby="checkoutAddressPickerLabel"></div>
+            </div>
+
             <div class="field">
               <label for="customerName">받는 분 이름 <span class="req" aria-hidden="true">*</span></label>
               <input id="customerName" name="customerName" type="text" autocomplete="name" placeholder="홍길동" maxlength="30" required>
@@ -360,6 +365,11 @@
             </div>
 
             <p class="inline-note" id="postcodeNote" hidden>주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.</p>
+
+            <label class="agree save-address-option" id="saveAddressOnOrderField" hidden>
+              <input type="checkbox" id="saveAddressOnOrder">
+              <span>이 주소를 내 배송지에 저장</span>
+            </label>
 
             <div class="field">
               <label for="customerRequest">배송 요청사항</label>
@@ -566,6 +576,25 @@
           <label for="authPhone">휴대폰 번호</label>
           <input id="authPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
         </div>
+        <div id="authAddressFields" hidden>
+          <div class="field">
+            <label for="authPostalCode">우편번호 <span class="req" aria-hidden="true">*</span></label>
+            <div class="field-row">
+              <input id="authPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="12345" maxlength="5">
+              <button type="button" class="btn btn-outline" id="authPostcodeBtn">주소 찾기</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="authAddress">주소 <span class="req" aria-hidden="true">*</span></label>
+            <input id="authAddress" type="text" autocomplete="street-address" placeholder="도로명 주소">
+          </div>
+          <div class="field">
+            <label for="authAddressDetail">상세주소</label>
+            <input id="authAddressDetail" type="text" autocomplete="address-line2" placeholder="동·호수 (선택)">
+          </div>
+          <p class="inline-note" id="authPostcodeNote" hidden>주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.</p>
+          <p class="auth-address-hint">가입 시 입력한 주소는 기본 배송지로 저장되고, 마이페이지에서 배송지를 더 추가하거나 바꿀 수 있습니다.</p>
+        </div>
         <p class="field-error" id="authError" role="alert"></p>
         <button type="submit" class="btn btn-primary btn-lg btn-block" id="authSubmitBtn">로그인</button>
       </form>
@@ -591,7 +620,7 @@
       </section>
 
       <section class="mypage-section">
-        <h3>기본 배송지</h3>
+        <h3>회원 정보</h3>
         <form id="profileForm" novalidate>
           <div class="field">
             <label for="profileName">이름</label>
@@ -601,25 +630,61 @@
             <label for="profilePhone">휴대폰 번호</label>
             <input id="profilePhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000">
           </div>
+          <p class="field-error" id="profileStatus" role="status"></p>
+          <div class="mypage-actions">
+            <button type="submit" class="btn btn-primary" id="profileSaveBtn">회원 정보 저장</button>
+            <button type="button" class="btn btn-ghost" id="logoutBtn">로그아웃</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="mypage-section">
+        <div class="section-head">
+          <h3>배송지 관리</h3>
+          <button type="button" class="btn btn-outline btn-compact" id="addAddressBtn">+ 새 배송지 추가</button>
+        </div>
+        <p class="inline-note" id="addressLoading" hidden>배송지를 불러오는 중입니다…</p>
+        <ul class="address-list" id="addressList"></ul>
+        <p class="empty-desc" id="addressEmpty" hidden>저장된 배송지가 없습니다. 새 배송지를 추가해 주세요.</p>
+
+        <form class="address-form" id="addressForm" novalidate hidden>
+          <h4>새 배송지 추가</h4>
           <div class="field">
-            <label for="profilePostalCode">우편번호</label>
+            <label for="addressLabel">배송지 별칭</label>
+            <input id="addressLabel" type="text" maxlength="20" placeholder="예: 집, 회사 (비우면 '배송지')">
+          </div>
+          <div class="field">
+            <label for="addressRecipient">받는 분 <span class="req" aria-hidden="true">*</span></label>
+            <input id="addressRecipient" type="text" autocomplete="name" maxlength="30" placeholder="홍길동">
+          </div>
+          <div class="field">
+            <label for="addressPhone">연락처 <span class="req" aria-hidden="true">*</span></label>
+            <input id="addressPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000">
+          </div>
+          <div class="field">
+            <label for="addressPostalCode">우편번호 <span class="req" aria-hidden="true">*</span></label>
             <div class="field-row">
-              <input id="profilePostalCode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="12345">
-              <button type="button" class="btn btn-outline" id="profilePostcodeBtn">우편번호 찾기</button>
+              <input id="addressPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="12345">
+              <button type="button" class="btn btn-outline" id="addressPostcodeBtn">주소 찾기</button>
             </div>
           </div>
           <div class="field">
-            <label for="profileAddress">주소</label>
-            <input id="profileAddress" type="text" autocomplete="street-address" placeholder="도로명 주소">
+            <label for="addressLine">주소 <span class="req" aria-hidden="true">*</span></label>
+            <input id="addressLine" type="text" autocomplete="street-address" placeholder="도로명 주소">
           </div>
           <div class="field">
-            <label for="profileAddressDetail">상세주소</label>
-            <input id="profileAddressDetail" type="text" autocomplete="address-line2" placeholder="동·호수 (선택)">
+            <label for="addressDetail">상세주소</label>
+            <input id="addressDetail" type="text" autocomplete="address-line2" placeholder="동·호수 (선택)">
           </div>
-          <p class="field-error" id="profileStatus" role="status"></p>
+          <p class="inline-note" id="addressPostcodeNote" hidden>주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.</p>
+          <label class="agree address-default-check">
+            <input type="checkbox" id="addressDefault">
+            <span>기본 배송지로 설정</span>
+          </label>
+          <p class="field-error" id="addressFormError" role="alert"></p>
           <div class="mypage-actions">
-            <button type="submit" class="btn btn-primary" id="profileSaveBtn">배송지 저장</button>
-            <button type="button" class="btn btn-ghost" id="logoutBtn">로그아웃</button>
+            <button type="submit" class="btn btn-primary" id="addressSaveBtn">배송지 저장</button>
+            <button type="button" class="btn btn-ghost" id="addressCancelBtn">취소</button>
           </div>
         </form>
       </section>

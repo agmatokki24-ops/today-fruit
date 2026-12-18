@@ -84,6 +84,8 @@
     // 회원
     user: null,
     profile: null,
+    addresses: [],
+    checkoutAddressChoice: "manual",
     orders: [],
     authMode: "login",
     afterAuth: "",
@@ -868,6 +870,8 @@
     }
     if (els.authNameField) els.authNameField.hidden = !isSignup;
     if (els.authPhoneField) els.authPhoneField.hidden = !isSignup;
+    if (els.authAddressFields) els.authAddressFields.hidden = !isSignup;
+    if (els.authPostcodeNote) els.authPostcodeNote.hidden = true;
     if (els.authSwitchHint) {
       els.authSwitchHint.innerHTML = isSignup
         ? '이미 회원이신가요? <button type="button" class="link-button" id="authSwitchLink">로그인</button>'
@@ -900,15 +904,37 @@
     var isSignup = state.authMode === "signup";
     var name = String(els.authName && els.authName.value || "").trim();
     var phone = String(els.authPhone && els.authPhone.value || "").trim();
+    var postal = digitsOnly(els.authPostalCode && els.authPostalCode.value || "").slice(0, 5);
+    var address = String(els.authAddress && els.authAddress.value || "").trim();
+    var addressDetail = String(els.authAddressDetail && els.authAddressDetail.value || "").trim();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setAuthError("이메일 형식을 확인해 주세요."); return; }
     if (password.length < 6) { setAuthError("비밀번호는 6자 이상이어야 합니다."); return; }
-    if (isSignup && name.length < 2) { setAuthError("이름을 2자 이상 입력해 주세요."); return; }
+    if (isSignup) {
+      if (name.length < 2) { setAuthError("이름을 2자 이상 입력해 주세요."); return; }
+      if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) {
+        setAuthError("휴대폰 번호 형식으로 입력해 주세요. (예: 010-1234-5678)"); return;
+      }
+      if (!/^\d{5}$/.test(postal)) { setAuthError("우편번호 5자리를 입력해 주세요."); return; }
+      if (address.length < 5) { setAuthError("주소를 입력해 주세요."); return; }
+    }
 
     if (els.authSubmitBtn) { els.authSubmitBtn.disabled = true; els.authSubmitBtn.textContent = isSignup ? "가입 중…" : "로그인 중…"; }
 
     var request = isSignup
-      ? sb.auth.signUp({ email: email, password: password, options: { data: { name: name, phone: phone } } })
+      ? sb.auth.signUp({
+          email: email,
+          password: password,
+          options: {
+            data: {
+              name: name,
+              phone: phone,
+              postal_code: postal,
+              address: address,
+              address_detail: addressDetail
+            }
+          }
+        })
       : sb.auth.signInWithPassword({ email: email, password: password });
 
     request.then(function (res) {
@@ -944,7 +970,11 @@
     setReviewFormState();
     if (state.user) {
       loadProfile();
+      loadAddresses();
       loadOrderHistory();
+    } else {
+      state.addresses = [];
+      renderAddressList();
     }
   }
 
@@ -978,11 +1008,15 @@
     sb.auth.signOut().then(function () {
       state.user = null;
       state.profile = null;
+      state.addresses = [];
+      state.checkoutAddressChoice = "manual";
       state.orders = [];
       syncAuthUi();
       setReviewFormState();
       if (els.myOrdersList) els.myOrdersList.innerHTML = "";
       if (els.myOrdersEmpty) els.myOrdersEmpty.hidden = false;
+      renderAddressList();
+      closeAddressForm();
       closeModal(els.myPageModal, true);
       toast("로그아웃했습니다.");
       renderReviews();
@@ -1003,8 +1037,9 @@
     if (sb.auth.onAuthStateChange) {
       sb.auth.onAuthStateChange(function (event, session) {
         if (event === "SIGNED_OUT") {
-          state.user = null; state.profile = null; state.orders = [];
-          syncAuthUi(); setReviewFormState(); renderReviews();
+          state.user = null; state.profile = null; state.addresses = []; state.orders = [];
+          state.checkoutAddressChoice = "manual";
+          syncAuthUi(); setReviewFormState(); renderReviews(); renderAddressList();
         } else if (session && session.user) {
           applyUser(session.user);
         }
@@ -1021,8 +1056,10 @@
     if (!state.user) { openAuth("login", "mypage"); return; }
     if (els.myAccountEmail) els.myAccountEmail.textContent = state.user.email || "";
     fillProfileForm(state.profile || {});
+    renderAddressList();
     openModal(els.myPageModal);
     loadOrderHistory();
+    loadAddresses();
     if (!state.profile) loadProfile();
   }
 
@@ -1043,10 +1080,7 @@
   function fillProfileForm(profile) {
     if (!els.profileName) return;
     els.profileName.value = profile.name || "";
-    els.profilePhone.value = profile.phone || "";
-    els.profilePostalCode.value = profile.postal_code || "";
-    els.profileAddress.value = profile.address || "";
-    els.profileAddressDetail.value = profile.address_detail || "";
+    if (els.profilePhone) els.profilePhone.value = profile.phone || "";
   }
 
   function prefillCheckoutFromProfile() {
@@ -1058,52 +1092,239 @@
     if (!els.customerAddressDetail.value && state.profile.address_detail) els.customerAddressDetail.value = state.profile.address_detail;
   }
 
+  function setStatusMessage(id, message) {
+    var el = $(id);
+    if (el) el.textContent = message || "";
+  }
+
   function saveProfile(event) {
     if (event) event.preventDefault();
     if (!MODE_HAS_AUTH() || !state.user) { openAuth("login"); return; }
 
     var name = String(els.profileName.value || "").trim();
     var phone = String(els.profilePhone.value || "").trim();
-    var postal = digitsOnly(els.profilePostalCode.value).slice(0, 5);
-    var address = String(els.profileAddress.value || "").trim();
-    var detail = String(els.profileAddressDetail.value || "").trim();
 
+    if (name && name.length < 2) {
+      setStatusMessage("profileStatus", "이름을 2자 이상 입력해 주세요.");
+      return;
+    }
     if (phone && !/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) {
-      setFieldError("profileStatus", "휴대폰 번호 형식으로 입력해 주세요.");
-      return;
-    }
-    if (postal && postal.length !== 5) {
-      setFieldError("profileStatus", "우편번호 5자리를 입력해 주세요.");
+      setStatusMessage("profileStatus", "휴대폰 번호 형식으로 입력해 주세요.");
       return;
     }
 
-    setFieldError("profileStatus", "");
+    setStatusMessage("profileStatus", "");
     if (els.profileSaveBtn) { els.profileSaveBtn.disabled = true; els.profileSaveBtn.textContent = "저장 중…"; }
 
     sb.from("profiles")
       .upsert({
         id: state.user.id,
         name: name || null,
-        phone: phone || null,
-        postal_code: postal || null,
-        address: address || null,
-        address_detail: detail || null
+        phone: phone || null
       }, { onConflict: "id" })
       .then(function (res) {
-        if (els.profileSaveBtn) { els.profileSaveBtn.disabled = false; els.profileSaveBtn.textContent = "배송지 저장"; }
+        if (els.profileSaveBtn) { els.profileSaveBtn.disabled = false; els.profileSaveBtn.textContent = "회원 정보 저장"; }
         if (res && res.error) {
-          setFieldError("profileStatus", "저장하지 못했습니다. " + (res.error.message || ""));
+          setStatusMessage("profileStatus", "저장하지 못했습니다. " + (res.error.message || ""));
           return;
         }
-        state.profile = {
-          id: state.user.id, name: name, phone: phone,
-          postal_code: postal, address: address, address_detail: detail
-        };
+        state.profile = Object.assign({}, state.profile || {}, {
+          id: state.user.id, name: name, phone: phone
+        });
         syncAuthUi();
-        setFieldError("profileStatus", "");
-        toast("기본 배송지를 저장했습니다.");
+        setStatusMessage("profileStatus", "");
+        toast("회원 정보를 저장했습니다.");
       });
   }
+
+  /* ------------------------------------------------------------------ */
+  /* 배송지 관리 (다중 배송지 · 기본 배송지)                                */
+  /* ------------------------------------------------------------------ */
+
+  function normalizeAddresses(rows) {
+    var list = (rows || []).filter(function (a) { return a && a.id; }).slice();
+    list.sort(function (a, b) {
+      if (!!b.is_default !== !!a.is_default) return b.is_default ? 1 : -1;
+      return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+    });
+    // 서버가 기본 배송지를 비워 두었더라도 화면에서는 첫 배송지를 기본으로 보여 준다.
+    if (list.length && !list.some(function (a) { return a.is_default; })) list[0].is_default = true;
+    return list;
+  }
+
+  function findAddress(id) {
+    for (var i = 0; i < state.addresses.length; i++) {
+      if (String(state.addresses[i].id) === String(id)) return state.addresses[i];
+    }
+    return null;
+  }
+
+  function addressLineText(addr) {
+    var line = "(" + (addr.postal_code || "") + ") " + (addr.address || "");
+    if (addr.address_detail) line += " " + addr.address_detail;
+    return line;
+  }
+
+  function loadAddresses(callback) {
+    if (!MODE_HAS_AUTH() || !state.user) {
+      state.addresses = [];
+      renderAddressList();
+      if (typeof callback === "function") callback();
+      return;
+    }
+    if (els.addressLoading) els.addressLoading.hidden = false;
+    sb.from("addresses")
+      .select("*")
+      .eq("user_id", state.user.id)
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: true })
+      .then(function (res) {
+        if (els.addressLoading) els.addressLoading.hidden = true;
+        if (res && !res.error && res.data) {
+          state.addresses = normalizeAddresses(res.data);
+        } else if (res && res.error) {
+          if (window.console) console.warn("[오늘의과일] 배송지 조회 실패:", res.error);
+        }
+        renderAddressList();
+        if (state.checkoutAddressChoice !== "manual") {
+          if (!findAddress(state.checkoutAddressChoice) && state.addresses.length) {
+            state.checkoutAddressChoice = state.addresses[0].id;
+          }
+        }
+        if (typeof callback === "function") callback();
+      });
+  }
+
+  function renderAddressList() {
+    if (!els.addressList) return;
+    var list = state.addresses || [];
+    if (els.addressEmpty) els.addressEmpty.hidden = list.length > 0;
+    els.addressList.innerHTML = list.map(function (addr) {
+      var isDefault = !!addr.is_default;
+      return (
+        '<li class="address-card' + (isDefault ? " is-default" : "") + '" data-address-id="' + escapeHtml(addr.id) + '">' +
+          '<div class="address-card-head">' +
+            '<strong class="address-label">' + escapeHtml(addr.label || "배송지") + "</strong>" +
+            (isDefault ? '<span class="address-default-badge">기본 배송지</span>' : "") +
+          "</div>" +
+          '<p class="address-recipient">' + escapeHtml(addr.recipient_name || "") + " · " + escapeHtml(addr.recipient_phone || "") + "</p>" +
+          '<p class="address-line">' + escapeHtml(addressLineText(addr)) + "</p>" +
+          '<div class="address-actions">' +
+            (isDefault ? "" : '<button type="button" class="btn btn-ghost btn-compact" data-address-action="default" data-address-id="' + escapeHtml(addr.id) + '">기본 배송지로 설정</button>') +
+            '<button type="button" class="btn btn-ghost btn-compact address-delete" data-address-action="delete" data-address-id="' + escapeHtml(addr.id) + '">삭제</button>' +
+          "</div>" +
+        "</li>"
+      );
+    }).join("");
+  }
+
+  function openAddressForm() {
+    if (!els.addressForm) return;
+    els.addressForm.hidden = false;
+    setStatusMessage("addressFormError", "");
+    if (!els.addressRecipient.value && state.profile && state.profile.name) els.addressRecipient.value = state.profile.name;
+    if (!els.addressPhone.value && state.profile && state.profile.phone) els.addressPhone.value = state.profile.phone;
+    if (els.addressLabel) els.addressLabel.focus({ preventScroll: true });
+  }
+
+  function resetAddressForm() {
+    ["addressLabel", "addressRecipient", "addressPhone", "addressPostalCode", "addressLine", "addressDetail"].forEach(function (id) {
+      if (els[id]) els[id].value = "";
+    });
+    if (els.addressDefault) els.addressDefault.checked = false;
+    if (els.addressPostcodeNote) els.addressPostcodeNote.hidden = true;
+    setStatusMessage("addressFormError", "");
+  }
+
+  function closeAddressForm() {
+    if (els.addressForm) els.addressForm.hidden = true;
+    resetAddressForm();
+  }
+
+  function submitAddress(event) {
+    if (event) event.preventDefault();
+    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login"); return; }
+
+    var label = String(els.addressLabel.value || "").trim() || "배송지";
+    var recipient = String(els.addressRecipient.value || "").trim();
+    var phone = String(els.addressPhone.value || "").trim();
+    var postal = digitsOnly(els.addressPostalCode.value).slice(0, 5);
+    var address = String(els.addressLine.value || "").trim();
+    var detail = String(els.addressDetail.value || "").trim();
+    var isDefault = !!(els.addressDefault && els.addressDefault.checked);
+
+    if (recipient.length < 2) { setStatusMessage("addressFormError", "받는 분 이름을 2자 이상 입력해 주세요."); return; }
+    if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) {
+      setStatusMessage("addressFormError", "연락처를 휴대폰 번호 형식으로 입력해 주세요. (예: 010-1234-5678)"); return;
+    }
+    if (!/^\d{5}$/.test(postal)) { setStatusMessage("addressFormError", "우편번호 5자리를 입력해 주세요."); return; }
+    if (address.length < 5) { setStatusMessage("addressFormError", "주소를 입력해 주세요."); return; }
+
+    setStatusMessage("addressFormError", "");
+    if (els.addressSaveBtn) { els.addressSaveBtn.disabled = true; els.addressSaveBtn.textContent = "저장 중…"; }
+
+    sb.from("addresses")
+      .insert({
+        user_id: state.user.id,
+        label: label,
+        recipient_name: recipient,
+        recipient_phone: phone,
+        postal_code: postal,
+        address: address,
+        address_detail: detail,
+        is_default: isDefault
+      })
+      .select()
+      .then(function (res) {
+        if (els.addressSaveBtn) { els.addressSaveBtn.disabled = false; els.addressSaveBtn.textContent = "배송지 저장"; }
+        if (res && res.error) {
+          setStatusMessage("addressFormError", "배송지를 저장하지 못했습니다. " + (res.error.message || ""));
+          return;
+        }
+        closeAddressForm();
+        toast("배송지를 추가했습니다.");
+        loadAddresses();
+      });
+  }
+
+  function setDefaultAddress(id) {
+    if (!MODE_HAS_AUTH() || !state.user) return;
+    sb.rpc("set_default_address", { p_address_id: id }).then(function (res) {
+      if (res && res.error) {
+        toast("기본 배송지를 바꾸지 못했습니다. " + (res.error.message || ""));
+        return;
+      }
+      state.addresses.forEach(function (a) { a.is_default = String(a.id) === String(id); });
+      state.addresses = normalizeAddresses(state.addresses);
+      renderAddressList();
+      toast("기본 배송지로 설정했습니다.");
+      loadAddresses();
+    });
+  }
+
+  function deleteAddress(id) {
+    if (!MODE_HAS_AUTH() || !state.user) return;
+    if (window.confirm && !window.confirm("이 배송지를 삭제할까요?")) return;
+    sb.from("addresses")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", state.user.id)
+      .then(function (res) {
+        if (res && res.error) {
+          toast("배송지를 삭제하지 못했습니다. " + (res.error.message || ""));
+          return;
+        }
+        state.addresses = state.addresses.filter(function (a) { return String(a.id) !== String(id); });
+        if (state.addresses.length && !state.addresses.some(function (a) { return a.is_default; })) {
+          state.addresses[0].is_default = true;
+        }
+        if (String(state.checkoutAddressChoice) === String(id)) state.checkoutAddressChoice = "manual";
+        renderAddressList();
+        toast("배송지를 삭제했습니다.");
+        loadAddresses();
+      });
+  }
+
 
   function statusBadge(status) {
     var key = STATUS_LABELS[status] ? status : "pending_payment";
@@ -1296,13 +1517,138 @@
     els.webhookStatus.hidden = true;
 
     renderPaymentMethods();
-    if (state.profile) prefillCheckoutFromProfile();
+    if (MEMBER_MODE && state.user) {
+      // 로그인 회원: 저장된 배송지를 불러와 기본 배송지(없으면 첫 배송지)를 미리 선택한다.
+      setupCheckoutAddresses();
+      loadAddresses(function () { setupCheckoutAddresses(); });
+    } else {
+      setupCheckoutAddresses();
+    }
 
     closeModal(els.productModal, true);
     closeModal(els.cartDrawer, true);
     openModal(els.checkoutModal);
     var first = els.customerName;
     if (first) first.focus({ preventScroll: true });
+  }
+
+  function clearCheckoutAddressFields() {
+    ["customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail"].forEach(function (id) {
+      if (els[id]) els[id].value = "";
+      var input = $(id);
+      if (input && input.classList) input.classList.remove("is-invalid");
+    });
+  }
+
+  function setCheckoutAddressLocked(locked) {
+    ["customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail"].forEach(function (id) {
+      if (els[id]) els[id].readOnly = !!locked;
+    });
+    if (els.postcodeBtn) els.postcodeBtn.disabled = !!locked;
+  }
+
+  function applySavedAddressToForm(addr) {
+    if (!addr) return;
+    els.customerName.value = addr.recipient_name || "";
+    els.customerPhone.value = addr.recipient_phone || "";
+    els.customerPostalCode.value = addr.postal_code || "";
+    els.customerAddress.value = addr.address || "";
+    els.customerAddressDetail.value = addr.address_detail || "";
+    setCheckoutAddressLocked(true);
+    if (els.saveAddressOnOrderField) els.saveAddressOnOrderField.hidden = true;
+    if (els.saveAddressOnOrder) els.saveAddressOnOrder.checked = false;
+    ["customerName", "customerPhone", "customerPostalCode", "customerAddress"].forEach(function (name) { setFieldError(name, ""); });
+  }
+
+  function renderCheckoutAddressPicker() {
+    if (!els.checkoutAddressList) return;
+    var list = state.addresses || [];
+    els.checkoutAddressList.innerHTML = list.map(function (addr) {
+      var checked = String(state.checkoutAddressChoice) === String(addr.id);
+      return (
+        '<label class="address-option">' +
+          '<input type="radio" name="checkoutAddress" value="' + escapeHtml(addr.id) + '"' + (checked ? " checked" : "") + ">" +
+          '<span class="address-option-body">' +
+            '<span class="address-option-head">' +
+              '<strong>' + escapeHtml(addr.label || "배송지") + "</strong>" +
+              (addr.is_default ? '<span class="address-default-badge">기본 배송지</span>' : "") +
+            "</span>" +
+            '<span class="address-option-to">' + escapeHtml(addr.recipient_name || "") + " · " + escapeHtml(addr.recipient_phone || "") + "</span>" +
+            '<span class="address-option-line">' + escapeHtml(addressLineText(addr)) + "</span>" +
+          "</span>" +
+        "</label>"
+      );
+    }).join("") +
+      '<label class="address-option address-option-manual">' +
+        '<input type="radio" name="checkoutAddress" value="manual"' + (state.checkoutAddressChoice === "manual" ? " checked" : "") + ">" +
+        '<span class="address-option-body"><strong>새 배송지 직접 입력</strong></span>' +
+      "</label>";
+  }
+
+  function setupCheckoutAddresses() {
+    var list = state.addresses || [];
+    if (!MEMBER_MODE || !state.user || !list.length) {
+      state.checkoutAddressChoice = "manual";
+      if (els.checkoutAddressPicker) els.checkoutAddressPicker.hidden = true;
+      if (els.checkoutAddressList) els.checkoutAddressList.innerHTML = "";
+      setCheckoutAddressLocked(false);
+      if (els.saveAddressOnOrderField) els.saveAddressOnOrderField.hidden = !state.user;
+      if (els.saveAddressOnOrder) els.saveAddressOnOrder.checked = false;
+      prefillCheckoutFromProfile();
+      return;
+    }
+
+    var target = list[0];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].is_default) { target = list[i]; break; }
+    }
+    state.checkoutAddressChoice = target.id;
+    if (els.checkoutAddressPicker) els.checkoutAddressPicker.hidden = false;
+    renderCheckoutAddressPicker();
+    applySavedAddressToForm(target);
+  }
+
+  function onCheckoutAddressChange(value) {
+    if (value === "manual") {
+      state.checkoutAddressChoice = "manual";
+      renderCheckoutAddressPicker();
+      clearCheckoutAddressFields();
+      setCheckoutAddressLocked(false);
+      if (els.saveAddressOnOrderField) els.saveAddressOnOrderField.hidden = !state.user;
+      if (els.customerName) els.customerName.focus({ preventScroll: true });
+      return;
+    }
+    var addr = findAddress(value);
+    if (!addr) return;
+    state.checkoutAddressChoice = addr.id;
+    renderCheckoutAddressPicker();
+    applySavedAddressToForm(addr);
+  }
+
+  function maybeSaveCheckoutAddress(data) {
+    if (!MODE_HAS_AUTH() || !state.user) return;
+    if (state.checkoutAddressChoice !== "manual") return;
+    if (!els.saveAddressOnOrder || !els.saveAddressOnOrder.checked) return;
+
+    var row = {
+      user_id: state.user.id,
+      label: "배송지",
+      recipient_name: data.customerName,
+      recipient_phone: data.customerPhone,
+      postal_code: data.customerPostalCode,
+      address: data.customerAddress,
+      address_detail: data.customerAddressDetail || "",
+      is_default: !state.addresses.length
+    };
+    els.saveAddressOnOrder.checked = false;
+    sb.from("addresses").insert(row).then(function (res) {
+      if (res && res.error) {
+        if (window.console) console.warn("[오늘의과일] 주문 주소 저장 실패:", res.error);
+        return;
+      }
+      toast("입력한 주소를 내 배송지에 저장했습니다.");
+      loadAddresses();
+    });
   }
 
   function setFieldError(name, message) {
@@ -1471,6 +1817,7 @@
         return;
       }
       state.lastOrder = order;
+      maybeSaveCheckoutAddress(data);
 
       if (PAY_MODE && order.payment.tossMethod) {
         startTossPayment(order);
@@ -1848,6 +2195,11 @@
     els.webhookStatus.hidden = true;
     els.customerAddressDetail.value = "";
     els.customerRequest.value = "";
+    state.checkoutAddressChoice = "manual";
+    if (els.saveAddressOnOrder) els.saveAddressOnOrder.checked = false;
+    if (els.checkoutAddressPicker) els.checkoutAddressPicker.hidden = true;
+    if (els.saveAddressOnOrderField) els.saveAddressOnOrderField.hidden = true;
+    setCheckoutAddressLocked(false);
   }
 
   /* ------------------------------------------------------------------ */
@@ -2047,13 +2399,12 @@
       });
     });
 
-    if (els.profilePostcodeBtn) {
-      els.profilePostcodeBtn.addEventListener("click", function () {
-        openPostcode(function (data) {
-          els.profilePostalCode.value = data.zonecode || "";
-          els.profileAddress.value = data.address;
-          els.profileAddressDetail.focus();
-        });
+    if (els.checkoutAddressList) {
+      els.checkoutAddressList.addEventListener("change", function (event) {
+        var input = event.target;
+        if (input && input.type === "radio" && input.name === "checkoutAddress") {
+          onCheckoutAddressChange(input.value);
+        }
       });
     }
 
@@ -2105,8 +2456,66 @@
         ? digits.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")
         : digits;
     });
+    if (els.authPostalCode) {
+      els.authPostalCode.addEventListener("input", function () {
+        els.authPostalCode.value = els.authPostalCode.value.replace(/[^0-9]/g, "").slice(0, 5);
+      });
+    }
+    if (els.authPostcodeBtn) {
+      els.authPostcodeBtn.addEventListener("click", function () {
+        openPostcode(function (data) {
+          els.authPostalCode.value = data.zonecode || "";
+          els.authAddress.value = data.address;
+          if (els.authPostcodeNote) els.authPostcodeNote.hidden = true;
+          els.authAddressDetail.focus();
+        }, els.authPostcodeNote, els.authPostalCode);
+      });
+    }
     els.profileForm.addEventListener("submit", saveProfile);
     els.logoutBtn.addEventListener("click", signOut);
+
+    // 배송지 관리 (마이페이지)
+    if (els.addressList) {
+      els.addressList.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-address-action]");
+        if (!btn) return;
+        var action = btn.getAttribute("data-address-action");
+        var id = btn.getAttribute("data-address-id");
+        if (action === "default") setDefaultAddress(id);
+        else if (action === "delete") deleteAddress(id);
+      });
+    }
+    if (els.addAddressBtn) {
+      els.addAddressBtn.addEventListener("click", function () {
+        if (els.addressForm.hidden) openAddressForm();
+        else closeAddressForm();
+      });
+    }
+    if (els.addressForm) els.addressForm.addEventListener("submit", submitAddress);
+    if (els.addressCancelBtn) els.addressCancelBtn.addEventListener("click", closeAddressForm);
+    if (els.addressPhone) {
+      els.addressPhone.addEventListener("input", function () {
+        var digits = els.addressPhone.value.replace(/[^0-9]/g, "").slice(0, 11);
+        if (digits.length > 7) els.addressPhone.value = digits.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3");
+        else if (digits.length > 3) els.addressPhone.value = digits.replace(/(\d{2,3})(\d{3,4})/, "$1-$2");
+        else els.addressPhone.value = digits;
+      });
+    }
+    if (els.addressPostalCode) {
+      els.addressPostalCode.addEventListener("input", function () {
+        els.addressPostalCode.value = els.addressPostalCode.value.replace(/[^0-9]/g, "").slice(0, 5);
+      });
+    }
+    if (els.addressPostcodeBtn) {
+      els.addressPostcodeBtn.addEventListener("click", function () {
+        openPostcode(function (data) {
+          els.addressPostalCode.value = data.zonecode || "";
+          els.addressLine.value = data.address;
+          if (els.addressPostcodeNote) els.addressPostcodeNote.hidden = true;
+          els.addressDetail.focus();
+        }, els.addressPostcodeNote, els.addressPostalCode);
+      });
+    }
 
     // 리뷰
     if (els.reviewForm) els.reviewForm.addEventListener("submit", submitReview);
@@ -2155,7 +2564,7 @@
     });
   }
 
-  function openPostcode(onComplete) {
+  function openPostcode(onComplete, failNote, failInput) {
     if (window.daum && window.daum.Postcode) {
       new window.daum.Postcode({
         oncomplete: function (data) {
@@ -2165,9 +2574,13 @@
         }
       }).open();
     } else {
-      els.postcodeNote.hidden = false;
-      els.postcodeNote.textContent = "주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.";
-      els.customerPostalCode.focus();
+      var note = failNote || els.postcodeNote;
+      if (note) {
+        note.hidden = false;
+        note.textContent = "주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.";
+      }
+      var input = failInput || els.customerPostalCode;
+      if (input) input.focus();
     }
   }
 
@@ -2247,12 +2660,17 @@
       "failOrderNumber", "retryPaymentBtn", "failCloseBtn",
       "customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail",
       "customerRequest", "confirmCopyAccount",
+      "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
       "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authName", "authPhone",
       "authNameField", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
       "authTabLogin", "authTabSignup",
+      "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
-      "profileForm", "profileName", "profilePhone", "profilePostalCode", "profileAddress",
-      "profileAddressDetail", "profilePostcodeBtn", "profileSaveBtn", "profileStatus", "logoutBtn",
+      "profileForm", "profileName", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
+      "addressList", "addressEmpty", "addressLoading", "addressForm", "addAddressBtn",
+      "addressLabel", "addressRecipient", "addressPhone", "addressPostalCode", "addressPostcodeBtn",
+      "addressLine", "addressDetail", "addressPostcodeNote", "addressDefault", "addressFormError",
+      "addressSaveBtn", "addressCancelBtn",
       "legalModal", "legalTitle", "termsContent", "privacyContent", "policyContent",
       "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });

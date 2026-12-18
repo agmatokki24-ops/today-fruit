@@ -1211,6 +1211,66 @@ a { color: inherit; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
 }
 
+/* ---------- 배송지 관리 (마이페이지 · 주문서) ---------- */
+.btn-compact { height: auto; padding: 7px 12px; font-size: 12.5px; border-radius: 10px; line-height: 1.2; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.section-head h3 { margin-bottom: 0; }
+
+.address-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.address-card {
+  border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; padding: 12px 14px;
+}
+.address-card.is-default { border-color: rgba(244, 113, 43, 0.55); background: #fffaf3; }
+.address-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.address-label { font-size: 14px; font-weight: 800; color: var(--ink); }
+.address-default-badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--orange-soft); color: var(--orange-deep);
+  border: 1px solid rgba(244, 113, 43, 0.35);
+  font-size: 10.5px; font-weight: 800; white-space: nowrap;
+}
+.address-recipient { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.address-line { margin-top: 2px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; word-break: keep-all; }
+.address-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.address-delete:hover { border-color: var(--danger); color: var(--danger); }
+
+.address-form {
+  margin-top: 12px; padding: 14px;
+  border: 1px dashed var(--line); border-radius: 14px;
+  background: var(--surface-2);
+}
+.address-form h4 { margin: 0 0 12px; font-size: 13.5px; font-weight: 800; }
+.address-form .field { margin-bottom: 12px; }
+.address-form .field input { background: #fff; }
+.address-form .mypage-actions { margin-top: 12px; }
+.address-default-check, .save-address-option { margin-top: 4px; font-size: 13px; color: var(--ink); }
+
+/* 주문서: 저장된 배송지 선택 카드 */
+.address-picker { margin-bottom: 14px; }
+.address-option-list { display: grid; gap: 8px; margin-top: 8px; }
+.address-option {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; cursor: pointer;
+}
+.address-option:has(input:checked) { border-color: var(--orange); background: var(--orange-soft); }
+.address-option input { accent-color: var(--orange); width: 18px; height: 18px; margin: 1px 0 0; flex: none; }
+.address-option-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12.5px; color: var(--ink-soft); }
+.address-option-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.address-option-head strong { font-size: 13.5px; color: var(--ink); }
+.address-option-to { color: var(--ink); font-size: 12.5px; }
+.address-option-line { line-height: 1.45; word-break: keep-all; }
+.address-option-manual { align-items: center; }
+.address-option-manual strong { font-size: 13.5px; color: var(--ink); }
+
+/* 저장된 배송지를 고른 동안 받는 분 입력칸은 잠긴다 */
+.field input[readonly] { background: var(--surface-2); color: var(--ink-soft); }
+.auth-address-hint { margin-top: 4px; font-size: 11.5px; color: var(--ink-mute); line-height: 1.5; }
+#authAddressFields { margin-top: 12px; }
+
 @media (max-width: 859px) {
   .review-section { padding: 20px 16px 32px; }
   .detail-image-stack { padding: 0; }
