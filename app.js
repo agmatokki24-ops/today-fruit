@@ -2198,6 +2198,15 @@
     return (entry.courier || "택배") + " " + entry.trackingNumber;
   }
 
+  // 네이버 검색 배송조회 링크 — 택배사와 송장번호를 URL 인코딩해 붙인다.
+  function trackingSearchUrl(entry) {
+    var e = entry || {};
+    var courier = String(e.courier || "택배").trim() || "택배";
+    var number = String(e.trackingNumber || e.tracking_number || "").trim();
+    if (!number) return "";
+    return "https://search.naver.com/search.naver?query=" + encodeURIComponent(courier + " " + number);
+  }
+
   function orderItemSummary(order) {
     var items = order && Array.isArray(order.items) ? order.items : [];
     var first = items[0] || {};
@@ -2262,9 +2271,16 @@
       var line = escapeHtml(first.productName || "상품") + (first.optionName ? " · " + escapeHtml(first.optionName) : "") +
         (items.length > 1 ? " 외 " + (items.length - 1) + "건" : "");
       var track = orderTrackingEntry(order);
-      var tracking = track
-        ? '<p class="order-card-tracking">🚚 ' + escapeHtml(track.courier || "택배") + " " + escapeHtml(track.trackingNumber) + "</p>"
-        : "";
+      var tracking = "";
+      if (track) {
+        var trackUrl = trackingSearchUrl(track);
+        var trackLabel = (track.courier || "택배") + " " + track.trackingNumber;
+        tracking = '<p class="order-card-tracking">' +
+          '<a class="order-card-tracking-link" href="' + escapeHtml(trackUrl) + '"' +
+          ' target="_blank" rel="noopener noreferrer"' +
+          ' aria-label="' + escapeHtml(trackLabel + " 배송조회 · 새 창에서 열림") + '">' +
+          "🚚 " + escapeHtml(trackLabel) + " · 배송조회 ↗</a></p>";
+      }
       return (
         '<li class="order-card">' +
           '<div class="order-card-head">' +
@@ -2428,7 +2444,7 @@
       "· 상품: " + orderItemSummary(order) + "\n" +
       "· 금액: " + won(order.total_amount) + " · 주문일: " + formatDate(order.created_at);
     var track = orderTrackingText(order);
-    if (track) text += "\n· 송장: " + track;
+    if (track) text += "\n· 송장: " + track + " (마이페이지 > 주문 내역의 송장을 누르면 배송조회로 연결됩니다)";
     return text;
   }
 
@@ -2547,10 +2563,11 @@
           trackText += "\n→ 취소된 주문입니다.";
         } else if (trackNow) {
           trackText += "\n→ " + trackNow + "로 배송 중입니다. 도착까지 보통 1~2일이 걸리며 택배사 사정에 따라 달라질 수 있습니다.";
+          trackText += "\n→ 배송조회: 마이페이지 > 주문 내역에서 송장(🚚)을 누르면 배송조회 페이지가 새 창으로 열립니다.";
         } else if (status === "pending_payment") {
           trackText += "\n→ 아직 결제 대기 중인 주문입니다. 결제 또는 가상계좌 입금이 확인되면 발주됩니다.";
         } else if (status === "shipped" || status === "delivered") {
-          trackText += "\n→ 출고되어 배송 중입니다. 송장 번호는 주문 내역에서 확인할 수 있습니다.";
+          trackText += "\n→ 출고되어 배송 중입니다. 송장 번호를 누르면 배송조회로 바로 연결됩니다.";
         } else {
           trackText += "\n→ 아직 송장이 등록되지 않았습니다. 출고 작업이 진행 중일 수 있으니 조금만 기다려 주세요.";
         }
@@ -3194,12 +3211,23 @@
             }).join(", ") +
             '</p>';
         }
-        var meta = [];
-        if (order.total_amount !== null && order.total_amount !== undefined) meta.push("결제 " + won(order.total_amount));
-        if (order.tracking_number) {
-          meta.push("송장 " + (order.carrier_name || "택배") + " " + order.tracking_number);
+        var metaHtml = [];
+        if (order.total_amount !== null && order.total_amount !== undefined) {
+          metaHtml.push(escapeHtml("결제 " + won(order.total_amount)));
         }
-        if (meta.length) html += '<p class="admin-cs-order-meta">' + escapeHtml(meta.join(" · ")) + '</p>';
+        if (order.tracking_number) {
+          var adminTrackLabel = (order.carrier_name || "택배") + " " + order.tracking_number;
+          var adminTrackUrl = trackingSearchUrl({
+            courier: order.carrier_name || "택배",
+            trackingNumber: order.tracking_number
+          });
+          metaHtml.push(escapeHtml("송장 ") +
+            '<a class="admin-cs-tracking-link" href="' + escapeHtml(adminTrackUrl) + '"' +
+            ' target="_blank" rel="noopener noreferrer"' +
+            ' aria-label="' + escapeHtml(adminTrackLabel + " 배송조회 · 새 창에서 열림") + '">' +
+            escapeHtml(adminTrackLabel) + " · 배송조회 ↗</a>");
+        }
+        if (metaHtml.length) html += '<p class="admin-cs-order-meta">' + metaHtml.join(" · ") + '</p>';
       }
       html += '</div>';
     }
@@ -4083,7 +4111,7 @@
         els.confirmVendor.classList.remove("is-warn");
         els.confirmVendor.textContent = vendor.dryRun
           ? "산지 발주 테스트(dryRun)가 정상 처리되었습니다."
-          : "산지(행운프레시)로 자동 발주되었습니다. 출고 후 송장은 주문 내역에서 확인할 수 있습니다.";
+          : "산지(행운프레시)로 자동 발주되었습니다. 출고되면 출고 안내 메일을 보내드리며, 마이페이지 주문 내역의 송장을 누르면 배송조회로 연결됩니다.";
       } else if (vendor && vendor.ok === false) {
         els.confirmVendor.hidden = false;
         els.confirmVendor.classList.add("is-warn");
