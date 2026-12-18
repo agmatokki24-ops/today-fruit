@@ -16,14 +16,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181135">
+  <link rel="stylesheet" href="styles.css?v=202612181155">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181135" defer></script>
-  <script src="app.js?v=202612181135" defer></script>
+  <script src="config.js?v=202612181155" defer></script>
+  <script src="app.js?v=202612181155" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -160,11 +160,11 @@
         <div><dt>통신판매업 신고번호</dt><dd id="bizEcomNumber">신고 준비 중</dd></div>
         <div><dt>사업장 주소</dt><dd id="bizAddress">경기도 안성시 공도읍 진사길 32</dd></div>
         <div><dt>고객문의</dt><dd><a id="bizEmail" href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> · <a id="bizPhone" href="tel:01094169521">010-9416-9521</a></dd></div>
-        <div><dt>상담 가능 시간</dt><dd id="bizHours">평일 09:00 ~ 18:00 (주말·공휴일 휴무)</dd></div>
+        <div><dt>고객센터 안내</dt><dd id="bizHours">고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수</dd></div>
       </dl>
 
       <nav class="footer-legal" aria-label="약관 및 정책">
-        <button type="button" class="link-button" data-cs-open>1:1 고객문의</button>
+        <button type="button" class="link-button" data-cs-open data-cs-tab="ai">AI 고객센터 · 1:1 문의</button>
         <span aria-hidden="true">·</span>
         <button type="button" class="link-button" data-legal="terms">이용약관</button>
         <span aria-hidden="true">·</span>
@@ -705,20 +705,61 @@
           </div>
         </form>
       </section>
+
+      <section class="mypage-section mypage-danger">
+        <h3>회원 탈퇴</h3>
+        <p class="mypage-danger-desc">탈퇴하면 회원 정보(이름·닉네임·연락처), 저장된 배송지, 고객문의 내역이 즉시 삭제되며 되돌릴 수 없습니다. 법령상 보관이 필요한 주문·결제 기록은 개인 식별 정보와 분리해 보관됩니다.</p>
+        <button type="button" class="btn btn-danger-outline btn-compact" id="withdrawBtn">회원 탈퇴</button>
+        <div class="withdraw-confirm" id="withdrawConfirmBox" hidden>
+          <p><strong>정말 회원 탈퇴하시겠어요?</strong></p>
+          <p>탈퇴 즉시 회원 정보와 저장된 배송지, 고객문의 내역이 삭제되고 복구할 수 없습니다. 같은 이메일로 다시 가입할 수는 있지만 이전 주문·문의·배송지는 이어지지 않습니다.</p>
+          <label class="agree withdraw-agree">
+            <input type="checkbox" id="withdrawAgree">
+            <span>위 내용을 확인했으며 회원 탈퇴에 동의합니다.</span>
+          </label>
+          <p class="field-error" id="withdrawError" role="alert"></p>
+          <div class="mypage-actions">
+            <button type="button" class="btn btn-danger" id="withdrawConfirmBtn">탈퇴 확정</button>
+            <button type="button" class="btn btn-ghost" id="withdrawCancelBtn">취소</button>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
-  <!-- 1:1 고객문의 · 교환·환불 접수 -->
+  <!-- AI 고객센터 · 1:1 고객문의 · 교환·환불 접수 -->
   <div class="modal" id="csModal" role="dialog" aria-modal="true" aria-labelledby="csTitle" hidden>
     <div class="modal-backdrop" data-close="cs"></div>
     <div class="modal-panel cs-panel" role="document">
       <button type="button" class="modal-close" data-close="cs" aria-label="고객문의 닫기">×</button>
-      <h2 id="csTitle">1:1 고객문의</h2>
-      <p class="cs-subtitle" id="csSubtitle">배송 완료 후 <strong>24시간 이내</strong> 접수된 문의를 처리합니다. 답변은 영업일 09:00~18:00에 순서대로 드립니다.</p>
+      <h2 id="csTitle">AI 고객센터 · 1:1 문의</h2>
+      <p class="cs-subtitle" id="csSubtitle">AI 고객센터가 24시간 주문·배송·주문 취소·교환·환불을 안내합니다. 상품 문제는 <strong>배송 완료 후 24시간 이내</strong> 사진 3장과 함께 접수해 주세요.<br><span class="cs-hours">고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수</span></p>
 
       <div class="cs-tabs" role="tablist">
+        <button type="button" class="cs-tab" id="csTabAi" role="tab" aria-selected="false" aria-controls="csAiPane">AI 고객센터</button>
         <button type="button" class="cs-tab is-active" id="csTabForm" role="tab" aria-selected="true" aria-controls="csFormPane">문의 접수</button>
         <button type="button" class="cs-tab" id="csTabHistory" role="tab" aria-selected="false" aria-controls="csHistoryPane">내 문의 내역</button>
+      </div>
+
+      <div id="csAiPane" role="tabpanel" aria-labelledby="csTabAi" hidden>
+        <div class="cs-ai-intro">
+          <span class="cs-ai-badge" aria-hidden="true">AI</span>
+          <p>오늘의과일 교환·환불·배송·취소 정책을 기준으로 AI 고객센터가 24시간 답변합니다.</p>
+        </div>
+        <div class="cs-ai-messages" id="csAiMessages" aria-live="polite"></div>
+        <div class="cs-ai-chips" id="csAiChips" role="group" aria-label="빠른 질문">
+          <button type="button" class="cs-ai-chip" data-ai-quick="주문·배송 조회">주문·배송 조회</button>
+          <button type="button" class="cs-ai-chip" data-ai-quick="교환·반품 기준">교환·반품 기준</button>
+          <button type="button" class="cs-ai-chip" data-ai-quick="주문 취소 방법">주문 취소 방법</button>
+          <button type="button" class="cs-ai-chip" data-ai-quick="제주·도서산간 배송">제주·도서산간 배송</button>
+          <button type="button" class="cs-ai-chip" data-ai-quick="1:1 문의 남기기">1:1 문의 남기기</button>
+        </div>
+        <form class="cs-ai-form" id="csAiForm" novalidate>
+          <label class="sr-only" for="csAiInput">AI 고객센터에 질문 입력</label>
+          <input id="csAiInput" type="text" maxlength="300" autocomplete="off" placeholder="예: 내 주문 언제 와? / 반품 사진 뭐 필요해?">
+          <button type="submit" class="btn btn-primary btn-compact" id="csAiSendBtn">질문하기</button>
+        </form>
+        <p class="cs-ai-note">AI 답변은 오늘의과일 정책을 기준으로 안내합니다. 환불·취소 확정 같은 개별 처리는 1:1 문의 접수 후 담당자가 확인합니다.</p>
       </div>
 
       <div id="csFormPane" role="tabpanel" aria-labelledby="csTabForm">
@@ -776,7 +817,7 @@
 
           <p class="field-error" id="csFormError" role="alert"></p>
           <button type="submit" class="btn btn-primary btn-lg btn-block" id="csSubmitBtn">문의 접수</button>
-          <p class="cs-foot-note">접수 후 영업일 09:00~18:00에 순서대로 답변드립니다. 급한 문의는 010-9416-9521로 연락해 주세요.</p>
+          <p class="cs-foot-note">고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수<br>접수 후 운영시간 내 순서대로 답변드립니다. 급한 문의는 010-9416-9521로 연락해 주세요.</p>
         </form>
       </div>
 
@@ -819,6 +860,10 @@
           <p>천재지변, 산지 출고 지연, 택배사 사정 등 회사의 귀책이 없는 사유로 발생한 손해에 대해 회사는 책임을 지지 않습니다. 다만 회사의 고의·중과실이 있는 경우에는 그러하지 않습니다.</p>
           <h3>제11조 (분쟁 해결)</h3>
           <p>회사와 회원 간 분쟁은 상호 협의로 해결하며, 협의가 어려운 경우 「전자상거래 등에서의 소비자보호에 관한 법률」 및 공정거래위원회가 고시한 소비자분쟁해결기준에 따릅니다. 관할 법원은 민사소송법에 따릅니다.</p>
+          <h3>제12조 (고객센터 운영)</h3>
+          <p>회사는 고객 문의를 위해 AI 고객센터와 1:1 고객문의를 운영합니다. 고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수. AI 고객센터는 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송을 24시간 안내하며, 개별 처리(취소 확정·환불)는 1:1 고객문의 접수 후 담당자가 확인합니다.</p>
+          <h3>제13조 (회원 탈퇴)</h3>
+          <p>회원은 마이페이지의 '회원 탈퇴' 기능으로 언제든지 탈퇴할 수 있습니다. 탈퇴 즉시 회원 정보(이름·닉네임·연락처), 저장된 배송지, 고객문의 내역이 삭제되며, 법령상 보관이 필요한 주문·결제 기록은 개인 식별 정보와 분리해 보관합니다. 탈퇴 후에도 완료되지 않은 주문·환불 절차는 관련 법령과 제8조에 따라 처리됩니다.</p>
           <h3>사업자 정보</h3>
           <p>상호 악마토끼 · 대표 이규찬 · 사업자등록번호 560-02-03968 · 고객문의 agmatokki24@gmail.com · 010-9416-9521</p>
         </article>
@@ -851,7 +896,7 @@
             <li>토스페이먼츠 — 전자결제 처리</li>
           </ul>
           <h3>6. 이용자의 권리</h3>
-          <p>이용자는 언제든지 자신의 개인정보를 조회·수정하거나 처리 정지를 요청할 수 있습니다. 마이페이지에서 이름·닉네임·연락처·배송지를 직접 수정할 수 있고, 삭제·정지가 필요한 경우 고객문의로 요청하면 지체 없이 처리합니다.</p>
+          <p>이용자는 언제든지 자신의 개인정보를 조회·수정하거나 처리 정지를 요청할 수 있습니다. 마이페이지에서 이름·닉네임·연락처·배송지를 직접 수정할 수 있고, 마이페이지 맨 아래의 '회원 탈퇴' 버튼으로 회원 정보·저장된 배송지·고객문의 내역을 직접 삭제(탈퇴)할 수 있습니다. 그 밖의 삭제·정지가 필요한 경우 고객문의로 요청하면 지체 없이 처리합니다.</p>
           <h3>7. 개인정보의 파기</h3>
           <p>보유 기간이 지나거나 처리 목적이 달성되면 해당 개인정보를 지체 없이 파기합니다. 전자적 파일은 복구할 수 없는 방법으로 삭제하고, 종이 문서는 분쇄합니다.</p>
           <h3>8. 쿠키 및 저장소 사용</h3>
@@ -919,8 +964,13 @@
             <li>모든 취소는 저희 확인 이후에 처리되며, 확인 전에 임의로 처리하신 건에 대해서는 책임지지 않습니다.</li>
             <li>가상계좌 주문은 입금 기한이 지나면 자동으로 취소됩니다.</li>
           </ul>
-          <h3>9. 문의</h3>
-          <p>1:1 고객문의(사이트 상단·마이페이지) · agmatokki24@gmail.com · 010-9416-9521 · 평일 09:00~18:00 (주말·공휴일 휴무)</p>
+          <h3>9. 고객센터 운영시간 및 문의</h3>
+          <p><strong>고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수</strong></p>
+          <ul>
+            <li>AI 고객센터: 사이트 우측 하단 'AI 고객센터' 버튼·푸터·고객문의 모달에서 24시간 이용. 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송을 안내합니다.</li>
+            <li>1:1 고객문의: 사이트 상단·마이페이지·고객문의 모달에서 24시간 접수. 담당자 답변은 평일 10:00~18:00(점심 12:00~13:00 제외)에 순서대로 드립니다.</li>
+            <li>이메일 agmatokki24@gmail.com · 전화 010-9416-9521</li>
+          </ul>
         </article>
       </div>
     </div>
@@ -930,6 +980,11 @@
     <span class="cart-bar-count" id="cartBarCount">0개</span>
     <span class="cart-bar-total" id="cartBarTotal">0원</span>
     <span class="cart-bar-cta">장바구니 보기</span>
+  </button>
+
+  <button type="button" class="cs-fab" id="csFab" data-cs-open data-cs-tab="ai" aria-label="AI 고객센터 열기">
+    <span class="cs-fab-icon" aria-hidden="true">💬</span>
+    <span class="cs-fab-label">AI 고객센터</span>
   </button>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
