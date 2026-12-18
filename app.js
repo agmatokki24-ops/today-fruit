@@ -264,12 +264,9 @@
   /* ------------------------------------------------------------------ */
 
   function galleryImages(product) {
-    var list = [];
-    if (product.thumbnailUrl) list.push(product.thumbnailUrl);
-    (product.detailImageUrls || []).forEach(function (url) {
-      if (url && list.indexOf(url) === -1) list.push(url);
-    });
-    return list;
+    if (product.thumbnailUrl) return [product.thumbnailUrl];
+    if (product.detailImageUrls && product.detailImageUrls[0]) return [product.detailImageUrls[0]];
+    return [];
   }
 
   function openProduct(productId) {
@@ -379,6 +376,7 @@
     }
 
     els.galleryCounter.textContent = (images.length ? index + 1 : 0) + " / " + images.length;
+    els.galleryCounter.hidden = images.length < 2;
     els.galleryPrev.hidden = images.length < 2;
     els.galleryNext.hidden = images.length < 2;
 
