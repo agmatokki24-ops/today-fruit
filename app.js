@@ -50,6 +50,8 @@
   var ISSUED_KEY = "today-fruit.issued.v1";
   var PENDING_KEY = "today-fruit.pending.v1";
   var REVIEWED_KEY = "today-fruit.reviewed.v1";
+  var NOTICE_HIDE_PREFIX = "today_fruit_notice_hide_";
+  var NOTICE_HIDE_MS = 24 * 60 * 60 * 1000;
 
   // 쿠폰 정책 — migration_coupons.sql · 주문 서버(main.py)와 같은 값
   var COUPON_DISCOUNT = 1000;
@@ -166,6 +168,8 @@
     orders: [],
     authMode: "login",
     afterAuth: "",
+    // 공지 팝업
+    visibleNoticeIds: [],
     // 고객문의(1:1 CS)
     csOrderId: "",
     csCategory: "product_issue",
@@ -520,6 +524,108 @@
         }
         if (window.console) console.warn("[오늘의과일] 상품 로드 실패:", err);
       });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 중요 공지 팝업 (data/notices.json)                                  */
+  /* ------------------------------------------------------------------ */
+
+  /* 결제·이메일 인증 복귀("payment", "code", "type", 해시 토큰 등)면
+     공지 팝업을 겹쳐 띄우지 않는다. handlePaymentReturn 이 주소를 정리하기
+     전에 init 에서 한 번만 판별한다. */
+  function isRedirectReturnContext() {
+    var search = String((window.location && window.location.search) || "");
+    var hash = String((window.location && window.location.hash) || "");
+    if (queryParam("payment")) return true;
+    if (/(^|[?&])(code|type|error|error_code|error_description|access_token|refresh_token)=/i.test(search)) return true;
+    if (/(^|[#&])(access_token|refresh_token|provider_token|error_description|type)=/i.test(hash)) return true;
+    return false;
+  }
+
+  function isNoticeHidden(id, now) {
+    var key = NOTICE_HIDE_PREFIX + id;
+    var raw = null;
+    try { raw = localStorage.getItem(key); } catch (err) { return false; }
+    if (raw === null || raw === "") return false;
+    var until = Number(raw);
+    if (!isFinite(until)) {
+      try { until = Number(JSON.parse(raw)); } catch (parseErr) { until = NaN; }
+    }
+    if (!isFinite(until)) return false;
+    if (until > now) return true;
+    try { localStorage.removeItem(key); } catch (err2) { /* 삭제 불가 환경 무시 */ }
+    return false;
+  }
+
+  /* notices.json 항목 1건이 지금 표시 가능한지 판단한다.
+     active 가 불리언 true 이고, 현재 시각이 startAt ~ endAt 사이(양 끝 포함)일 때만 true. */
+  function isNoticeDue(notice, now) {
+    if (!notice || notice.active !== true) return false;
+    var id = typeof notice.id === "string" ? notice.id.trim() : "";
+    if (!id) return false;
+    var start = Date.parse(notice.startAt);
+    var end = Date.parse(notice.endAt);
+    if (!isFinite(start) || !isFinite(end) || end < start) return false;
+    if (now < start || now > end) return false;
+    if (String(notice.title || "").trim() === "" && String(notice.body || "").trim() === "") return false;
+    if (isNoticeHidden(id, now)) return false;
+    return true;
+  }
+
+  function dueNotices(data, now) {
+    var list = data && Array.isArray(data.notices) ? data.notices : [];
+    return list.filter(function (notice) { return isNoticeDue(notice, now); });
+  }
+
+  function renderNoticeList(list) {
+    if (!els.noticeList) return;
+    els.noticeList.innerHTML = list.map(function (notice) {
+      var badge = String(notice.badge || "").trim()
+        ? '<span class="notice-badge">' + escapeHtml(notice.badge) + "</span>"
+        : "";
+      var title = String(notice.title || "").trim()
+        ? '<h3 class="notice-item-title">' + escapeHtml(notice.title) + "</h3>"
+        : "";
+      var body = String(notice.body || "").trim()
+        ? '<p class="notice-body">' + escapeHtml(notice.body).replace(/\r\n|\r|\n/g, "<br>") + "</p>"
+        : "";
+      return '<article class="notice-item">' + badge + title + body + "</article>";
+    }).join("");
+  }
+
+  function showDueNotices(data) {
+    if (!els.noticeModal || modalStack.length) return;
+    var now = Date.now();
+    var due = dueNotices(data, now);
+    if (!due.length) return;
+    renderNoticeList(due);
+    state.visibleNoticeIds = due.map(function (notice) { return String(notice.id).trim(); });
+    openModal(els.noticeModal);
+  }
+
+  function loadNotices(redirectContext) {
+    if (redirectContext || !els.noticeModal) return;
+    fetch("data/notices.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        showDueNotices(data);
+      })
+      .catch(function (err) {
+        if (window.console) console.warn("[오늘의과일] 공지 로드 실패:", err);
+      });
+  }
+
+  /* 모달의 '오늘 하루 보지 않기' — 지금 표시 중인 공지 ID 를 24시간 동안 숨긴다. */
+  function hideNoticesToday() {
+    var until = Date.now() + NOTICE_HIDE_MS;
+    (state.visibleNoticeIds || []).forEach(function (id) {
+      try { localStorage.setItem(NOTICE_HIDE_PREFIX + id, String(until)); } catch (err) { /* 저장 불가 환경 무시 */ }
+    });
+    state.visibleNoticeIds = [];
+    closeModal(els.noticeModal);
   }
 
   /* ------------------------------------------------------------------ */
@@ -4299,6 +4405,8 @@
       if (card) openProduct(card.getAttribute("data-product-id"));
     });
 
+    if (els.noticeHideTodayBtn) els.noticeHideTodayBtn.addEventListener("click", hideNoticesToday);
+
     // 닫기 (data-close) · 약관 열기 (data-legal)
     document.addEventListener("click", function (event) {
       var legalBtn = event.target.closest("[data-legal]");
@@ -4330,6 +4438,10 @@
       else if (which === "legal") closeModal(els.legalModal);
       else if (which === "cs") closeModal(els.csModal);
       else if (which === "admincs") closeModal(els.adminCsModal);
+      else if (which === "notice") {
+        closeModal(els.noticeModal);
+        state.visibleNoticeIds = [];
+      }
       else if (which === "checkout") {
         if (!els.confirmStep.hidden) finishOrder();
         else closeModal(els.checkoutModal);
@@ -4829,11 +4941,13 @@
       "adminCsButton", "adminCsOpenMyPage", "myAdminSection", "adminCsModal",
       "adminCsTabAll", "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
       "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
+      "noticeModal", "noticeTitle", "noticeList", "noticeHideTodayBtn", "noticeCloseBtn",
       "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizPhoneClosed", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });
   }
 
   function init() {
+    var redirectContext = isRedirectReturnContext();
     cacheElements();
     fillBizInfo();
     renderSetupBanner();
@@ -4851,6 +4965,7 @@
     restoreSession();
     loadProducts();
     handlePaymentReturn();
+    loadNotices(redirectContext);
   }
 
   if (document.readyState === "loading") {

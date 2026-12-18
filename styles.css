@@ -1734,3 +1734,28 @@ a { color: inherit; }
   .admin-cs-tabs { flex-basis: 100%; }
   .admin-cs-save { margin-left: 0; }
 }
+
+/* ---------- 중요 공지 팝업 ---------- */
+.notice-panel { max-width: 480px; width: 100%; padding: 26px 22px 22px; }
+.notice-title { font-size: 20px; font-weight: 800; color: var(--ink); padding-right: 40px; margin-bottom: 12px; }
+.notice-list { display: flex; flex-direction: column; }
+.notice-item { padding: 4px 0 2px; }
+.notice-item + .notice-item { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 16px; }
+.notice-badge {
+  display: inline-flex; align-items: center;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--orange-soft); color: var(--orange-deep);
+  border: 1px solid #f0c9a4;
+  font-size: 12px; font-weight: 800; line-height: 1.3;
+}
+.notice-item-title {
+  margin-top: 8px; font-size: 16.5px; font-weight: 800; line-height: 1.4;
+  letter-spacing: -0.02em; color: var(--ink);
+}
+.notice-body { margin-top: 8px; font-size: 13.5px; line-height: 1.7; color: var(--ink-soft); word-break: break-word; }
+.notice-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.notice-actions .btn { padding: 12px 10px; }
+
+@media (max-width: 380px) {
+  .notice-actions { grid-template-columns: 1fr; }
+}
