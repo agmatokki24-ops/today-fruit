@@ -1569,6 +1569,8 @@
     }
     if (MEMBER_MODE && !state.user && !skipAuthCheck) {
       state.afterAuth = "checkout";
+      closeModal(els.productModal, true);
+      closeModal(els.cartDrawer, true);
       toast("로그인 후 주문할 수 있습니다.");
       openAuth("login", "checkout");
       return;
