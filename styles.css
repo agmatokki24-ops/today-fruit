@@ -1680,7 +1680,7 @@ a { color: inherit; }
 .admin-cs-panel { max-width: 720px; width: 100%; padding: 26px 22px 26px; }
 .admin-cs-panel h2 { font-size: 20px; font-weight: 800; }
 .admin-cs-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 12px; }
-.admin-cs-tabs { flex: 1 1 260px; margin: 0; grid-template-columns: repeat(4, 1fr); }
+.admin-cs-tabs { flex: 1 1 260px; margin: 0; grid-template-columns: repeat(3, 1fr); }
 .admin-cs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .admin-cs-card { padding: 14px 15px; }
 .admin-cs-order {

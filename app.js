@@ -184,7 +184,7 @@
     csTab: "form",
     csAiMessages: [],
     // 관리자 CS (profile.role === 'admin')
-    adminCsFilter: "",
+    adminCsFilter: "received",
     adminCsInquiries: [],
     adminCsSaving: "",
     // 관리자 2차 인증(6자리 인증번호 → 8시간 토큰)
@@ -3319,18 +3319,27 @@
   /* 관리자 CS — Supabase Access Token + profiles.role === 'admin'        */
   /* ------------------------------------------------------------------ */
 
+  var ADMIN_CS_DEFAULT_FILTER = "received";
   var ADMIN_CS_FILTERS = [
-    { id: "adminCsTabAll", value: "" },
     { id: "adminCsTabReceived", value: "received" },
     { id: "adminCsTabInProgress", value: "in_progress" },
     { id: "adminCsTabResolved", value: "resolved" }
   ];
   var ADMIN_CS_REPLY_STATUSES = ["received", "in_progress", "resolved"];
+
   var ADMIN_CS_MAX_REPLY = 2000;
+
+  function normalizeAdminCsFilter(filter) {
+    var value = String(filter || "");
+    for (var i = 0; i < ADMIN_CS_FILTERS.length; i++) {
+      if (ADMIN_CS_FILTERS[i].value === value) return value;
+    }
+    return ADMIN_CS_DEFAULT_FILTER;
+  }
 
   function resetAdminCsState() {
     state.adminCsInquiries = [];
-    state.adminCsFilter = "";
+    state.adminCsFilter = ADMIN_CS_DEFAULT_FILTER;
     state.adminCsSaving = "";
     if (els.adminCsList) els.adminCsList.innerHTML = "";
     if (els.adminCsEmpty) els.adminCsEmpty.hidden = true;
@@ -3340,7 +3349,7 @@
   }
 
   function syncAdminCsTabs() {
-    var active = state.adminCsFilter || "";
+    var active = normalizeAdminCsFilter(state.adminCsFilter);
     ADMIN_CS_FILTERS.forEach(function (tab) {
       var el = els[tab.id];
       if (!el) return;
@@ -3545,23 +3554,25 @@
       return;
     }
     if (els.adminCsError) els.adminCsError.textContent = "";
+    state.adminCsFilter = ADMIN_CS_DEFAULT_FILTER;
     syncAdminCsTabs();
     openModal(els.adminCsModal);
     loadAdminInquiries();
   }
 
   function setAdminCsFilter(filter) {
-    state.adminCsFilter = filter || "";
+    state.adminCsFilter = normalizeAdminCsFilter(filter);
     syncAdminCsTabs();
     loadAdminInquiries();
   }
 
   function loadAdminInquiries() {
     if (!isAdminUser()) return;
-    var filter = state.adminCsFilter || "";
+    var filter = normalizeAdminCsFilter(state.adminCsFilter);
+    state.adminCsFilter = filter;
     if (els.adminCsLoading) els.adminCsLoading.hidden = false;
     if (els.adminCsError) els.adminCsError.textContent = "";
-    adminCsApi("/api/admin/inquiries" + (filter ? "?status=" + encodeURIComponent(filter) : ""), "GET")
+    adminCsApi("/api/admin/inquiries?status=" + encodeURIComponent(filter), "GET")
       .then(function (result) {
         if (els.adminCsLoading) els.adminCsLoading.hidden = true;
         if (isAdmin2faRequired(result)) {
@@ -5439,7 +5450,7 @@
       "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csAgreePrivacy", "csFormError", "csSubmitBtn",
       "csHistoryList", "csHistoryEmpty", "csHistoryLoading",
       "adminCsButton", "adminCsOpenMyPage", "myAdminSection", "adminCsModal",
-      "adminCsTabAll", "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
+      "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
       "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
       "admin2faModal", "admin2faForm", "admin2faCode", "admin2faError", "admin2faStatus", "admin2faVerifyBtn", "admin2faResendBtn",
       "noticeModal", "noticeTitle", "noticeList", "noticeHideTodayBtn", "noticeCloseBtn",
