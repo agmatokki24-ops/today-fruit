@@ -988,6 +988,7 @@
     if (els.authNicknameField) els.authNicknameField.hidden = !isSignup;
     if (els.authPhoneField) els.authPhoneField.hidden = !isSignup;
     if (els.authAddressFields) els.authAddressFields.hidden = !isSignup;
+    if (els.authAgreeFields) els.authAgreeFields.hidden = !isSignup;
     if (els.authPostcodeNote) els.authPostcodeNote.hidden = true;
     if (els.authSwitchHint) {
       els.authSwitchHint.innerHTML = isSignup
@@ -1039,6 +1040,8 @@
       }
       if (!/^\d{5}$/.test(postal)) { setAuthError("우편번호 5자리를 입력해 주세요."); return; }
       if (address.length < 5) { setAuthError("주소를 입력해 주세요."); return; }
+      if (!els.authAgreeTerms || !els.authAgreeTerms.checked) { setAuthError("만 14세 이상 및 이용약관에 동의해 주세요."); return; }
+      if (!els.authAgreePrivacy || !els.authAgreePrivacy.checked) { setAuthError("개인정보 수집·이용에 동의해 주세요."); return; }
     }
 
     if (els.authSubmitBtn) { els.authSubmitBtn.disabled = true; els.authSubmitBtn.textContent = isSignup ? "가입 중…" : "로그인 중…"; }
@@ -3704,6 +3707,7 @@
       "authNameField", "authNicknameField", "authNickname", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
       "authTabLogin", "authTabSignup",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
+      "authAgreeFields", "authAgreeTerms", "authAgreePrivacy",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
       "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
       "withdrawBtn", "withdrawConfirmBox", "withdrawAgree", "withdrawError", "withdrawConfirmBtn", "withdrawCancelBtn",

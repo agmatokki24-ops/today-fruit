@@ -16,14 +16,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181155">
+  <link rel="stylesheet" href="styles.css?v=202612181205">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181155" defer></script>
-  <script src="app.js?v=202612181155" defer></script>
+  <script src="config.js?v=202612181205" defer></script>
+  <script src="app.js?v=202612181205" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -161,6 +161,7 @@
         <div><dt>사업장 주소</dt><dd id="bizAddress">경기도 안성시 공도읍 진사길 32</dd></div>
         <div><dt>고객문의</dt><dd><a id="bizEmail" href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> · <a id="bizPhone" href="tel:01094169521">010-9416-9521</a></dd></div>
         <div><dt>고객센터 안내</dt><dd id="bizHours">고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수</dd></div>
+        <div><dt>호스팅제공자</dt><dd>GitHub Pages</dd></div>
       </dl>
 
       <nav class="footer-legal" aria-label="약관 및 정책">
@@ -603,6 +604,16 @@
           </div>
           <p class="inline-note" id="authPostcodeNote" hidden>주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.</p>
           <p class="auth-address-hint">가입 시 입력한 주소는 기본 배송지로 저장되고, 마이페이지에서 배송지를 더 추가하거나 바꿀 수 있습니다.</p>
+        </div>
+        <div id="authAgreeFields" class="agree-section" hidden>
+          <label class="agree">
+            <input type="checkbox" id="authAgreeTerms">
+            <span>만 14세 이상이며, <button type="button" class="link-button" data-legal="terms">이용약관</button>에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
+          </label>
+          <label class="agree">
+            <input type="checkbox" id="authAgreePrivacy">
+            <span><button type="button" class="link-button" data-legal="privacy">개인정보 수집·이용</button>에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
+          </label>
         </div>
         <p class="field-error" id="authError" role="alert"></p>
         <button type="submit" class="btn btn-primary btn-lg btn-block" id="authSubmitBtn">로그인</button>
