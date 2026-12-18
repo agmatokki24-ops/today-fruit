@@ -1184,6 +1184,9 @@ a { color: inherit; }
 .confirm-vendor.is-warn { background: #fff4e0; color: #9a6415; }
 .confirm-fail .confirm-mark.fail { background: #fdecec; color: #c94a45; }
 .confirm-fail h2 { font-size: 19px; }
+.confirm-refund .confirm-mark.refund { background: #fff4e0; color: #b26a12; }
+.confirm-refund h2 { font-size: 19px; }
+.confirm-refund .confirm-pay { border-style: solid; border-color: #ecd6d5; background: #fcf7f7; }
 
 /* ---------- 회원 리뷰 ---------- */
 .review-section { border-top: 8px solid var(--surface-2); }

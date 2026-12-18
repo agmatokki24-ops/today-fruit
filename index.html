@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181630">
+  <link rel="stylesheet" href="styles.css?v=202612181607">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181630" defer></script>
-  <script src="app.js?v=202612181630" defer></script>
+  <script src="config.js?v=202612181607" defer></script>
+  <script src="app.js?v=202612181607" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -544,6 +544,36 @@
           <p class="confirm-help">메일 앱이 열리지 않으면 '주문 내용 복사'로 내용을 복사해 <a href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> 또는 전화(070-8098-2442)로 보내 주세요.</p>
 
           <button type="button" class="btn btn-text" id="continueShopping">쇼핑 계속하기</button>
+        </div>
+
+        <!-- 산지 품절 자동 취소(환불) 안내 -->
+        <div class="confirm confirm-refund" id="confirmRefund" hidden>
+          <div class="confirm-mark refund" aria-hidden="true">↺</div>
+          <h2 id="refundTitle">산지 품절로 결제가 자동 취소되었습니다</h2>
+          <p class="muted" id="refundMessage">방금 산지(행운프레시)에서 해당 상품이 품절·판매중단되어 결제가 즉시 자동 취소(환불)되었습니다. 사용한 쿠폰이 있었다면 함께 복구되었습니다.</p>
+          <div class="confirm-order-no">
+            <span>주문번호</span>
+            <strong id="refundOrderNumber">-</strong>
+          </div>
+          <div class="confirm-pay" id="refundPaymentBox">
+            <div class="pay-row">
+              <span class="pay-label">결제 수단</span>
+              <span class="pay-value strong" id="refundPaymentMethod">-</span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-label">결제 금액</span>
+              <span class="pay-value strong" id="refundPaidAmount">0원</span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-label">환불 상태</span>
+              <span class="pay-value" id="refundPaymentStatus">자동 취소(환불) 완료</span>
+            </div>
+          </div>
+          <div class="confirm-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="refundBrowseBtn">다른 상품 둘러보기</button>
+            <button type="button" class="btn btn-outline btn-lg" id="refundGoMyPageBtn">주문 내역 보기</button>
+          </div>
+          <p class="confirm-help">카드 결제 취소는 카드사 정책에 따라 3~5영업일 안에 청구가 취소됩니다. 문의: <a href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> · <a href="tel:07080982442">070-8098-2442</a></p>
         </div>
 
         <div class="confirm confirm-fail" id="confirmFail" hidden>

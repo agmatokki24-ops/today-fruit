@@ -239,6 +239,10 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) { /* 저장 불가 환경 무시 */ }
   }
 
+  function safeRemove(key) {
+    try { localStorage.removeItem(key); } catch (err) { /* 저장 불가 환경 무시 */ }
+  }
+
   function toast(message) {
     if (!els.toast) return;
     els.toast.textContent = message;
@@ -1802,9 +1806,13 @@
   }
 
 
-  function statusBadge(status) {
+  function statusBadge(status, order) {
     var key = STATUS_LABELS[status] ? status : "pending_payment";
-    return '<span class="status-badge s-' + key + '">' + escapeHtml(STATUS_LABELS[key]) + "</span>";
+    var label = STATUS_LABELS[key];
+    if (key === "cancelled" && order && order.vendor_orders && order.vendor_orders.autoRefunded === true) {
+      label = "취소 (산지 품절 자동 환불)";
+    }
+    return '<span class="status-badge s-' + key + '">' + escapeHtml(label) + "</span>";
   }
 
   function loadOrderHistory() {
@@ -1815,7 +1823,7 @@
     if (els.myOrdersLoading) els.myOrdersLoading.hidden = false;
 
     sb.from("orders")
-      .select("user_order_number, status, total_amount, items, created_at, tracking_info, payment_method")
+      .select("user_order_number, status, total_amount, items, created_at, tracking_info, payment_method, vendor_orders")
       .eq("user_id", state.user.id)
       .order("created_at", { ascending: false })
       .limit(20)
@@ -1913,7 +1921,7 @@
         '<li class="order-card">' +
           '<div class="order-card-head">' +
             '<span class="order-card-no">' + escapeHtml(order.user_order_number || "") + "</span>" +
-            statusBadge(order.status) +
+            statusBadge(order.status, order) +
           "</div>" +
           '<p class="order-card-items">' + line + "</p>" +
           tracking +
@@ -3213,6 +3221,7 @@
     els.confirmStep.hidden = false;
     els.confirmSuccess.hidden = false;
     els.confirmFail.hidden = true;
+    if (els.confirmRefund) els.confirmRefund.hidden = true;
     els.confirmTitle.textContent = "결제를 확인하는 중입니다";
     els.confirmSubtitle.textContent = "잠시만 기다려 주세요. 결제 승인과 발주가 자동으로 진행됩니다.";
     els.orderNumber.textContent = orderId;
@@ -3236,19 +3245,32 @@
       .then(function (result) {
         var body = result.body || {};
         if (result.ok && body.ok) {
-          var order = {
-            userOrderNumber: (body.order && body.order.userOrderNumber) || orderId,
-            totalAmount: (body.order && body.order.totalAmount) || amount,
-            items: (pending && pending.items) || [],
-            customer: (pending && pending.customer) || {},
-            payment: { method: (body.payment && body.payment.method) || (pending && pending.method) || "" }
-          };
-          state.lastOrder = order;
-          renderConfirmation(order, body);
-          state.cart = [];
-          persistCart();
-          updateCartUi();
-          renderCart();
+          var autoRefunded = !!((body.order && body.order.status === "cancelled") ||
+            (body.vendor && body.vendor.autoRefunded === true));
+          if (autoRefunded) {
+            // 산지 품절 → 결제 자동 취소(환불). 장바구니를 비우고 이전 결제 대기 정보를 정리한다.
+            state.lastOrder = null;
+            safeRemove(PENDING_KEY);
+            state.cart = [];
+            persistCart();
+            updateCartUi();
+            renderCart();
+            renderAutoRefundNotice(body, orderId, pending);
+          } else {
+            var order = {
+              userOrderNumber: (body.order && body.order.userOrderNumber) || orderId,
+              totalAmount: (body.order && body.order.totalAmount) || amount,
+              items: (pending && pending.items) || [],
+              customer: (pending && pending.customer) || {},
+              payment: { method: (body.payment && body.payment.method) || (pending && pending.method) || "" }
+            };
+            state.lastOrder = order;
+            renderConfirmation(order, body);
+            state.cart = [];
+            persistCart();
+            updateCartUi();
+            renderCart();
+          }
           if (MEMBER_MODE && state.user) {
             loadOrderHistory();
             loadCoupons();
@@ -3286,6 +3308,7 @@
     els.confirmStep.hidden = false;
     els.confirmSuccess.hidden = false;
     els.confirmFail.hidden = true;
+    if (els.confirmRefund) els.confirmRefund.hidden = true;
 
     var payment = (serverResult && serverResult.payment) || {};
     var isToss = !!(serverResult && serverResult.ok);
@@ -3364,11 +3387,42 @@
     if (sendBtn) sendBtn.focus({ preventScroll: true });
   }
 
+  function renderAutoRefundNotice(serverResult, orderId, pending) {
+    var body = serverResult || {};
+    var orderInfo = body.order || {};
+    var vendor = body.vendor || {};
+    var payment = body.payment || {};
+    var orderNo = orderInfo.userOrderNumber || orderId || "-";
+    var methodLabel = payment.method || (pending && pending.method) || orderInfo.paymentMethod || "-";
+    var amount = Number(orderInfo.totalAmount || payment.totalAmount || (pending && pending.totalAmount) || 0);
+
+    els.checkoutStep.hidden = true;
+    els.confirmStep.hidden = false;
+    els.confirmSuccess.hidden = true;
+    els.confirmFail.hidden = true;
+    if (els.confirmRefund) els.confirmRefund.hidden = false;
+
+    if (els.refundTitle) els.refundTitle.textContent = "산지 품절로 결제가 자동 취소되었습니다";
+    if (els.refundMessage) {
+      els.refundMessage.textContent = "방금 산지(행운프레시)에서 해당 상품이 품절·판매중단되어 결제가 즉시 자동 취소(환불)되었습니다. " +
+        "사용한 쿠폰이 있었다면 함께 복구되었습니다." +
+        (vendor.refundReason ? " (사유: " + vendor.refundReason + ")" : "");
+    }
+    if (els.refundOrderNumber) els.refundOrderNumber.textContent = orderNo;
+    if (els.refundPaymentMethod) els.refundPaymentMethod.textContent = methodLabel;
+    if (els.refundPaidAmount) els.refundPaidAmount.textContent = won(amount);
+    if (els.refundPaymentStatus) els.refundPaymentStatus.textContent = "자동 취소(환불) 완료";
+
+    els.confirmStep.scrollIntoView({ block: "start" });
+    if (els.refundBrowseBtn && els.refundBrowseBtn.focus) els.refundBrowseBtn.focus({ preventScroll: true });
+  }
+
   function renderPaymentFailure(message, orderNumber) {
     els.checkoutStep.hidden = true;
     els.confirmStep.hidden = false;
     els.confirmSuccess.hidden = true;
     els.confirmFail.hidden = false;
+    if (els.confirmRefund) els.confirmRefund.hidden = true;
     if (els.failMessage) els.failMessage.textContent = message || "결제가 완료되지 않았습니다.";
     if (els.failOrderNumber) els.failOrderNumber.textContent = orderNumber || "-";
     if (!els.checkoutModal.hidden) return;
@@ -3463,6 +3517,7 @@
     els.confirmStep.hidden = true;
     els.confirmSuccess.hidden = false;
     els.confirmFail.hidden = true;
+    if (els.confirmRefund) els.confirmRefund.hidden = true;
     if (els.orderForm) els.orderForm.reset();
     ["customerName", "customerPhone", "customerPostalCode", "customerAddress", "depositorName",
       "agreeTerms", "agreePrivacy", "agreePolicy"].forEach(function (name) {
@@ -3725,6 +3780,14 @@
     });
     els.continueShopping.addEventListener("click", finishOrder);
     if (els.goMyPageBtn) els.goMyPageBtn.addEventListener("click", function () { openMyPage(); });
+    if (els.refundBrowseBtn) {
+      els.refundBrowseBtn.addEventListener("click", function () {
+        finishOrder();
+        var catalog = document.getElementById("catalog");
+        if (catalog && catalog.scrollIntoView) catalog.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+    if (els.refundGoMyPageBtn) els.refundGoMyPageBtn.addEventListener("click", function () { openMyPage(); });
     if (els.retryPaymentBtn) {
       els.retryPaymentBtn.addEventListener("click", function () {
         els.confirmFail.hidden = true;
@@ -4039,6 +4102,8 @@
       "confirmVendor", "confirmItems", "confirmTotal", "confirmAddress", "confirmRequest", "sendOrderBtn",
       "copyOrderBtn", "goMyPageBtn", "webhookStatus", "continueShopping", "toast", "failMessage",
       "failOrderNumber", "retryPaymentBtn", "failCloseBtn",
+      "confirmRefund", "refundTitle", "refundMessage", "refundOrderNumber", "refundPaymentBox",
+      "refundPaymentMethod", "refundPaidAmount", "refundPaymentStatus", "refundBrowseBtn", "refundGoMyPageBtn",
       "customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail",
       "customerRequest", "confirmCopyAccount",
       "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
