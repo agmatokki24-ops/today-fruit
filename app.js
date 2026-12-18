@@ -174,6 +174,10 @@
     csInquiries: [],
     csTab: "form",
     csAiMessages: [],
+    // 관리자 CS (profile.role === 'admin')
+    adminCsFilter: "",
+    adminCsInquiries: [],
+    adminCsSaving: "",
     orderCancelling: "",
     // 리뷰
     reviews: [],
@@ -1345,6 +1349,18 @@
       els.accountButton.classList.toggle("is-member", !!state.user);
       els.accountButton.setAttribute("aria-label", state.user ? "마이페이지 열기" : "로그인");
     }
+    syncAdminUi();
+  }
+
+  function isAdminUser() {
+    return !!(state.user && state.profile && state.profile.role === "admin");
+  }
+
+  // 관리자(profile.role === 'admin')에게만 헤더·마이페이지 상단의 '관리자 CS' 버튼을 노출한다.
+  function syncAdminUi() {
+    var show = isAdminUser();
+    if (els.adminCsButton) els.adminCsButton.hidden = !show;
+    if (els.myAdminSection) els.myAdminSection.hidden = !show;
   }
 
   function signOut() {
@@ -1369,7 +1385,9 @@
       renderAddressList();
       closeAddressForm();
       clearCsState();
+      resetAdminCsState();
       resetWithdrawUi();
+      closeModal(els.adminCsModal, true);
       closeModal(els.csModal, true);
       closeModal(els.myPageModal, true);
       toast("로그아웃했습니다.");
@@ -1425,8 +1443,10 @@
     renderAddressList();
     closeAddressForm();
     clearCsState();
+    resetAdminCsState();
     resetWithdrawUi();
     if (els.myAccountEmail) els.myAccountEmail.textContent = "";
+    closeModal(els.adminCsModal, true);
     closeModal(els.csModal, true);
     closeModal(els.myPageModal, true);
     renderReviews();
@@ -1505,6 +1525,8 @@
         if (event === "SIGNED_OUT") {
           state.user = null; state.profile = null; state.addresses = []; state.orders = [];
           state.checkoutAddressChoice = "manual";
+          resetAdminCsState();
+          closeModal(els.adminCsModal, true);
           syncAuthUi(); setReviewFormState(); renderReviews(); renderAddressList();
         } else if (session && session.user) {
           applyUser(session.user);
@@ -1522,6 +1544,7 @@
     if (!state.user) { openAuth("login", "mypage"); return; }
     if (els.myAccountEmail) els.myAccountEmail.textContent = state.user.email || "";
     if (els.marketingStatus) els.marketingStatus.textContent = "";
+    syncAdminUi();
     fillProfileForm(state.profile || {});
     renderAddressList();
     renderMyReferralCode();
@@ -2814,6 +2837,276 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 관리자 CS — Supabase Access Token + profiles.role === 'admin'        */
+  /* ------------------------------------------------------------------ */
+
+  var ADMIN_CS_FILTERS = [
+    { id: "adminCsTabAll", value: "" },
+    { id: "adminCsTabReceived", value: "received" },
+    { id: "adminCsTabInProgress", value: "in_progress" },
+    { id: "adminCsTabResolved", value: "resolved" }
+  ];
+  var ADMIN_CS_REPLY_STATUSES = ["received", "in_progress", "resolved"];
+  var ADMIN_CS_MAX_REPLY = 2000;
+
+  function resetAdminCsState() {
+    state.adminCsInquiries = [];
+    state.adminCsFilter = "";
+    state.adminCsSaving = "";
+    if (els.adminCsList) els.adminCsList.innerHTML = "";
+    if (els.adminCsEmpty) els.adminCsEmpty.hidden = true;
+    if (els.adminCsError) els.adminCsError.textContent = "";
+    if (els.adminCsLoading) els.adminCsLoading.hidden = true;
+    syncAdminCsTabs();
+  }
+
+  function syncAdminCsTabs() {
+    var active = state.adminCsFilter || "";
+    ADMIN_CS_FILTERS.forEach(function (tab) {
+      var el = els[tab.id];
+      if (!el) return;
+      var on = tab.value === active;
+      el.classList.toggle("is-active", on);
+      el.setAttribute("aria-selected", String(on));
+    });
+  }
+
+  function adminCsErrorText(result) {
+    var body = result && result.body;
+    var detail = body && body.detail ? body.detail : body;
+    if (detail && typeof detail === "object" && detail.message) return String(detail.message);
+    if (result && result.status === 401) return "로그인이 필요합니다. 다시 로그인해 주세요.";
+    if (result && result.status === 403) return "관리자만 사용할 수 있습니다.";
+    return "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  }
+
+  // 관리자 API 호출 — 로그인 세션의 Access Token 을 Authorization: Bearer 로 보낸다.
+  function adminCsApi(path, method, body) {
+    return sb.auth.getSession().then(function (res) {
+      var session = res && res.data ? res.data.session : null;
+      var token = session && (session.access_token || "");
+      if (!token) throw new Error("로그인 세션이 없습니다.");
+      var headers = { "Authorization": "Bearer " + token };
+      var opts = { method: method || "GET", headers: headers };
+      if (body !== undefined && body !== null) {
+        headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(body);
+      }
+      return fetch(apiUrl(path), opts);
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        return { ok: res.ok, status: res.status, body: data };
+      }, function () {
+        return { ok: res.ok, status: res.status, body: {} };
+      });
+    });
+  }
+
+  function openAdminCs() {
+    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login", "mypage"); return; }
+    if (!isAdminUser()) { toast("관리자만 사용할 수 있는 메뉴입니다."); return; }
+    if (els.adminCsError) els.adminCsError.textContent = "";
+    syncAdminCsTabs();
+    openModal(els.adminCsModal);
+    loadAdminInquiries();
+  }
+
+  function setAdminCsFilter(filter) {
+    state.adminCsFilter = filter || "";
+    syncAdminCsTabs();
+    loadAdminInquiries();
+  }
+
+  function loadAdminInquiries() {
+    if (!isAdminUser()) return;
+    var filter = state.adminCsFilter || "";
+    if (els.adminCsLoading) els.adminCsLoading.hidden = false;
+    if (els.adminCsError) els.adminCsError.textContent = "";
+    adminCsApi("/api/admin/inquiries" + (filter ? "?status=" + encodeURIComponent(filter) : ""), "GET")
+      .then(function (result) {
+        if (els.adminCsLoading) els.adminCsLoading.hidden = true;
+        if (!result.ok || !result.body || result.body.ok === false) {
+          if (els.adminCsError) els.adminCsError.textContent = adminCsErrorText(result);
+          state.adminCsInquiries = [];
+          renderAdminInquiries([]);
+          return;
+        }
+        state.adminCsInquiries = Array.isArray(result.body.inquiries) ? result.body.inquiries : [];
+        renderAdminInquiries(state.adminCsInquiries);
+      })
+      .catch(function () {
+        if (els.adminCsLoading) els.adminCsLoading.hidden = true;
+        if (els.adminCsError) els.adminCsError.textContent = "문의 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        state.adminCsInquiries = [];
+        renderAdminInquiries([]);
+      });
+  }
+
+  function renderAdminInquiries(rows) {
+    if (!els.adminCsList) return;
+    var list = Array.isArray(rows) ? rows : [];
+    els.adminCsList.innerHTML = list.map(adminInquiryCardHtml).join("");
+    if (els.adminCsEmpty) els.adminCsEmpty.hidden = list.length > 0;
+  }
+
+  function adminInquiryPhotosHtml(row) {
+    var urls = (row && row.photo_urls) || {};
+    var defs = [
+      { key: "waybill", label: "운송장" },
+      { key: "all", label: "전체" },
+      { key: "issue", label: "문제" }
+    ];
+    var parts = [];
+    defs.forEach(function (def) {
+      var url = urls[def.key] || "";
+      if (!url) return;
+      parts.push(
+        '<a class="admin-cs-photo" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(def.label) + ' 사진 크게 보기">' +
+          '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(def.label) + ' 사진" loading="lazy" decoding="async">' +
+          '<span class="admin-cs-photo-label" aria-hidden="true">' + escapeHtml(def.label) + '</span>' +
+          '<span class="sr-only">새 창에서 크게 보기</span>' +
+        '</a>'
+      );
+    });
+    if (!parts.length) return '<p class="admin-cs-nophoto">첨부 사진 없음</p>';
+    return '<div class="admin-cs-photos" role="group" aria-label="첨부 사진 3장">' + parts.join("") + '</div>';
+  }
+
+  function adminInquiryCardHtml(row) {
+    var id = String((row && row.id) || "");
+    var category = String((row && row.category) || "");
+    var categoryLabel = CS_CATEGORY_LABELS[category] || "문의";
+    var status = String((row && row.status) || "received");
+    var order = row && row.order ? row.order : null;
+    var customer = (row && row.customer) || {};
+    var orderNo = (order && order.user_order_number) || (row && row.order_id) || "";
+    var customerName = customer.name || (order && order.customer_name) || "";
+    var customerPhone = customer.phone || (order && order.customer_phone) || "";
+    var customerEmail = customer.email || "";
+
+    var html = '<li class="cs-item admin-cs-card" data-inquiry-id="' + escapeHtml(id) + '">';
+    html += '<div class="cs-item-head">' +
+      csStatusBadge(status) +
+      '<span class="cs-item-category">' + escapeHtml(categoryLabel) + '</span>' +
+      '<span class="cs-item-date">접수 ' + escapeHtml(formatDateTime(row && row.created_at)) + '</span>' +
+      '</div>';
+
+    if (orderNo || order) {
+      html += '<div class="admin-cs-order">';
+      html += '<p class="admin-cs-order-head"><strong>주문 ' + escapeHtml(orderNo || "-") + '</strong>';
+      if (order && order.status) {
+        html += ' <span class="status-badge s-' + escapeHtml(String(order.status)) + '">' +
+          escapeHtml(STATUS_LABELS[order.status] || order.status) + '</span>';
+      }
+      html += '</p>';
+      if (order) {
+        var items = Array.isArray(order.items) ? order.items : [];
+        if (items.length) {
+          html += '<p class="admin-cs-order-items">' +
+            items.map(function (item) {
+              var text = String((item && item.productName) || "상품");
+              if (item && item.optionName) text += " · " + item.optionName;
+              var qty = Number((item && (item.qty || item.quantity)) || 0);
+              return escapeHtml(text) + (qty ? " x" + qty : "");
+            }).join(", ") +
+            '</p>';
+        }
+        var meta = [];
+        if (order.total_amount !== null && order.total_amount !== undefined) meta.push("결제 " + won(order.total_amount));
+        if (order.tracking_number) {
+          meta.push("송장 " + (order.carrier_name || "택배") + " " + order.tracking_number);
+        }
+        if (meta.length) html += '<p class="admin-cs-order-meta">' + escapeHtml(meta.join(" · ")) + '</p>';
+      }
+      html += '</div>';
+    }
+
+    var infoBits = [];
+    if (customerName) infoBits.push("이름 " + customerName);
+    if (customerEmail) infoBits.push("이메일 " + customerEmail);
+    if (customerPhone) infoBits.push("연락처 " + customerPhone);
+    if (infoBits.length) {
+      html += '<p class="admin-cs-customer">' + escapeHtml(infoBits.join(" · ")) + '</p>';
+    }
+
+    html += '<p class="cs-item-content">' + escapeHtml((row && row.content) || "") + '</p>';
+    html += adminInquiryPhotosHtml(row);
+
+    var replyId = "adminCsReply-" + id;
+    var statusId = "adminCsStatus-" + id;
+    var notifyId = "adminCsNotify-" + id;
+    html += '<div class="admin-cs-reply-box">';
+    html += '<label class="admin-cs-field-label" for="' + escapeHtml(replyId) + '">관리자 답변</label>';
+    html += '<textarea id="' + escapeHtml(replyId) + '" data-admin-reply="' + escapeHtml(id) + '" rows="4" maxlength="' + ADMIN_CS_MAX_REPLY + '" placeholder="고객에게 보낼 답변을 입력하세요. (최대 2000자)">' +
+      escapeHtml((row && row.admin_reply) || "") + '</textarea>';
+    html += '<div class="admin-cs-reply-foot">';
+    html += '<label class="admin-cs-status-label" for="' + escapeHtml(statusId) + '">상태</label>';
+    html += '<select id="' + escapeHtml(statusId) + '" data-admin-status="' + escapeHtml(id) + '">';
+    if (ADMIN_CS_REPLY_STATUSES.indexOf(status) === -1) {
+      html += '<option value="' + escapeHtml(status) + '" disabled selected>' + escapeHtml(CS_STATUS_LABELS[status] || status) + '</option>';
+    }
+    ADMIN_CS_REPLY_STATUSES.forEach(function (value) {
+      html += '<option value="' + value + '"' + (value === status ? " selected" : "") + '>' +
+        escapeHtml(CS_STATUS_LABELS[value] || value) + '</option>';
+    });
+    html += '</select>';
+    html += '<label class="admin-cs-notify"><input type="checkbox" id="' + escapeHtml(notifyId) + '" data-admin-notify="' + escapeHtml(id) + '"> 답변 안내 메일 발송</label>';
+    html += '<button type="button" class="btn btn-primary btn-compact admin-cs-save" id="adminCsSave-' + escapeHtml(id) + '" data-admin-save="' + escapeHtml(id) + '">답변 저장</button>';
+    html += '</div>';
+    if (row && row.replied_at) {
+      html += '<p class="admin-cs-saved-at">마지막 답변 저장 ' + escapeHtml(formatDateTime(row.replied_at)) + '</p>';
+    }
+    html += '</div>';
+    html += '</li>';
+    return html;
+  }
+
+  function saveAdminInquiry(inquiryId, btn) {
+    if (!inquiryId || state.adminCsSaving) return;
+    var replyEl = document.getElementById("adminCsReply-" + inquiryId);
+    var statusEl = document.getElementById("adminCsStatus-" + inquiryId);
+    var notifyEl = document.getElementById("adminCsNotify-" + inquiryId);
+    var reply = String((replyEl && replyEl.value) || "").trim();
+    var status = String((statusEl && statusEl.value) || "");
+    if (ADMIN_CS_REPLY_STATUSES.indexOf(status) === -1) {
+      var current = null;
+      (state.adminCsInquiries || []).forEach(function (row) {
+        if (row && String(row.id) === String(inquiryId)) current = row;
+      });
+      status = current && ADMIN_CS_REPLY_STATUSES.indexOf(current.status) !== -1 ? current.status : "received";
+    }
+    if (reply.length > ADMIN_CS_MAX_REPLY) {
+      if (els.adminCsError) els.adminCsError.textContent = "답변은 2000자 이하로 입력해 주세요.";
+      toast("답변은 2000자 이하로 입력해 주세요.");
+      return;
+    }
+    state.adminCsSaving = inquiryId;
+    if (btn) { btn.disabled = true; btn.textContent = "저장 중…"; }
+    adminCsApi("/api/admin/inquiries/" + encodeURIComponent(inquiryId), "PATCH", {
+      status: status,
+      admin_reply: reply,
+      notify_email: !!(notifyEl && notifyEl.checked)
+    }).then(function (result) {
+      state.adminCsSaving = "";
+      if (btn) { btn.disabled = false; btn.textContent = "답변 저장"; }
+      if (!result.ok || !result.body || result.body.ok === false) {
+        var message = adminCsErrorText(result);
+        if (els.adminCsError) els.adminCsError.textContent = message;
+        toast(message);
+        return;
+      }
+      if (els.adminCsError) els.adminCsError.textContent = "";
+      toast(result.body.emailed ? "답변을 저장하고 고객에게 안내 메일을 보냈습니다." : "답변을 저장했습니다.");
+      loadAdminInquiries();
+    }).catch(function () {
+      state.adminCsSaving = "";
+      if (btn) { btn.disabled = false; btn.textContent = "답변 저장"; }
+      if (els.adminCsError) els.adminCsError.textContent = "답변을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      toast("답변을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 약관 · 정책                                                          */
   /* ------------------------------------------------------------------ */
 
@@ -3959,6 +4252,7 @@
       else if (which === "mypage") closeModal(els.myPageModal);
       else if (which === "legal") closeModal(els.legalModal);
       else if (which === "cs") closeModal(els.csModal);
+      else if (which === "admincs") closeModal(els.adminCsModal);
       else if (which === "checkout") {
         if (!els.confirmStep.hidden) finishOrder();
         else closeModal(els.checkoutModal);
@@ -4257,6 +4551,22 @@
       });
     }
 
+    // 관리자 CS (profile.role === 'admin')
+    if (els.adminCsButton) els.adminCsButton.addEventListener("click", openAdminCs);
+    if (els.adminCsOpenMyPage) els.adminCsOpenMyPage.addEventListener("click", openAdminCs);
+    ADMIN_CS_FILTERS.forEach(function (tab) {
+      var tabEl = els[tab.id];
+      if (tabEl) tabEl.addEventListener("click", function () { setAdminCsFilter(tab.value); });
+    });
+    if (els.adminCsRefreshBtn) els.adminCsRefreshBtn.addEventListener("click", loadAdminInquiries);
+    if (els.adminCsList) {
+      els.adminCsList.addEventListener("click", function (event) {
+        var saveBtn = event.target.closest("[data-admin-save]");
+        if (!saveBtn) return;
+        saveAdminInquiry(saveBtn.getAttribute("data-admin-save") || "", saveBtn);
+      });
+    }
+
     // 리뷰
     if (els.reviewForm) els.reviewForm.addEventListener("submit", submitReview);
     if (els.reviewContent) {
@@ -4438,6 +4748,9 @@
       "csPhotoWaybill", "csPhotoWaybillPreview", "csPhotoAll", "csPhotoAllPreview",
       "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csAgreePrivacy", "csFormError", "csSubmitBtn",
       "csHistoryList", "csHistoryEmpty", "csHistoryLoading",
+      "adminCsButton", "adminCsOpenMyPage", "myAdminSection", "adminCsModal",
+      "adminCsTabAll", "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
+      "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
       "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizPhoneClosed", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });
   }

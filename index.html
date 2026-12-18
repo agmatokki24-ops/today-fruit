@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181725">
+  <link rel="stylesheet" href="styles.css?v=202612181815">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181725" defer></script>
-  <script src="app.js?v=202612181725" defer></script>
+  <script src="config.js?v=202612181815" defer></script>
+  <script src="app.js?v=202612181815" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -76,6 +76,7 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" class="btn btn-outline btn-compact admin-cs-button" id="adminCsButton" hidden>관리자 CS</button>
         <button type="button" class="account-button" id="accountButton" aria-label="로그인 또는 마이페이지">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 9c4.1 0 7.5 2.2 8.4 5.2.2.7-.4 1.3-1.1 1.3H4.7c-.7 0-1.3-.6-1.1-1.3C4.5 16.2 7.9 14 12 14Zm0 2c-2.6 0-4.9 1.2-6 3h12c-1.1-1.8-3.4-3-6-3Z"/></svg>
           <span class="account-label" id="accountLabel">로그인</span>
@@ -699,6 +700,14 @@
       <h2 id="myPageTitle">마이페이지</h2>
       <p class="muted" id="myAccountEmail">-</p>
 
+      <section class="mypage-section mypage-admin" id="myAdminSection" hidden>
+        <div class="section-head">
+          <h3>관리자</h3>
+          <button type="button" class="btn btn-primary btn-compact" id="adminCsOpenMyPage">관리자 CS</button>
+        </div>
+        <p class="field-hint">고객 1:1 문의를 조회하고 답변·상태를 변경할 수 있습니다.</p>
+      </section>
+
       <section class="mypage-section">
         <div class="section-head">
           <h3>주문 내역</h3>
@@ -940,6 +949,31 @@
         <ul class="cs-history" id="csHistoryList"></ul>
         <p class="empty-desc" id="csHistoryEmpty" hidden>아직 접수한 문의가 없습니다.</p>
       </div>
+    </div>
+  </div>
+
+  <!-- 관리자 CS -->
+  <div class="modal" id="adminCsModal" role="dialog" aria-modal="true" aria-labelledby="adminCsTitle" hidden>
+    <div class="modal-backdrop" data-close="admincs"></div>
+    <div class="modal-panel admin-cs-panel" role="document">
+      <button type="button" class="modal-close" data-close="admincs" aria-label="관리자 CS 닫기">×</button>
+      <h2 id="adminCsTitle">관리자 CS</h2>
+      <p class="cs-subtitle">고객 1:1 문의를 확인하고 답변·상태를 관리합니다. 첨부 사진은 비공개 저장소에서 발급한 1시간 유효 서명 URL로 표시합니다.</p>
+
+      <div class="admin-cs-toolbar">
+        <div class="cs-tabs admin-cs-tabs" role="tablist" aria-label="문의 상태 필터">
+          <button type="button" class="cs-tab is-active" id="adminCsTabAll" role="tab" aria-selected="true" aria-controls="adminCsList" data-admin-filter="">전체</button>
+          <button type="button" class="cs-tab" id="adminCsTabReceived" role="tab" aria-selected="false" aria-controls="adminCsList" data-admin-filter="received">접수</button>
+          <button type="button" class="cs-tab" id="adminCsTabInProgress" role="tab" aria-selected="false" aria-controls="adminCsList" data-admin-filter="in_progress">처리 중</button>
+          <button type="button" class="cs-tab" id="adminCsTabResolved" role="tab" aria-selected="false" aria-controls="adminCsList" data-admin-filter="resolved">완료</button>
+        </div>
+        <button type="button" class="btn btn-outline btn-compact" id="adminCsRefreshBtn">새로고침</button>
+      </div>
+
+      <p class="inline-note" id="adminCsLoading" hidden>문의 목록을 불러오는 중입니다…</p>
+      <p class="field-error" id="adminCsError" role="alert"></p>
+      <ul class="admin-cs-list" id="adminCsList" role="tabpanel" aria-label="문의 목록"></ul>
+      <p class="empty-desc" id="adminCsEmpty" hidden>해당 상태의 문의가 없습니다.</p>
     </div>
   </div>
 
