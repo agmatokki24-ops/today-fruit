@@ -904,12 +904,19 @@ a { color: inherit; }
   font-size: 16px; font-weight: 800; color: var(--ink);
 }
 .detail-image-stack {
-  max-width: 760px; margin: 0 auto;
-  display: flex; flex-direction: column; gap: 0;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex; flex-direction: column;
+  gap: 10px;
 }
 .detail-image-stack img {
-  display: block; width: 100%; height: auto;
-  border-radius: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  border-radius: 12px;
+  background: var(--surface-2);
 }
 
 @media (max-width: 859px) {
@@ -968,5 +975,247 @@ a { color: inherit; }
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   회원 · 결제 · 약관 UI (2026-12 추가)
+   ========================================================================== */
+
+/* ---------- 공통 링크 버튼 ---------- */
+.link-button {
+  border: 0; padding: 0; background: none;
+  color: var(--orange); font: inherit; font-weight: 700;
+  text-decoration: underline; text-underline-offset: 2px;
+  cursor: pointer;
+}
+.link-button:hover { color: var(--ink); }
+
+/* ---------- 설정 안내 배너 ---------- */
+.setup-banner {
+  background: #fff4e0;
+  border-bottom: 1px solid #f0d6b4;
+  padding: 10px 18px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #8a5a20;
+  line-height: 1.5;
+}
+.setup-banner p { margin: 0; }
+.setup-banner strong { font-weight: 800; }
+
+/* ---------- 헤더 계정 버튼 ---------- */
+.account-button {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 12.5px; font-weight: 700;
+  flex: none;
+  max-width: 132px;
+}
+.account-button svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.account-button:hover { border-color: var(--orange); color: var(--orange); }
+.account-label {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.account-button.is-member { border-color: rgba(244, 113, 43, 0.45); color: var(--orange); }
+
+@media (max-width: 859px) {
+  .account-label { display: none; }
+  .account-button { width: 38px; padding: 0; justify-content: center; }
+}
+
+/* ---------- 결제 수단 선택 ---------- */
+.pay-methods { display: grid; gap: 8px; margin-top: 10px; }
+.pay-method {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pay-method:has(input:checked) {
+  border-color: var(--orange);
+  background: var(--orange-soft);
+}
+.pay-method input { accent-color: var(--orange); width: 18px; height: 18px; flex: none; }
+.pay-method-text { display: flex; flex-direction: column; gap: 2px; }
+.pay-method-text small { font-size: 11.5px; color: var(--ink-soft); }
+.pay-method-emoji { font-size: 18px; }
+
+.pay-info {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.55;
+}
+.pay-info strong { color: var(--ink); }
+.agree-section .agree + .agree { margin-top: 10px; }
+.agree .link-button { font-weight: 700; }
+
+/* ---------- 로그인 · 회원가입 ---------- */
+.auth-panel { max-width: 440px; width: 100%; padding: 26px 22px 24px; }
+.auth-panel h2 { font-size: 20px; font-weight: 800; margin-bottom: 14px; }
+.auth-tabs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  background: var(--surface-2); border-radius: 12px; padding: 4px; margin-bottom: 16px;
+}
+.auth-tab {
+  border: 0; background: none; padding: 10px 0;
+  border-radius: 9px; font-size: 13.5px; font-weight: 700; color: var(--ink-soft);
+}
+.auth-tab.is-active { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(45, 30, 15, 0.1); }
+.auth-panel .field + .field { margin-top: 12px; }
+.auth-panel .btn-block { margin-top: 18px; }
+#authError { min-height: 18px; }
+.auth-foot { margin-top: 14px; font-size: 12.5px; color: var(--ink-soft); text-align: center; }
+.auth-foot.muted { color: var(--ink-faint, #9b8b79); }
+.setup-notice {
+  background: #fff4e0; border: 1px solid #f0d6b4; border-radius: 12px;
+  padding: 14px 16px; font-size: 12.5px; line-height: 1.6; color: #8a5a20;
+}
+.setup-notice p { margin: 0 0 6px; }
+.setup-notice p:last-child { margin-bottom: 0; }
+
+/* ---------- 마이페이지 ---------- */
+.mypage-panel { max-width: 640px; width: 100%; padding: 26px 22px 28px; }
+.mypage-panel h2 { font-size: 20px; font-weight: 800; }
+.mypage-section { margin-top: 22px; }
+.mypage-section h3 { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+.mypage-section .field + .field { margin-top: 10px; }
+.mypage-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+.order-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.order-card {
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; background: #fff;
+}
+.order-card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: var(--ink-soft);
+}
+.order-card-no { font-weight: 700; color: var(--ink); }
+.order-card-items { margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
+.order-card-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 8px; font-size: 12.5px; color: var(--ink-soft);
+}
+.order-card-foot strong { font-size: 14px; color: var(--ink); }
+.order-card-tracking { margin-top: 6px; font-size: 12px; color: var(--ink-soft); }
+
+.status-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; letter-spacing: -0.01em;
+  background: var(--surface-2); color: var(--ink-soft);
+  border: 1px solid var(--line);
+}
+.status-badge.s-pending_payment { background: #fff4e0; color: #9a6415; border-color: #f0d6b4; }
+.status-badge.s-paid { background: #e8f4ff; color: #1667a8; border-color: #c6e2f8; }
+.status-badge.s-vendor_ordered { background: var(--leaf-soft); color: var(--leaf); border-color: rgba(17, 116, 90, 0.18); }
+.status-badge.s-shipped { background: #eaf6ec; color: #1d7a35; border-color: #c8e6cf; }
+.status-badge.s-cancelled { background: #f6eeee; color: #95605e; border-color: #ecd6d5; }
+
+/* ---------- 약관 · 정책 ---------- */
+.legal-panel { max-width: 760px; width: 100%; padding: 26px 22px 30px; }
+.legal-panel h2 { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
+.legal-body { font-size: 13px; line-height: 1.72; color: var(--ink-soft); }
+.legal-body h3 {
+  font-size: 14px; font-weight: 800; color: var(--ink);
+  margin: 18px 0 6px;
+}
+.legal-body p { margin: 0 0 8px; }
+.legal-body ul { margin: 0 0 10px; padding-left: 18px; }
+.legal-body li { margin-bottom: 4px; }
+.legal-meta { font-size: 11.5px; color: var(--ink-faint, #9b8b79); }
+
+/* ---------- 주문 완료: 결제 정보 ---------- */
+.confirm-vendor {
+  margin: 10px 0 0; padding: 10px 12px;
+  border-radius: 10px; background: var(--leaf-soft);
+  color: var(--leaf); font-size: 12px; line-height: 1.5;
+}
+.confirm-vendor.is-warn { background: #fff4e0; color: #9a6415; }
+.confirm-fail .confirm-mark.fail { background: #fdecec; color: #c94a45; }
+.confirm-fail h2 { font-size: 19px; }
+
+/* ---------- 회원 리뷰 ---------- */
+.review-section { border-top: 8px solid var(--surface-2); }
+.review-head {
+  max-width: 720px; margin: 0 auto 12px;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.review-head .detail-section-title { margin: 0; }
+.review-score { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
+.review-score strong { font-size: 18px; color: var(--ink); }
+.review-stars { color: #f5a623; letter-spacing: 1px; font-size: 15px; }
+.review-stars .off { color: #ddd4c7; }
+.review-list {
+  list-style: none; margin: 0 auto; padding: 0;
+  max-width: 720px; width: 100%;
+  display: grid; gap: 10px;
+}
+.review-item {
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; background: #fff;
+}
+.review-item-head {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12.5px; color: var(--ink-soft); flex-wrap: wrap;
+}
+.review-item-author { font-weight: 800; color: var(--ink); }
+.review-item-date { margin-left: auto; font-size: 11.5px; color: var(--ink-faint, #9b8b79); }
+.review-item-content { margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; }
+.review-empty {
+  max-width: 720px; margin: 0 auto; padding: 22px 16px;
+  text-align: center; font-size: 13px; color: var(--ink-soft);
+  background: var(--surface-2); border-radius: 12px; line-height: 1.6;
+}
+.review-form {
+  max-width: 720px; margin: 14px auto 0;
+  border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+  background: #fff; display: grid; gap: 10px;
+}
+.review-form-title { font-size: 13.5px; font-weight: 800; margin: 0; }
+.review-rating { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.review-rating-label { font-size: 12.5px; color: var(--ink-soft); }
+.review-star-input { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
+.review-star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.review-star-input label {
+  font-size: 24px; line-height: 1; color: #ddd4c7; cursor: pointer; padding: 0 1px;
+}
+.review-star-input input:checked ~ label,
+.review-star-input label:hover,
+.review-star-input label:hover ~ label { color: #f5a623; }
+.review-star-input input:focus-visible + label { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 4px; }
+.review-form textarea {
+  width: 100%; min-height: 84px; resize: vertical;
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font: inherit; font-size: 13.5px; line-height: 1.55;
+  background: #fff; color: var(--ink);
+}
+.review-form-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.review-count-note { font-size: 11.5px; color: var(--ink-faint, #9b8b79); }
+.review-prompt {
+  max-width: 720px; margin: 14px auto 0;
+  padding: 14px 16px; border-radius: 12px;
+  background: var(--surface-2); font-size: 13px; color: var(--ink-soft);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+
+@media (max-width: 859px) {
+  .review-section { padding: 20px 16px 32px; }
+  .detail-image-stack { padding: 0; }
+  .review-head { padding: 0; }
+  .auth-panel, .mypage-panel, .legal-panel {
+    padding: max(22px, calc(12px + env(safe-area-inset-top))) 18px 28px;
   }
 }

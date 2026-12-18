@@ -1,24 +1,74 @@
 /* ==========================================================================
    오늘의과일 — 프론트엔드
-   정적 페이지 하나로 상품 목록 · 상세 · 장바구니 · 주문서 · 주문 완료를 처리합니다.
+   정적 페이지 하나로 상품 목록 · 상세(리뷰 포함) · 장바구니 · 회원 인증 ·
+   주문서 · 토스페이먼츠 결제 · 주문 완료를 처리합니다.
+
+   모드
+     - 회원 모드: config.js 의 supabaseUrl/supabaseAnonKey 가 있으면 켜집니다.
+     - 결제 모드: 회원 모드 + tossClientKey + apiBaseUrl 이 모두 있으면 켜집니다.
+     - 미리보기 모드: Supabase 키가 없으면 로그인 없이 주문서를 이 기기에만 저장합니다.
    ========================================================================== */
 (function () {
   "use strict";
 
   var CONFIG = Object.assign(
     {
+      supabaseUrl: "",
+      supabaseAnonKey: "",
+      tossClientKey: "",
+      apiBaseUrl: "",
+      siteUrl: "",
       webhookUrl: "",
       sellerEmail: "agmatokki24@gmail.com",
       sellerPhone: "010-9416-9521",
       bank: { name: "토스뱅크", account: "1002-7302-2311", holder: "악마토끼" },
-      cutoffTime: "09:30"
+      cutoffTime: "09:30",
+      biz: {}
     },
     window.TODAY_FRUIT_CONFIG || {}
   );
 
+  var BIZ = Object.assign(
+    {
+      name: "악마토끼",
+      owner: "이규찬",
+      number: "560-02-03968",
+      ecomNumber: "신고 준비 중",
+      address: "경기도 안성시 공도읍 진사길 32",
+      email: "agmatokki24@gmail.com",
+      phone: "010-9416-9521",
+      hours: "평일 09:00 ~ 18:00 (주말·공휴일 휴무)"
+    },
+    CONFIG.biz || {}
+  );
+
+  var MEMBER_MODE = !!(CONFIG.supabaseUrl && CONFIG.supabaseAnonKey);
+  var PAY_MODE = !!(MEMBER_MODE && CONFIG.tossClientKey && CONFIG.apiBaseUrl);
+
   var CART_KEY = "today-fruit.cart.v1";
   var ORDER_KEY = "today-fruit.orders.v1";
   var ISSUED_KEY = "today-fruit.issued.v1";
+  var PENDING_KEY = "today-fruit.pending.v1";
+  var REVIEWED_KEY = "today-fruit.reviewed.v1";
+
+  var STATUS_LABELS = {
+    pending_payment: "결제 대기",
+    paid: "결제 완료",
+    vendor_ordered: "발주 완료",
+    shipped: "배송 중",
+    cancelled: "취소"
+  };
+
+  var PAY_OPTIONS_PG = [
+    { key: "card", label: "신용·체크카드", desc: "모든 카드사", emoji: "💳", method: "카드", toss: "CARD" },
+    { key: "tosspay", label: "토스페이", desc: "간편결제", emoji: "🔵", method: "간편결제", toss: "EASY_PAY", provider: "TOSSPAY" },
+    { key: "kakaopay", label: "카카오페이", desc: "간편결제", emoji: "🟡", method: "간편결제", toss: "EASY_PAY", provider: "KAKAOPAY" },
+    { key: "naverpay", label: "네이버페이", desc: "간편결제", emoji: "🟢", method: "간편결제", toss: "EASY_PAY", provider: "NAVERPAY" },
+    { key: "vaccount", label: "가상계좌", desc: "입금 확인 후 발주", emoji: "🏦", method: "가상계좌", toss: "VIRTUAL_ACCOUNT" }
+  ];
+  var PAY_OPTIONS_DEPOSIT = [
+    { key: "deposit", label: "무통장입금", desc: "입금 확인 후 출고", emoji: "🏦", method: "무통장입금", toss: "" }
+  ];
 
   var state = {
     products: [],
@@ -30,9 +80,23 @@
     activeOptionId: null,
     qty: 1,
     galleryIndex: 0,
-    lastOrder: null
+    lastOrder: null,
+    // 회원
+    user: null,
+    profile: null,
+    orders: [],
+    authMode: "login",
+    afterAuth: "",
+    // 리뷰
+    reviews: [],
+    reviewRating: 0,
+    reviewBusy: false,
+    // 결제
+    paymentKey: (PAY_MODE ? PAY_OPTIONS_PG[0].key : PAY_OPTIONS_DEPOSIT[0].key),
+    paymentBusy: false
   };
 
+  var sb = null;
   var els = {};
   var modalStack = [];
   var lastFocused = null;
@@ -76,7 +140,7 @@
     els.toast.textContent = message;
     els.toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { els.toast.hidden = true; }, 2200);
+    toastTimer = setTimeout(function () { els.toast.hidden = true; }, 2600);
   }
 
   function copyText(text, okMessage) {
@@ -109,6 +173,49 @@
       '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt || "") + '" loading="lazy" decoding="async">' +
       '<span class="img-fallback" aria-hidden="true">' + (emoji || "🍊") + "</span>"
     );
+  }
+
+  function queryParam(name) {
+    var search = String((window.location && window.location.search) || "");
+    if (search.charAt(0) === "?") search = search.slice(1);
+    if (!search) return "";
+    var parts = search.split("&");
+    for (var i = 0; i < parts.length; i++) {
+      var pair = parts[i].split("=");
+      if (decodeURIComponent(pair[0] || "") === name) {
+        return decodeURIComponent((pair[1] || "").replace(/\+/g, " "));
+      }
+    }
+    return "";
+  }
+
+  function siteOrigin() {
+    if (CONFIG.siteUrl) return String(CONFIG.siteUrl).replace(/\/+$/, "");
+    if (window.location && window.location.origin) {
+      return String(window.location.origin) + String(window.location.pathname || "");
+    }
+    return "";
+  }
+
+  function apiUrl(path) {
+    var base = String(CONFIG.apiBaseUrl || "").replace(/\/+$/, "");
+    return base + path;
+  }
+
+  function digitsOnly(text) { return String(text || "").replace(/[^0-9]/g, ""); }
+
+  function formatDate(value) {
+    if (!value) return "";
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return String(value).slice(0, 10);
+    return d.getFullYear() + "." + pad2(d.getMonth() + 1) + "." + pad2(d.getDate());
+  }
+
+  function formatDateTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+      " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
   }
 
   /* ------------------------------------------------------------------ */
@@ -294,7 +401,7 @@
     var notice = [];
     notice.push("<strong>전 상품 무료배송</strong><span>결제 금액에 배송비가 포함되어 있습니다.</span>");
     if (product.orderCutoffTime) {
-      notice.push("<span>평일 " + escapeHtml(product.orderCutoffTime) + " 이전 주문 시 당일 산지 출고</span>");
+      notice.push("<span>평일 " + escapeHtml(product.orderCutoffTime) + " 이전 결제 시 당일 산지 출고</span>");
     }
     if (product.jejuShippable) {
       notice.push("<span>제주 지역 배송 가능 · 추가배송비 " + won(product.jejuExtraShippingFee) + " 발생</span>");
@@ -335,6 +442,10 @@
     renderDetailImages(product);
     updateProductTotals();
 
+    // 리뷰
+    resetReviewUi();
+    loadReviews(product.id);
+
     openModal(els.productModal);
     var panel = els.productModal.querySelector(".modal-panel");
     if (panel) panel.scrollTop = 0;
@@ -350,6 +461,8 @@
       els.productDetailSection.hidden = true;
       return;
     }
+    // 원본 해상도가 달라도 같은 폭으로 정렬되도록 컨테이너 폭을 100%로 두고
+    // 이미지는 width:100%; height:auto 로만 흘려보낸다(CSS .detail-image-stack).
     els.productDetailImages.innerHTML = urls
       .map(function (url, i) {
         return '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(product.name + " 상세 이미지 " + (i + 1)) + '" loading="lazy" decoding="async" onerror="this.remove()">';
@@ -417,6 +530,174 @@
     els.productTotal.textContent = won(unit * state.qty);
     els.qtyMinus.disabled = state.qty <= 1;
     els.qtyPlus.disabled = state.qty >= 99;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 회원 리뷰                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function starsMarkup(rating) {
+    var full = Math.round(Number(rating) || 0);
+    var html = "";
+    for (var i = 1; i <= 5; i++) {
+      html += i <= full ? "★" : '<span class="off">★</span>';
+    }
+    return html;
+  }
+
+  function clearReviewStars() {
+    var radios = document.querySelectorAll('input[name="reviewRating"]');
+    Array.prototype.forEach.call(radios, function (el) { el.checked = false; });
+  }
+
+  function resetReviewUi() {
+    state.reviews = [];
+    state.reviewRating = 0;
+    clearReviewStars();
+    if (els.reviewList) els.reviewList.innerHTML = "";
+    if (els.reviewEmpty) {
+      els.reviewEmpty.hidden = false;
+      els.reviewEmpty.textContent = "아직 등록된 리뷰가 없어요. 첫 번째 후기를 남겨보세요!";
+    }
+    if (els.reviewScore) els.reviewScore.hidden = true;
+    if (els.reviewError) els.reviewError.textContent = "";
+    if (els.reviewContent) els.reviewContent.value = "";
+    if (els.reviewCountNote) els.reviewCountNote.textContent = "0 / 500";
+    setReviewFormState();
+  }
+
+  function setReviewFormState() {
+    var signedIn = !!(state.user && state.user.id);
+    var canWrite = MEMBER_MODE && signedIn;
+    if (els.reviewForm) els.reviewForm.hidden = !canWrite;
+    if (els.reviewPrompt) els.reviewPrompt.hidden = canWrite;
+
+    if (!MEMBER_MODE) {
+      if (els.reviewPromptText) els.reviewPromptText.textContent = "리뷰는 회원 로그인 후 작성할 수 있습니다. (지금은 미리보기 모드예요)";
+      if (els.reviewLoginBtn) els.reviewLoginBtn.textContent = "회원 기능 안내";
+    } else if (!signedIn) {
+      if (els.reviewPromptText) els.reviewPromptText.textContent = "로그인 후 리뷰를 남길 수 있어요.";
+      if (els.reviewLoginBtn) els.reviewLoginBtn.textContent = "로그인";
+    }
+  }
+
+  function loadReviews(productId) {
+    if (!MEMBER_MODE || !sb) {
+      renderReviews();
+      return;
+    }
+    sb.from("reviews")
+      .select("id, product_id, user_id, author_name, rating, content, created_at")
+      .eq("product_id", productId)
+      .order("created_at", { ascending: false })
+      .limit(30)
+      .then(function (res) {
+        if (state.activeProductId !== productId) return;   // 다른 상품으로 넘어갔으면 무시
+        if (res && res.error) {
+          if (window.console) console.warn("[오늘의과일] 리뷰 조회 실패:", res.error);
+          state.reviews = [];
+        } else {
+          state.reviews = ((res && res.data) || []).slice();
+        }
+        renderReviews();
+      });
+  }
+
+  function renderReviews() {
+    var list = state.reviews || [];
+    var count = list.length;
+
+    if (els.reviewScore) els.reviewScore.hidden = count === 0;
+    if (els.reviewEmpty) {
+      els.reviewEmpty.hidden = count > 0;
+      els.reviewEmpty.textContent = "아직 등록된 리뷰가 없어요. 첫 번째 후기를 남겨보세요!";
+    }
+    if (!count) {
+      if (els.reviewList) els.reviewList.innerHTML = "";
+      if (els.reviewAverage) els.reviewAverage.textContent = "0.0";
+      if (els.reviewStars) els.reviewStars.innerHTML = starsMarkup(0);
+      if (els.reviewCount) els.reviewCount.textContent = "리뷰 0개";
+      return;
+    }
+
+    var sum = 0;
+    list.forEach(function (r) { sum += Number(r.rating) || 0; });
+    var average = Math.round((sum / count) * 10) / 10;
+
+    if (els.reviewAverage) els.reviewAverage.textContent = average.toFixed(1);
+    if (els.reviewStars) els.reviewStars.innerHTML = starsMarkup(Math.round(average));
+    if (els.reviewCount) els.reviewCount.textContent = "리뷰 " + count + "개";
+
+    if (els.reviewList) {
+      els.reviewList.innerHTML = list
+        .map(function (r) {
+          var mine = !!(state.user && r.user_id === state.user.id);
+          return (
+            '<li class="review-item">' +
+              '<div class="review-item-head">' +
+                '<span class="review-stars" aria-label="별점 ' + Number(r.rating) + '점">' + starsMarkup(r.rating) + "</span>" +
+                '<span class="review-item-author">' + escapeHtml(r.author_name || "회원") + (mine ? " (내 리뷰)" : "") + "</span>" +
+                '<span class="review-item-date">' + escapeHtml(formatDate(r.created_at)) + "</span>" +
+              "</div>" +
+              '<p class="review-item-content">' + escapeHtml(r.content || "") + "</p>" +
+            "</li>"
+          );
+        })
+        .join("");
+    }
+  }
+
+  function submitReview(event) {
+    if (event) event.preventDefault();
+    if (state.reviewBusy) return;
+
+    setFieldError("reviewError", "");
+    var rating = Number(state.reviewRating || 0);
+    var content = (els.reviewContent && els.reviewContent.value || "").trim();
+
+    if (!state.user) { openAuth("login"); return; }
+    if (rating < 1 || rating > 5) { showReviewError("별점을 선택해 주세요."); return; }
+    if (content.length < 5) { showReviewError("리뷰 내용을 5자 이상 적어 주세요."); return; }
+
+    state.reviewBusy = true;
+    if (els.reviewSubmitBtn) { els.reviewSubmitBtn.disabled = true; els.reviewSubmitBtn.textContent = "등록 중…"; }
+
+    var authorName = (state.profile && state.profile.name) ? state.profile.name : String(state.user.email || "회원").split("@")[0];
+    var payload = {
+      product_id: state.activeProductId,
+      user_id: state.user.id,
+      author_name: authorName,
+      rating: rating,
+      content: content
+    };
+
+    sb.from("reviews").insert(payload).select().then(function (res) {
+      state.reviewBusy = false;
+      if (els.reviewSubmitBtn) { els.reviewSubmitBtn.disabled = false; els.reviewSubmitBtn.textContent = "리뷰 등록"; }
+      if (res && res.error) {
+        var msg = String(res.error.message || "");
+        if (/duplicate|unique/i.test(msg)) {
+          showReviewError("이미 이 상품에 리뷰를 남기셨어요. 한 상품에 리뷰는 1개까지 쓸 수 있습니다.");
+        } else if (res.error.code === "42501" || /row-level security|permission/i.test(msg)) {
+          showReviewError("로그인 정보가 만료되었습니다. 다시 로그인해 주세요.");
+        } else {
+          showReviewError("리뷰를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        }
+        return;
+      }
+      state.reviewRating = 0;
+      clearReviewStars();
+      if (els.reviewContent) els.reviewContent.value = "";
+      if (els.reviewCountNote) els.reviewCountNote.textContent = "0 / 500";
+      if (els.reviewError) els.reviewError.textContent = "";
+      toast("리뷰를 등록했습니다. 감사합니다!");
+      loadReviews(state.activeProductId);
+    });
+  }
+
+  function showReviewError(message) {
+    if (els.reviewError) els.reviewError.textContent = message;
+    toast(message);
   }
 
   /* ------------------------------------------------------------------ */
@@ -540,6 +821,372 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 회원 인증 (Supabase)                                                 */
+  /* ------------------------------------------------------------------ */
+
+  function initSupabase() {
+    if (!MEMBER_MODE) return null;
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      if (window.console) console.warn("[오늘의과일] Supabase SDK를 불러오지 못했습니다.");
+      return null;
+    }
+    try {
+      return window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      });
+    } catch (err) {
+      if (window.console) console.warn("[오늘의과일] Supabase 초기화 실패:", err);
+      return null;
+    }
+  }
+
+  function authErrorMessage(error) {
+    var msg = String((error && (error.message || error.error_description)) || "");
+    var code = String((error && error.code) || "");
+    if (/invalid login credentials/i.test(msg)) return "이메일 또는 비밀번호가 올바르지 않습니다.";
+    if (/email not confirmed/i.test(msg)) return "이메일 인증이 남아 있습니다. 받은 메일함의 인증 링크를 눌러 주세요.";
+    if (/user already registered/i.test(msg)) return "이미 가입된 이메일입니다. 로그인해 주세요.";
+    if (/password should be at least/i.test(msg)) return "비밀번호는 6자 이상이어야 합니다.";
+    if (/email address .* is invalid|invalid email/i.test(msg)) return "이메일 형식을 확인해 주세요.";
+    if (/rate limit|too many/i.test(msg)) return "시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+    if (code === "weak_password") return "비밀번호가 너무 간단합니다. 더 복잡한 비밀번호를 써 주세요.";
+    return msg || "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  }
+
+  function setAuthMode(mode) {
+    state.authMode = mode === "signup" ? "signup" : "login";
+    var isSignup = state.authMode === "signup";
+    if (els.authTitle) els.authTitle.textContent = isSignup ? "회원가입" : "로그인";
+    if (els.authSubmitBtn) els.authSubmitBtn.textContent = isSignup ? "가입하기" : "로그인";
+    if (els.authTabLogin) {
+      els.authTabLogin.classList.toggle("is-active", !isSignup);
+      els.authTabLogin.setAttribute("aria-selected", String(!isSignup));
+    }
+    if (els.authTabSignup) {
+      els.authTabSignup.classList.toggle("is-active", isSignup);
+      els.authTabSignup.setAttribute("aria-selected", String(isSignup));
+    }
+    if (els.authNameField) els.authNameField.hidden = !isSignup;
+    if (els.authPhoneField) els.authPhoneField.hidden = !isSignup;
+    if (els.authSwitchHint) {
+      els.authSwitchHint.innerHTML = isSignup
+        ? '이미 회원이신가요? <button type="button" class="link-button" id="authSwitchLink">로그인</button>'
+        : '아직 회원이 아니신가요? <button type="button" class="link-button" id="authSwitchLink">회원가입</button>';
+    }
+    if (els.authPassword) els.authPassword.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
+    if (els.authError) els.authError.textContent = "";
+  }
+
+  function openAuth(mode, afterAuth) {
+    state.afterAuth = afterAuth || "";
+    setAuthMode(mode || "login");
+
+    if (els.authNotice) els.authNotice.hidden = MODE_HAS_AUTH();
+    if (els.authForm) els.authForm.hidden = !MODE_HAS_AUTH();
+    if (els.authSwitchHint) els.authSwitchHint.hidden = !MODE_HAS_AUTH();
+    openModal(els.authModal);
+    if (MEMBER_MODE && els.authEmail) els.authEmail.focus({ preventScroll: true });
+  }
+
+  function MODE_HAS_AUTH() { return MEMBER_MODE && !!sb; }
+
+  function submitAuth(event) {
+    if (event) event.preventDefault();
+    if (els.authError) els.authError.textContent = "";
+    if (!MODE_HAS_AUTH()) { toast("회원 기능이 아직 설정되지 않았습니다."); return; }
+
+    var email = String(els.authEmail && els.authEmail.value || "").trim();
+    var password = String(els.authPassword && els.authPassword.value || "");
+    var isSignup = state.authMode === "signup";
+    var name = String(els.authName && els.authName.value || "").trim();
+    var phone = String(els.authPhone && els.authPhone.value || "").trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setAuthError("이메일 형식을 확인해 주세요."); return; }
+    if (password.length < 6) { setAuthError("비밀번호는 6자 이상이어야 합니다."); return; }
+    if (isSignup && name.length < 2) { setAuthError("이름을 2자 이상 입력해 주세요."); return; }
+
+    if (els.authSubmitBtn) { els.authSubmitBtn.disabled = true; els.authSubmitBtn.textContent = isSignup ? "가입 중…" : "로그인 중…"; }
+
+    var request = isSignup
+      ? sb.auth.signUp({ email: email, password: password, options: { data: { name: name, phone: phone } } })
+      : sb.auth.signInWithPassword({ email: email, password: password });
+
+    request.then(function (res) {
+      if (els.authSubmitBtn) {
+        els.authSubmitBtn.disabled = false;
+        els.authSubmitBtn.textContent = isSignup ? "가입하기" : "로그인";
+      }
+      if (res && res.error) { setAuthError(authErrorMessage(res.error)); return; }
+
+      var session = res && res.data ? res.data.session : null;
+      var user = res && res.data ? res.data.user : null;
+
+      if (isSignup && !session) {
+        setAuthError("가입 확인 메일을 보냈습니다. 메일함의 인증 링크를 누른 뒤 로그인해 주세요.");
+        return;
+      }
+
+      if (user) applyUser(user);
+      closeModal(els.authModal, true);
+      toast(isSignup ? "가입이 완료되었습니다. 환영합니다!" : "로그인했습니다.");
+      afterAuthSuccess();
+    });
+  }
+
+  function setAuthError(message) {
+    if (els.authError) els.authError.textContent = message || "";
+    if (message) toast(message);
+  }
+
+  function applyUser(user) {
+    state.user = user || null;
+    syncAuthUi();
+    setReviewFormState();
+    if (state.user) {
+      loadProfile();
+      loadOrderHistory();
+    }
+  }
+
+  function afterAuthSuccess() {
+    var next = state.afterAuth;
+    state.afterAuth = "";
+    if (next === "checkout") {
+      if (!state.cart.length) { toast("장바구니가 비어 있습니다."); return; }
+      openCheckout(true);
+    } else if (next === "mypage") {
+      openMyPage();
+    }
+  }
+
+  function syncAuthUi() {
+    var label = "로그인";
+    if (state.user) {
+      var name = (state.profile && state.profile.name) || "";
+      if (!name) name = String(state.user.email || "").split("@")[0];
+      label = name || "마이페이지";
+    }
+    if (els.accountLabel) els.accountLabel.textContent = label;
+    if (els.accountButton) {
+      els.accountButton.classList.toggle("is-member", !!state.user);
+      els.accountButton.setAttribute("aria-label", state.user ? "마이페이지 열기" : "로그인");
+    }
+  }
+
+  function signOut() {
+    if (!MODE_HAS_AUTH()) return;
+    sb.auth.signOut().then(function () {
+      state.user = null;
+      state.profile = null;
+      state.orders = [];
+      syncAuthUi();
+      setReviewFormState();
+      if (els.myOrdersList) els.myOrdersList.innerHTML = "";
+      if (els.myOrdersEmpty) els.myOrdersEmpty.hidden = false;
+      closeModal(els.myPageModal, true);
+      toast("로그아웃했습니다.");
+      renderReviews();
+    });
+  }
+
+  function restoreSession() {
+    if (!MODE_HAS_AUTH()) {
+      syncAuthUi();
+      return;
+    }
+    sb.auth.getSession().then(function (res) {
+      var session = res && res.data ? res.data.session : null;
+      if (session && session.user) applyUser(session.user);
+      else { state.user = null; syncAuthUi(); setReviewFormState(); }
+    });
+
+    if (sb.auth.onAuthStateChange) {
+      sb.auth.onAuthStateChange(function (event, session) {
+        if (event === "SIGNED_OUT") {
+          state.user = null; state.profile = null; state.orders = [];
+          syncAuthUi(); setReviewFormState(); renderReviews();
+        } else if (session && session.user) {
+          applyUser(session.user);
+        }
+      });
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 마이페이지                                                           */
+  /* ------------------------------------------------------------------ */
+
+  function openMyPage() {
+    if (!MEMBER_MODE) { openAuth("login"); return; }
+    if (!state.user) { openAuth("login", "mypage"); return; }
+    if (els.myAccountEmail) els.myAccountEmail.textContent = state.user.email || "";
+    fillProfileForm(state.profile || {});
+    openModal(els.myPageModal);
+    loadOrderHistory();
+    if (!state.profile) loadProfile();
+  }
+
+  function loadProfile() {
+    if (!MODE_HAS_AUTH() || !state.user) return;
+    sb.from("profiles").select("*").eq("id", state.user.id).maybeSingle().then(function (res) {
+      if (res && !res.error && res.data) {
+        state.profile = res.data;
+      } else {
+        state.profile = state.profile || null;
+      }
+      syncAuthUi();
+      fillProfileForm(state.profile || {});
+      prefillCheckoutFromProfile();
+    });
+  }
+
+  function fillProfileForm(profile) {
+    if (!els.profileName) return;
+    els.profileName.value = profile.name || "";
+    els.profilePhone.value = profile.phone || "";
+    els.profilePostalCode.value = profile.postal_code || "";
+    els.profileAddress.value = profile.address || "";
+    els.profileAddressDetail.value = profile.address_detail || "";
+  }
+
+  function prefillCheckoutFromProfile() {
+    if (!state.profile || !els.customerName) return;
+    if (!els.customerName.value && state.profile.name) els.customerName.value = state.profile.name;
+    if (!els.customerPhone.value && state.profile.phone) els.customerPhone.value = state.profile.phone;
+    if (!els.customerPostalCode.value && state.profile.postal_code) els.customerPostalCode.value = state.profile.postal_code;
+    if (!els.customerAddress.value && state.profile.address) els.customerAddress.value = state.profile.address;
+    if (!els.customerAddressDetail.value && state.profile.address_detail) els.customerAddressDetail.value = state.profile.address_detail;
+  }
+
+  function saveProfile(event) {
+    if (event) event.preventDefault();
+    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login"); return; }
+
+    var name = String(els.profileName.value || "").trim();
+    var phone = String(els.profilePhone.value || "").trim();
+    var postal = digitsOnly(els.profilePostalCode.value).slice(0, 5);
+    var address = String(els.profileAddress.value || "").trim();
+    var detail = String(els.profileAddressDetail.value || "").trim();
+
+    if (phone && !/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) {
+      setFieldError("profileStatus", "휴대폰 번호 형식으로 입력해 주세요.");
+      return;
+    }
+    if (postal && postal.length !== 5) {
+      setFieldError("profileStatus", "우편번호 5자리를 입력해 주세요.");
+      return;
+    }
+
+    setFieldError("profileStatus", "");
+    if (els.profileSaveBtn) { els.profileSaveBtn.disabled = true; els.profileSaveBtn.textContent = "저장 중…"; }
+
+    sb.from("profiles")
+      .upsert({
+        id: state.user.id,
+        name: name || null,
+        phone: phone || null,
+        postal_code: postal || null,
+        address: address || null,
+        address_detail: detail || null
+      }, { onConflict: "id" })
+      .then(function (res) {
+        if (els.profileSaveBtn) { els.profileSaveBtn.disabled = false; els.profileSaveBtn.textContent = "배송지 저장"; }
+        if (res && res.error) {
+          setFieldError("profileStatus", "저장하지 못했습니다. " + (res.error.message || ""));
+          return;
+        }
+        state.profile = {
+          id: state.user.id, name: name, phone: phone,
+          postal_code: postal, address: address, address_detail: detail
+        };
+        syncAuthUi();
+        setFieldError("profileStatus", "");
+        toast("기본 배송지를 저장했습니다.");
+      });
+  }
+
+  function statusBadge(status) {
+    var key = STATUS_LABELS[status] ? status : "pending_payment";
+    return '<span class="status-badge s-' + key + '">' + escapeHtml(STATUS_LABELS[key]) + "</span>";
+  }
+
+  function loadOrderHistory() {
+    if (!MEMBER_MODE || !sb || !state.user) {
+      if (els.myOrdersEmpty) els.myOrdersEmpty.hidden = false;
+      return;
+    }
+    if (els.myOrdersLoading) els.myOrdersLoading.hidden = false;
+
+    sb.from("orders")
+      .select("user_order_number, status, total_amount, items, created_at, tracking_info, payment_method")
+      .eq("user_id", state.user.id)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(function (res) {
+        if (els.myOrdersLoading) els.myOrdersLoading.hidden = true;
+        var rows = (res && !res.error && res.data) ? res.data : [];
+        state.orders = rows;
+        renderOrderHistory(rows);
+      });
+  }
+
+  function renderOrderHistory(rows) {
+    if (!els.myOrdersList) return;
+    if (!rows || !rows.length) {
+      els.myOrdersList.innerHTML = "";
+      if (els.myOrdersEmpty) els.myOrdersEmpty.hidden = false;
+      return;
+    }
+    if (els.myOrdersEmpty) els.myOrdersEmpty.hidden = true;
+
+    els.myOrdersList.innerHTML = rows.map(function (order) {
+      var items = Array.isArray(order.items) ? order.items : [];
+      var first = items[0] || {};
+      var line = escapeHtml(first.productName || "상품") + (first.optionName ? " · " + escapeHtml(first.optionName) : "") +
+        (items.length > 1 ? " 외 " + (items.length - 1) + "건" : "");
+      var tracking = "";
+      var lines = order.tracking_info && Array.isArray(order.tracking_info.lines) ? order.tracking_info.lines : [];
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i] && lines[i].trackingNumber) {
+          tracking = '<p class="order-card-tracking">🚚 ' + escapeHtml(lines[i].courier || "택배") + " " + escapeHtml(lines[i].trackingNumber) + "</p>";
+          break;
+        }
+      }
+      return (
+        '<li class="order-card">' +
+          '<div class="order-card-head">' +
+            '<span class="order-card-no">' + escapeHtml(order.user_order_number || "") + "</span>" +
+            statusBadge(order.status) +
+          "</div>" +
+          '<p class="order-card-items">' + line + "</p>" +
+          tracking +
+          '<div class="order-card-foot">' +
+            "<span>" + escapeHtml(formatDate(order.created_at)) + (order.payment_method ? " · " + escapeHtml(order.payment_method) : "") + "</span>" +
+            "<strong>" + won(order.total_amount) + "</strong>" +
+          "</div>" +
+        "</li>"
+      );
+    }).join("");
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 약관 · 정책                                                          */
+  /* ------------------------------------------------------------------ */
+
+  var LEGAL_TITLES = { terms: "이용약관", privacy: "개인정보처리방침", policy: "교환·환불·배송 정책" };
+
+  function openLegal(kind) {
+    var key = LEGAL_TITLES[kind] ? kind : "terms";
+    if (els.legalTitle) els.legalTitle.textContent = LEGAL_TITLES[key];
+    if (els.termsContent) els.termsContent.hidden = key !== "terms";
+    if (els.privacyContent) els.privacyContent.hidden = key !== "privacy";
+    if (els.policyContent) els.policyContent.hidden = key !== "policy";
+    openModal(els.legalModal);
+    var panel = els.legalModal.querySelector(".modal-panel");
+    if (panel) panel.scrollTop = 0;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 주문서                                                               */
   /* ------------------------------------------------------------------ */
 
@@ -578,11 +1225,64 @@
       .join("");
   }
 
-  function openCheckout() {
+  function payOptions() { return PAY_MODE ? PAY_OPTIONS_PG : PAY_OPTIONS_DEPOSIT; }
+
+  function currentPayOption() {
+    var options = payOptions();
+    for (var i = 0; i < options.length; i++) {
+      if (options[i].key === state.paymentKey) return options[i];
+    }
+    return options[0];
+  }
+
+  function renderPaymentMethods() {
+    if (!els.paymentMethods) return;
+    var options = payOptions();
+    els.paymentMethods.innerHTML = options.map(function (opt) {
+      var checked = opt.key === state.paymentKey;
+      return (
+        '<label class="pay-method">' +
+          '<input type="radio" name="paymentMethod" value="' + escapeHtml(opt.key) + '"' + (checked ? " checked" : "") + ">" +
+          '<span class="pay-method-emoji" aria-hidden="true">' + opt.emoji + "</span>" +
+          '<span class="pay-method-text"><strong>' + escapeHtml(opt.label) + "</strong><small>" + escapeHtml(opt.desc) + "</small></span>" +
+        "</label>"
+      );
+    }).join("");
+    syncPaymentUi();
+  }
+
+  function syncPaymentUi() {
+    var opt = currentPayOption();
+    var isDeposit = !opt.toss;
+    if (els.depositBox) els.depositBox.hidden = !isDeposit;
+    if (els.depositorField) els.depositorField.hidden = !isDeposit;
+    if (els.payInfoBox) els.payInfoBox.hidden = isDeposit;
+    if (els.submitOrderBtn) els.submitOrderBtn.textContent = isDeposit ? "주문 완료하기" : "결제하기";
+    if (els.formFootNote) {
+      els.formFootNote.textContent = isDeposit
+        ? "입금 확인 후 순차 출고됩니다 · 고객문의 " + CONFIG.sellerPhone
+        : "결제대행: 토스페이먼츠 · 카드·간편결제·가상계좌";
+    }
+    if (els.paymentNote) {
+      els.paymentNote.hidden = PAY_MODE;
+      els.paymentNote.textContent = MEMBER_MODE
+        ? "결제 연동 준비 중입니다. 지금은 무통장입금으로 주문됩니다."
+        : "관리자 설정 전 미리보기 모드입니다. 주문 내역은 이 기기에만 저장됩니다.";
+    }
+  }
+
+  function openCheckout(skipAuthCheck) {
     if (!state.cart.length) {
       toast("장바구니가 비어 있습니다.");
       return;
     }
+    if (MEMBER_MODE && !state.user && !skipAuthCheck) {
+      state.afterAuth = "checkout";
+      toast("로그인 후 주문할 수 있습니다.");
+      openAuth("login", "checkout");
+      return;
+    }
+
     var lines = cartLines();
     var total = lines.reduce(function (sum, l) { return sum + l.amount; }, 0);
 
@@ -595,10 +1295,13 @@
     els.confirmStep.hidden = true;
     els.webhookStatus.hidden = true;
 
+    renderPaymentMethods();
+    if (state.profile) prefillCheckoutFromProfile();
+
     closeModal(els.productModal, true);
     closeModal(els.cartDrawer, true);
     openModal(els.checkoutModal);
-    var first = $("customerName");
+    var first = els.customerName;
     if (first) first.focus({ preventScroll: true });
   }
 
@@ -609,8 +1312,24 @@
     if (input && input.type !== "checkbox") input.classList.toggle("is-invalid", !!message);
   }
 
+  function readForm() {
+    return {
+      customerName: String(els.customerName.value || "").trim(),
+      customerPhone: String(els.customerPhone.value || "").trim(),
+      customerPostalCode: digitsOnly(els.customerPostalCode.value),
+      customerAddress: String(els.customerAddress.value || "").trim(),
+      customerAddressDetail: String(els.customerAddressDetail.value || "").trim(),
+      customerRequest: String(els.customerRequest.value || "").trim(),
+      depositorName: String(els.depositorName.value || "").trim(),
+      agreeTerms: !!(els.agreeTerms && els.agreeTerms.checked),
+      agreePrivacy: !!(els.agreePrivacy && els.agreePrivacy.checked),
+      agreePolicy: !!(els.agreePolicy && els.agreePolicy.checked)
+    };
+  }
+
   function validateOrder(data) {
     var errors = {};
+    var opt = currentPayOption();
 
     if (!data.customerName || data.customerName.length < 2) {
       errors.customerName = "받는 분 이름을 2자 이상 입력해 주세요.";
@@ -624,26 +1343,13 @@
     if (!data.customerAddress || data.customerAddress.length < 5) {
       errors.customerAddress = "주소를 입력해 주세요.";
     }
-    if (!data.depositorName || data.depositorName.length < 1) {
+    if (!opt.toss && !data.depositorName) {
       errors.depositorName = "입금자명을 입력해 주세요.";
     }
-    if (!data.privacyAgree) {
-      errors.privacyAgree = "개인정보 수집·이용에 동의해 주세요.";
-    }
+    if (!data.agreeTerms) errors.agreeTerms = "이용약관에 동의해 주세요.";
+    if (!data.agreePrivacy) errors.agreePrivacy = "개인정보 수집·이용 및 제3자 제공에 동의해 주세요.";
+    if (!data.agreePolicy) errors.agreePolicy = "교환·환불·배송 정책 확인에 동의해 주세요.";
     return errors;
-  }
-
-  function readForm() {
-    return {
-      customerName: $("customerName").value.trim(),
-      customerPhone: $("customerPhone").value.trim(),
-      customerPostalCode: $("customerPostalCode").value.replace(/[^0-9]/g, ""),
-      customerAddress: $("customerAddress").value.trim(),
-      customerAddressDetail: $("customerAddressDetail").value.trim(),
-      customerRequest: $("customerRequest").value.trim(),
-      depositorName: $("depositorName").value.trim(),
-      privacyAgree: $("privacyAgree").checked
-    };
   }
 
   function randomCode() {
@@ -671,14 +1377,42 @@
     return orderNumber;
   }
 
+  function orderName(lines) {
+    if (!lines.length) return "오늘의과일 주문";
+    var name = lines[0].productName;
+    if (lines.length > 1) name += " 외 " + (lines.length - 1) + "건";
+    return name.length > 90 ? name.slice(0, 90) : name;
+  }
+
+  function buildLocalOrder(data, lines, total) {
+    var opt = currentPayOption();
+    return {
+      userOrderNumber: makeOrderNumber(),
+      createdAt: new Date().toISOString(),
+      items: lines,
+      totalAmount: total,
+      customer: {
+        name: data.customerName,
+        phone: data.customerPhone,
+        postalCode: data.customerPostalCode,
+        address: data.customerAddress,
+        addressDetail: data.customerAddressDetail,
+        request: data.customerRequest
+      },
+      depositorName: data.depositorName || data.customerName,
+      payment: { method: opt.method, provider: opt.provider || "", tossMethod: opt.toss || "" }
+    };
+  }
+
   function submitOrder(event) {
     if (event) event.preventDefault();
+    if (state.paymentBusy) return;
+
+    var names = ["customerName", "customerPhone", "customerPostalCode", "customerAddress",
+      "depositorName", "agreeTerms", "agreePrivacy", "agreePolicy"];
+    names.forEach(function (name) { setFieldError(name, ""); });
 
     var data = readForm();
-    ["customerName", "customerPhone", "customerPostalCode", "customerAddress", "depositorName", "privacyAgree"].forEach(function (name) {
-      setFieldError(name, "");
-    });
-
     var errors = validateOrder(data);
     var errorNames = Object.keys(errors);
     if (errorNames.length) {
@@ -696,29 +1430,57 @@
     }
 
     var total = lines.reduce(function (sum, l) { return sum + l.amount; }, 0);
-    var now = new Date();
-    var order = {
-      userOrderNumber: makeOrderNumber(),
-      createdAt: now.toISOString(),
-      items: lines,
-      totalAmount: total,
-      customer: {
-        name: data.customerName,
-        phone: data.customerPhone,
-        postalCode: data.customerPostalCode,
-        address: data.customerAddress,
-        addressDetail: data.customerAddressDetail,
-        request: data.customerRequest
-      },
-      depositorName: data.depositorName,
-      payment: {
-        method: "무통장입금",
-        bank: CONFIG.bank.name,
-        account: CONFIG.bank.account,
-        holder: CONFIG.bank.holder
-      }
+    var order = buildLocalOrder(data, lines, total);
+
+    if (MEMBER_MODE && !state.user) {
+      state.afterAuth = "checkout";
+      openAuth("login", "checkout");
+      return;
+    }
+
+    if (!MEMBER_MODE) {
+      finishOrderLocally(order);
+      return;
+    }
+
+    state.paymentBusy = true;
+    if (els.submitOrderBtn) { els.submitOrderBtn.disabled = true; els.submitOrderBtn.textContent = "주문을 준비하는 중…"; }
+
+    var row = {
+      user_order_number: order.userOrderNumber,
+      user_id: state.user.id,
+      status: "pending_payment",
+      payment_method: order.payment.method,
+      total_amount: order.totalAmount,
+      customer_name: order.customer.name,
+      customer_phone: order.customer.phone,
+      customer_postal_code: order.customer.postalCode,
+      customer_address: [order.customer.address, order.customer.addressDetail].filter(Boolean).join(" "),
+      customer_request: order.customer.request || null,
+      items: order.items
     };
 
+    sb.from("orders").insert(row).select("id, user_order_number").then(function (res) {
+      state.paymentBusy = false;
+      if (els.submitOrderBtn) {
+        els.submitOrderBtn.disabled = false;
+        els.submitOrderBtn.textContent = currentPayOption().toss ? "결제하기" : "주문 완료하기";
+      }
+      if (res && res.error) {
+        toast("주문을 저장하지 못했습니다. " + (res.error.message || ""));
+        return;
+      }
+      state.lastOrder = order;
+
+      if (PAY_MODE && order.payment.tossMethod) {
+        startTossPayment(order);
+      } else {
+        finishOrderLocally(order);
+      }
+    });
+  }
+
+  function finishOrderLocally(order) {
     state.lastOrder = order;
 
     var orders = safeRead(ORDER_KEY, []);
@@ -726,7 +1488,7 @@
     orders.push(order);
     safeWrite(ORDER_KEY, orders.slice(-50));
 
-    renderConfirmation(order);
+    renderConfirmation(order, null);
     sendToWebhook(order);
 
     state.cart = [];
@@ -735,25 +1497,231 @@
     renderCart();
   }
 
-  function formatDateTime(iso) {
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return "";
-    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
-      " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  /* ------------------------------------------------------------------ */
+  /* 토스페이먼츠 결제                                                    */
+  /* ------------------------------------------------------------------ */
+
+  function startTossPayment(order) {
+    var TossPayments = window.TossPayments;
+    if (typeof TossPayments !== "function") {
+      toast("결제 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
+      renderPaymentFailure("결제 모듈을 불러오지 못했습니다.", order.userOrderNumber);
+      return;
+    }
+
+    var opt = currentPayOption();
+    var origin = siteOrigin();
+    var params = {
+      method: opt.toss,
+      amount: { currency: "KRW", value: order.totalAmount },
+      orderId: order.userOrderNumber,
+      orderName: orderName(order.items),
+      customerName: order.customer.name,
+      customerMobilePhone: digitsOnly(order.customer.phone),
+      successUrl: origin + "?payment=success",
+      failUrl: origin + "?payment=fail",
+      windowTarget: "self"
+    };
+    if (opt.toss === "EASY_PAY") params.easyPay = { easyPayProvider: opt.provider };
+    if (opt.toss === "VIRTUAL_ACCOUNT") params.virtualAccount = { validHours: 24 };
+
+    safeWrite(PENDING_KEY, {
+      userOrderNumber: order.userOrderNumber,
+      orderName: orderName(order.items),
+      totalAmount: order.totalAmount,
+      method: opt.method,
+      provider: opt.provider || "",
+      items: order.items,
+      customer: order.customer,
+      depositorName: order.depositorName,
+      createdAt: order.createdAt
+    });
+
+    try {
+      var payment = TossPayments(CONFIG.tossClientKey).payment({ customerKey: state.user.id });
+      var ret = payment.requestPayment(params);
+      if (ret && typeof ret.then === "function") {
+        ret.then(function () { /* 리다이렉트 전에는 아무것도 하지 않는다 */ })
+          .catch(function (err) { showTossError(err, order.userOrderNumber); });
+      }
+      // 장바구니는 결제 성공이 확인된 뒤에 비운다(실패·취소 시 다시 결제할 수 있게).
+    } catch (err) {
+      showTossError(err, order.userOrderNumber);
+    }
   }
 
-  function renderConfirmation(order) {
+  function showTossError(err, orderNumber) {
+    var message = (err && (err.message || err.errorMessage)) || "결제를 시작하지 못했습니다.";
+    if (err && err.code) message = message + " (" + err.code + ")";
+    renderPaymentFailure(message, orderNumber);
+  }
+
+  function handlePaymentReturn() {
+    var flag = queryParam("payment");
+    if (!flag) return;
+
+    var pending = safeRead(PENDING_KEY, null) || {};
+    if (flag === "fail") {
+      var reason = queryParam("message") || "결제가 취소되었거나 승인되지 않았습니다.";
+      var code = queryParam("code");
+      if (code) reason += " (" + code + ")";
+      renderPaymentFailure(reason, pending.userOrderNumber || queryParam("orderId"));
+      cleanPaymentQuery();
+      return;
+    }
+
+    if (flag !== "success") return;
+
+    var paymentKey = queryParam("paymentKey");
+    var orderId = queryParam("orderId") || pending.userOrderNumber || "";
+    var amount = Number(queryParam("amount") || pending.totalAmount || 0);
+
+    if (!paymentKey || !orderId) {
+      renderPaymentFailure("결제 정보를 확인하지 못했습니다. 주문 내역을 확인해 주세요.", orderId);
+      cleanPaymentQuery();
+      return;
+    }
+    if (!PAY_MODE) {
+      renderPaymentFailure("결제 확인 서버가 설정되지 않아 승인을 마치지 못했습니다. 고객문의로 알려 주세요.", orderId);
+      cleanPaymentQuery();
+      return;
+    }
+
+    // 결제창이 돌아온 직후: 승인 요청 전 화면
+    openModal(els.checkoutModal);
     els.checkoutStep.hidden = true;
     els.confirmStep.hidden = false;
+    els.confirmSuccess.hidden = false;
+    els.confirmFail.hidden = true;
+    els.confirmTitle.textContent = "결제를 확인하는 중입니다";
+    els.confirmSubtitle.textContent = "잠시만 기다려 주세요. 결제 승인과 발주가 자동으로 진행됩니다.";
+    els.orderNumber.textContent = orderId;
+    if (els.confirmDepositBox) els.confirmDepositBox.hidden = true;
+    if (els.confirmPaymentBox) els.confirmPaymentBox.hidden = true;
+    if (els.sendOrderBtn) els.sendOrderBtn.hidden = true;
+    if (els.goMyPageBtn) els.goMyPageBtn.hidden = true;
+
+    confirmPaymentOnServer(paymentKey, orderId, amount, pending);
+  }
+
+  function confirmPaymentOnServer(paymentKey, orderId, amount, pending) {
+    fetch(apiUrl("/api/payments/confirm"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paymentKey: paymentKey, orderId: orderId, amount: amount })
+    })
+      .then(function (res) {
+        return res.json().then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
+      })
+      .then(function (result) {
+        var body = result.body || {};
+        if (result.ok && body.ok) {
+          var order = {
+            userOrderNumber: (body.order && body.order.userOrderNumber) || orderId,
+            totalAmount: (body.order && body.order.totalAmount) || amount,
+            items: (pending && pending.items) || [],
+            customer: (pending && pending.customer) || {},
+            payment: { method: (body.payment && body.payment.method) || (pending && pending.method) || "" }
+          };
+          state.lastOrder = order;
+          renderConfirmation(order, body);
+          state.cart = [];
+          persistCart();
+          updateCartUi();
+          renderCart();
+          if (MEMBER_MODE && state.user) loadOrderHistory();
+        } else {
+          var detail = body && body.detail ? body.detail : body;
+          var message = (detail && (detail.message || detail.code)) || "결제 승인에 실패했습니다.";
+          renderPaymentFailure(message, orderId);
+        }
+        cleanPaymentQuery();
+      })
+      .catch(function () {
+        renderPaymentFailure(
+          "결제는 되었을 수 있지만 승인 확인에 실패했습니다. 주문번호와 함께 고객문의로 알려 주세요.",
+          orderId
+        );
+        cleanPaymentQuery();
+      });
+  }
+
+  function cleanPaymentQuery() {
+    if (!window.history || typeof window.history.replaceState !== "function") return;
+    try {
+      var origin = siteOrigin();
+      window.history.replaceState({}, document.title || "", origin);
+    } catch (err) { /* 무시 */ }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 주문 완료 / 실패 화면                                                */
+  /* ------------------------------------------------------------------ */
+
+  function renderConfirmation(order, serverResult) {
+    els.checkoutStep.hidden = true;
+    els.confirmStep.hidden = false;
+    els.confirmSuccess.hidden = false;
+    els.confirmFail.hidden = true;
+
+    var payment = (serverResult && serverResult.payment) || {};
+    var isToss = !!(serverResult && serverResult.ok);
+    var requiresDeposit = !!(serverResult && serverResult.requiresDeposit);
+    var methodLabel = payment.method || (order.payment && order.payment.method) || "무통장입금";
+
+    els.confirmTitle.textContent = requiresDeposit ? "주문이 접수되었습니다" : "주문이 완료되었습니다";
+    els.confirmSubtitle.textContent = requiresDeposit
+      ? "아래 가상계좌로 입금해 주시면 확인 후 순차 출고됩니다."
+      : (isToss ? "결제가 정상적으로 승인되었습니다. 산지로 자동 발주됩니다." : "아래 계좌로 입금해 주시면 확인 후 순차 출고됩니다.");
 
     els.orderNumber.textContent = order.userOrderNumber;
-    els.confirmAccount.textContent = order.payment.bank + " " + order.payment.account;
-    els.confirmAmount.textContent = won(order.totalAmount);
-    els.confirmDepositor.textContent = order.depositorName;
-    els.confirmItems.innerHTML = orderItemsMarkup(order.items);
+    els.confirmItems.innerHTML = orderItemsMarkup(order.items || []);
     els.confirmTotal.textContent = won(order.totalAmount);
 
-    var address = "(" + order.customer.postalCode + ") " + order.customer.address;
+    // 무통장 안내 (미리보기 모드 · 무통장 주문)
+    if (els.confirmDepositBox) els.confirmDepositBox.hidden = isToss;
+    els.confirmAccount.textContent = CONFIG.bank.name + " " + CONFIG.bank.account;
+    els.confirmHolder.textContent = CONFIG.bank.holder;
+    els.confirmAmount.textContent = won(order.totalAmount);
+    els.confirmDepositor.textContent = order.depositorName || "-";
+
+    // 결제 정보 (토스)
+    if (els.confirmPaymentBox) els.confirmPaymentBox.hidden = !isToss;
+    if (isToss) {
+      els.confirmPaymentMethod.textContent = methodLabel;
+      els.confirmPaidAmount.textContent = won(order.totalAmount);
+      els.confirmPaymentStatus.textContent = requiresDeposit ? "입금 대기" : "결제 완료";
+      var va = payment.virtualAccount;
+      if (els.confirmVaccountRow) els.confirmVaccountRow.hidden = !va;
+      if (va) {
+        els.confirmVaccount.textContent = (va.bankCode ? va.bankCode + " " : "") + (va.accountNumber || "") +
+          (va.customerName ? " (예금주 " + va.customerName + ")" : "");
+      }
+      if (els.confirmDueRow) els.confirmDueRow.hidden = !(va && va.dueDate);
+      if (va && va.dueDate) els.confirmDue.textContent = formatDateTime(va.dueDate);
+      if (els.confirmReceiptRow) els.confirmReceiptRow.hidden = !payment.receiptUrl;
+      if (payment.receiptUrl && els.confirmReceipt) els.confirmReceipt.href = payment.receiptUrl;
+    }
+
+    // 발주 상태
+    if (els.confirmVendor) {
+      var vendor = serverResult && serverResult.vendor;
+      if (vendor && vendor.ok === true) {
+        els.confirmVendor.hidden = false;
+        els.confirmVendor.classList.remove("is-warn");
+        els.confirmVendor.textContent = vendor.dryRun
+          ? "산지 발주 테스트(dryRun)가 정상 처리되었습니다."
+          : "산지(행운프레시)로 자동 발주되었습니다. 출고 후 송장은 주문 내역에서 확인할 수 있습니다.";
+      } else if (vendor && vendor.ok === false) {
+        els.confirmVendor.hidden = false;
+        els.confirmVendor.classList.add("is-warn");
+        els.confirmVendor.textContent = "결제는 완료되었습니다. 발주는 확인 후 처리됩니다. (문의 시 주문번호를 알려 주세요)";
+      } else {
+        els.confirmVendor.hidden = true;
+      }
+    }
+
+    var address = "(" + (order.customer.postalCode || "") + ") " + (order.customer.address || "");
     if (order.customer.addressDetail) address += " " + order.customer.addressDetail;
     els.confirmAddress.textContent = address;
 
@@ -765,17 +1733,32 @@
       els.confirmRequest.textContent = "";
     }
 
+    if (els.sendOrderBtn) els.sendOrderBtn.hidden = false;
+    if (els.goMyPageBtn) els.goMyPageBtn.hidden = !state.user;
+
     els.confirmStep.scrollIntoView({ block: "start" });
     var sendBtn = els.sendOrderBtn;
     if (sendBtn) sendBtn.focus({ preventScroll: true });
   }
 
+  function renderPaymentFailure(message, orderNumber) {
+    els.checkoutStep.hidden = true;
+    els.confirmStep.hidden = false;
+    els.confirmSuccess.hidden = true;
+    els.confirmFail.hidden = false;
+    if (els.failMessage) els.failMessage.textContent = message || "결제가 완료되지 않았습니다.";
+    if (els.failOrderNumber) els.failOrderNumber.textContent = orderNumber || "-";
+    if (!els.checkoutModal.hidden) return;
+    openModal(els.checkoutModal);
+  }
+
   function orderSummaryText(order) {
-    var lines = order.items.map(function (line) {
+    if (!order) return "";
+    var lines = (order.items || []).map(function (line) {
       return "- " + line.productName + " / " + line.optionName + " x" + line.qty + " : " + won(line.amount);
     });
 
-    var address = "(" + order.customer.postalCode + ") " + order.customer.address;
+    var address = "(" + (order.customer.postalCode || "") + ") " + (order.customer.address || "");
     if (order.customer.addressDetail) address += " " + order.customer.addressDetail;
 
     var parts = [
@@ -787,14 +1770,18 @@
       lines.join("\n"),
       "총 결제 금액: " + won(order.totalAmount),
       "",
-      "■ 입금 정보",
-      "무통장입금 / " + order.payment.bank + " " + order.payment.account + " (예금주 " + order.payment.holder + ")",
-      "입금자명: " + order.depositorName,
-      "",
-      "■ 받는 분",
-      order.customer.name + " / " + order.customer.phone,
-      address
+      "■ 결제",
+      (order.payment && order.payment.method ? order.payment.method : "무통장입금")
     ];
+    var paidByPg = !!(order.payment && order.payment.method && order.payment.method !== "무통장입금");
+    if (!paidByPg) {
+      parts.push(CONFIG.bank.name + " " + CONFIG.bank.account + " (예금주 " + CONFIG.bank.holder + ")");
+      parts.push("입금자명: " + (order.depositorName || "-"));
+    }
+    parts.push("");
+    parts.push("■ 받는 분");
+    parts.push(order.customer.name + " / " + order.customer.phone);
+    parts.push(address);
     if (order.customer.request) parts.push("요청사항: " + order.customer.request);
     parts.push("");
     parts.push("문의: " + CONFIG.sellerEmail + " / " + CONFIG.sellerPhone);
@@ -815,7 +1802,7 @@
 
   function sendToWebhook(order) {
     if (!CONFIG.webhookUrl) {
-      els.webhookStatus.hidden = true;
+      if (els.webhookStatus) els.webhookStatus.hidden = true;
       return;
     }
     els.webhookStatus.hidden = false;
@@ -851,8 +1838,11 @@
     closeModal(els.checkoutModal);
     els.checkoutStep.hidden = false;
     els.confirmStep.hidden = true;
+    els.confirmSuccess.hidden = false;
+    els.confirmFail.hidden = true;
     if (els.orderForm) els.orderForm.reset();
-    ["customerName", "customerPhone", "customerPostalCode", "customerAddress", "depositorName", "privacyAgree"].forEach(function (name) {
+    ["customerName", "customerPhone", "customerPostalCode", "customerAddress", "depositorName",
+      "agreeTerms", "agreePrivacy", "agreePolicy"].forEach(function (name) {
       setFieldError(name, "");
     });
     els.webhookStatus.hidden = true;
@@ -950,13 +1940,26 @@
       if (card) openProduct(card.getAttribute("data-product-id"));
     });
 
-    // 닫기 (data-close)
+    // 닫기 (data-close) · 약관 열기 (data-legal)
     document.addEventListener("click", function (event) {
+      var legalBtn = event.target.closest("[data-legal]");
+      if (legalBtn) {
+        openLegal(legalBtn.getAttribute("data-legal"));
+        return;
+      }
+      var authSwitch = event.target.closest("#authSwitchLink");
+      if (authSwitch) {
+        setAuthMode(state.authMode === "signup" ? "login" : "signup");
+        return;
+      }
       var closer = event.target.closest("[data-close]");
       if (!closer) return;
       var which = closer.getAttribute("data-close");
       if (which === "product") closeModal(els.productModal);
       else if (which === "cart") closeModal(els.cartDrawer);
+      else if (which === "auth") closeModal(els.authModal);
+      else if (which === "mypage") closeModal(els.myPageModal);
+      else if (which === "legal") closeModal(els.legalModal);
       else if (which === "checkout") {
         if (!els.confirmStep.hidden) finishOrder();
         else closeModal(els.checkoutModal);
@@ -1018,7 +2021,7 @@
       else if (action === "dec") changeQty(index, -1);
       else if (action === "remove") removeItem(index);
     });
-    els.checkoutBtn.addEventListener("click", openCheckout);
+    els.checkoutBtn.addEventListener("click", function () { openCheckout(); });
 
     // 주문서
     els.orderForm.addEventListener("submit", submitOrder);
@@ -1036,21 +2039,29 @@
     });
 
     els.postcodeBtn.addEventListener("click", function () {
-      if (window.daum && window.daum.Postcode) {
-        new window.daum.Postcode({
-          oncomplete: function (data) {
-            els.customerPostalCode.value = data.zonecode || "";
-            var address = data.roadAddress || data.jibunAddress || data.address || "";
-            if (data.buildingName && data.roadAddress) address += " (" + data.buildingName + ")";
-            els.customerAddress.value = address;
-            els.postcodeNote.hidden = true;
-            els.customerAddressDetail.focus();
-          }
-        }).open();
-      } else {
-        els.postcodeNote.hidden = false;
-        els.postcodeNote.textContent = "주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.";
-        els.customerPostalCode.focus();
+      openPostcode(function (data) {
+        els.customerPostalCode.value = data.zonecode || "";
+        els.customerAddress.value = data.address;
+        els.postcodeNote.hidden = true;
+        els.customerAddressDetail.focus();
+      });
+    });
+
+    if (els.profilePostcodeBtn) {
+      els.profilePostcodeBtn.addEventListener("click", function () {
+        openPostcode(function (data) {
+          els.profilePostalCode.value = data.zonecode || "";
+          els.profileAddress.value = data.address;
+          els.profileAddressDetail.focus();
+        });
+      });
+    }
+
+    els.paymentMethods.addEventListener("change", function (event) {
+      var input = event.target;
+      if (input && input.type === "radio") {
+        state.paymentKey = input.value;
+        syncPaymentUi();
       }
     });
 
@@ -1068,6 +2079,55 @@
       copyText(orderSummaryText(state.lastOrder), "주문 내용을 복사했습니다.");
     });
     els.continueShopping.addEventListener("click", finishOrder);
+    if (els.goMyPageBtn) els.goMyPageBtn.addEventListener("click", function () { openMyPage(); });
+    if (els.retryPaymentBtn) {
+      els.retryPaymentBtn.addEventListener("click", function () {
+        els.confirmFail.hidden = true;
+        els.confirmSuccess.hidden = true;
+        els.confirmStep.hidden = true;
+        els.checkoutStep.hidden = false;
+        openCheckout(true);
+      });
+    }
+    if (els.failCloseBtn) els.failCloseBtn.addEventListener("click", finishOrder);
+
+    // 회원
+    els.accountButton.addEventListener("click", function () {
+      if (state.user) openMyPage();
+      else openAuth("login");
+    });
+    els.authTabLogin.addEventListener("click", function () { setAuthMode("login"); });
+    els.authTabSignup.addEventListener("click", function () { setAuthMode("signup"); });
+    els.authForm.addEventListener("submit", submitAuth);
+    els.authPhone.addEventListener("input", function () {
+      var digits = els.authPhone.value.replace(/[^0-9]/g, "").slice(0, 11);
+      els.authPhone.value = digits.length > 7
+        ? digits.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3")
+        : digits;
+    });
+    els.profileForm.addEventListener("submit", saveProfile);
+    els.logoutBtn.addEventListener("click", signOut);
+
+    // 리뷰
+    if (els.reviewForm) els.reviewForm.addEventListener("submit", submitReview);
+    if (els.reviewContent) {
+      els.reviewContent.addEventListener("input", function () {
+        var len = String(els.reviewContent.value || "").length;
+        if (els.reviewCountNote) els.reviewCountNote.textContent = len + " / 500";
+      });
+    }
+    if (els.reviewSection) {
+      els.reviewSection.addEventListener("change", function (event) {
+        var input = event.target;
+        if (input && input.name === "reviewRating") state.reviewRating = Number(input.value) || 0;
+      });
+    }
+    if (els.reviewLoginBtn) {
+      els.reviewLoginBtn.addEventListener("click", function () {
+        if (!MEMBER_MODE) openAuth("login");
+        else openAuth("login");
+      });
+    }
 
     // 키보드
     document.addEventListener("keydown", handleGlobalEscape);
@@ -1095,6 +2155,22 @@
     });
   }
 
+  function openPostcode(onComplete) {
+    if (window.daum && window.daum.Postcode) {
+      new window.daum.Postcode({
+        oncomplete: function (data) {
+          var address = data.roadAddress || data.jibunAddress || data.address || "";
+          if (data.buildingName && data.roadAddress) address += " (" + data.buildingName + ")";
+          onComplete({ zonecode: data.zonecode || "", address: address });
+        }
+      }).open();
+    } else {
+      els.postcodeNote.hidden = false;
+      els.postcodeNote.textContent = "주소 검색을 불러오지 못했습니다. 우편번호와 주소를 직접 입력해 주세요.";
+      els.customerPostalCode.focus();
+    }
+  }
+
   function updateHero() {
     var cutoff = CONFIG.cutoffTime || "09:30";
     var parts = cutoff.split(":");
@@ -1107,35 +2183,99 @@
     }
   }
 
+  function fillBizInfo() {
+    var map = {
+      bizName: BIZ.name,
+      bizOwner: BIZ.owner,
+      bizNumber: BIZ.number,
+      bizEcomNumber: BIZ.ecomNumber || "신고 준비 중",
+      bizAddress: BIZ.address,
+      bizHours: BIZ.hours
+    };
+    Object.keys(map).forEach(function (id) {
+      var el = $(id);
+      if (el) el.textContent = map[id];
+    });
+    if (els.bizEmail) {
+      els.bizEmail.textContent = BIZ.email;
+      els.bizEmail.setAttribute("href", "mailto:" + BIZ.email);
+    }
+    if (els.bizPhone) {
+      els.bizPhone.textContent = BIZ.phone;
+      els.bizPhone.setAttribute("href", "tel:" + digitsOnly(BIZ.phone));
+    }
+  }
+
+  function renderSetupBanner() {
+    if (!els.setupBanner) return;
+    if (!MEMBER_MODE) {
+      els.setupBanner.hidden = false;
+      els.setupBannerText.innerHTML = "<strong>미리보기 모드</strong> — Supabase 키가 없어 로그인·주문 저장이 꺼져 있습니다. 주문서는 이 기기에만 저장됩니다.";
+    } else if (!PAY_MODE) {
+      els.setupBanner.hidden = false;
+      els.setupBannerText.innerHTML = "<strong>결제 연동 준비 중</strong> — 토스 클라이언트 키와 주문 서버 주소를 넣으면 카드 결제가 켜집니다. 지금은 무통장입금으로 주문됩니다.";
+    } else {
+      els.setupBanner.hidden = true;
+      els.setupBannerText.textContent = "";
+    }
+  }
+
   function cacheElements() {
     [
       "searchInput", "searchClear", "cartButton", "cartBadge", "cartBar", "cartBarCount", "cartBarTotal",
       "categoryScroll", "productGrid", "emptyState", "resultCount", "loadingState", "loadError", "loadErrorHint",
-      "retryLoad", "resetFilters", "catalogSub", "heroEyebrow",
+      "retryLoad", "resetFilters", "catalogSub", "heroEyebrow", "setupBanner", "setupBannerText",
+      "accountButton", "accountLabel",
       "productModal", "productModalTitle", "productBadges", "productOrigin", "galleryMain", "galleryImage",
       "galleryFallback", "galleryPrev", "galleryNext", "galleryCounter", "galleryThumbs",
       "productPrice", "shipNotice", "optionCountLabel", "optionList", "qtyMinus", "qtyPlus", "qtyValue",
       "productTotal", "addToCartBtn", "buyNowBtn", "productDetailSection", "productDetailImages",
+      "reviewSection", "reviewScore", "reviewAverage", "reviewStars", "reviewCount", "reviewEmpty",
+      "reviewList", "reviewForm", "reviewContent", "reviewSubmitBtn", "reviewCountNote", "reviewError",
+      "reviewPrompt", "reviewPromptText", "reviewLoginBtn",
       "cartDrawer", "cartBody", "cartSubtotal", "cartTotal", "checkoutBtn",
       "checkoutModal", "checkoutStep", "checkoutTitle", "orderForm", "checkoutItems", "checkoutSubtotal",
-      "checkoutTotal", "postcodeBtn", "postcodeNote", "payAccount", "payAmount", "copyAccountBtn",
-      "submitOrderBtn", "confirmStep", "orderNumber", "confirmAccount", "confirmAmount", "confirmDepositor",
-      "confirmItems", "confirmTotal", "confirmAddress", "confirmRequest", "sendOrderBtn", "copyOrderBtn",
-      "webhookStatus", "continueShopping", "toast", "customerName", "customerPhone", "customerPostalCode",
-      "customerAddress", "customerAddressDetail", "customerRequest", "depositorName", "privacyAgree",
-      "confirmCopyAccount"
+      "checkoutTotal", "postcodeBtn", "postcodeNote", "paymentMethods", "paymentNote", "depositorField",
+      "depositorName", "depositBox", "payBank", "payAccount", "payHolder", "payAmount", "copyAccountBtn",
+      "payInfoBox", "agreeTerms", "agreePrivacy", "agreePolicy", "formFootNote",
+      "submitOrderBtn", "confirmStep", "confirmSuccess", "confirmFail", "confirmTitle", "confirmSubtitle",
+      "orderNumber", "confirmDepositBox", "confirmAccount", "confirmHolder", "confirmAmount", "confirmDepositor",
+      "confirmPaymentBox", "confirmPaymentMethod", "confirmPaidAmount", "confirmPaymentStatus",
+      "confirmVaccountRow", "confirmVaccount", "confirmDueRow", "confirmDue", "confirmReceiptRow", "confirmReceipt",
+      "confirmVendor", "confirmItems", "confirmTotal", "confirmAddress", "confirmRequest", "sendOrderBtn",
+      "copyOrderBtn", "goMyPageBtn", "webhookStatus", "continueShopping", "toast", "failMessage",
+      "failOrderNumber", "retryPaymentBtn", "failCloseBtn",
+      "customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail",
+      "customerRequest", "confirmCopyAccount",
+      "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authName", "authPhone",
+      "authNameField", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
+      "authTabLogin", "authTabSignup",
+      "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
+      "profileForm", "profileName", "profilePhone", "profilePostalCode", "profileAddress",
+      "profileAddressDetail", "profilePostcodeBtn", "profileSaveBtn", "profileStatus", "logoutBtn",
+      "legalModal", "legalTitle", "termsContent", "privacyContent", "policyContent",
+      "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });
   }
 
   function init() {
     cacheElements();
+    fillBizInfo();
+    renderSetupBanner();
+    sb = initSupabase();
     bindImageFallback();
     bindEvents();
     updateHero();
     els.payAccount.textContent = CONFIG.bank.account;
     els.confirmAccount.textContent = CONFIG.bank.name + " " + CONFIG.bank.account;
+    els.confirmHolder.textContent = CONFIG.bank.holder;
+    els.payHolder.textContent = CONFIG.bank.holder;
+    els.payBank.textContent = CONFIG.bank.name;
+    renderPaymentMethods();
     renderCart();
+    restoreSession();
     loadProducts();
+    handlePaymentReturn();
   }
 
   if (document.readyState === "loading") {

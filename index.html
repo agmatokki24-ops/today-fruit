@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>오늘의과일 | 산지 직송 신선 과일 마켓</title>
-  <meta name="description" content="중간 유통 없이 산지에서 바로 보내는 신선 과일. 전 상품 무료배송, 무통장입금 주문. 오늘의과일.">
+  <meta name="description" content="중간 유통 없이 산지에서 바로 보내는 신선 과일. 전 상품 무료배송, 토스페이먼츠로 안전하게 결제. 오늘의과일.">
   <meta name="theme-color" content="#fff8ee">
   <meta name="color-scheme" content="light">
   <meta property="og:title" content="오늘의과일 | 산지 직송 신선 과일 마켓">
@@ -16,10 +16,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612180958">
+  <link rel="stylesheet" href="styles.css?v=202612181022">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
-  <script src="config.js?v=202612180958" defer></script>
-  <script src="app.js?v=202612180958" defer></script>
+  <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
+  <script src="https://js.tosspayments.com/v2/standard" defer></script>
+  <script src="config.js?v=202612181022" defer></script>
+  <script src="app.js?v=202612181022" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -29,6 +33,10 @@
       상품 목록과 주문서를 이용하려면 브라우저의 자바스크립트를 켜 주세요.
     </div>
   </noscript>
+
+  <div class="setup-banner" id="setupBanner" role="status" hidden>
+    <p id="setupBannerText"></p>
+  </div>
 
   <header class="site-header">
     <div class="header-inner">
@@ -46,6 +54,11 @@
         <input id="searchInput" type="search" placeholder="과일 이름으로 검색 (예: 감귤, 딸기)" autocomplete="off" enterkeyhint="search">
         <button type="button" id="searchClear" class="search-clear" aria-label="검색어 지우기" hidden>×</button>
       </div>
+
+      <button type="button" class="account-button" id="accountButton" aria-label="로그인 또는 마이페이지">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 9c4.1 0 7.5 2.2 8.4 5.2.2.7-.4 1.3-1.1 1.3H4.7c-.7 0-1.3-.6-1.1-1.3C4.5 16.2 7.9 14 12 14Zm0 2c-2.6 0-4.9 1.2-6 3h12c-1.1-1.8-3.4-3-6-3Z"/></svg>
+        <span class="account-label" id="accountLabel">로그인</span>
+      </button>
 
       <button type="button" class="cart-button" id="cartButton" aria-label="장바구니 열기">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h-2a1 1 0 0 0 0 2h1.2l2.2 9.2A2 2 0 0 0 10.3 17H18a2 2 0 0 0 1.9-1.4L21.7 8H7.4l-.4-1.7A2 2 0 0 0 5 4.7L5 4Zm3.6 5h9.2l-1.2 4.7a.4.4 0 0 1-.4.3h-6.4l-1.2-5ZM10 19a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 10 19Zm8 0a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 18 19Z"/></svg>
@@ -68,11 +81,11 @@
       <div class="hero-inner">
         <p class="hero-eyebrow" id="heroEyebrow">오늘 09:30 주문 마감</p>
         <h1 class="hero-title">산지에서 갓 딴 과일을,<br>집 앞까지 그대로</h1>
-        <p class="hero-desc">중간 유통 없이 산지에서 바로 보내드립니다.<br>전 상품 무료배송 · 무통장입금으로 간편하게.</p>
+        <p class="hero-desc">중간 유통 없이 산지에서 바로 보내드립니다.<br>전 상품 무료배송 · 토스페이먼츠로 안전하게 결제하세요.</p>
         <div class="hero-chips">
           <span class="chip">🚚 전 상품 무료배송</span>
           <span class="chip">🌱 산지 직송</span>
-          <span class="chip">🏦 무통장입금</span>
+          <span class="chip">💳 카드·간편결제·가상계좌</span>
           <span class="chip">📦 당일 09:30 마감</span>
         </div>
       </div>
@@ -114,20 +127,20 @@
         <article class="guide-card">
           <span class="guide-icon" aria-hidden="true">📦</span>
           <h3>배송 안내</h3>
-          <p>평일 오전 9시 30분 이전 주문 건은 당일 산지에서 출고됩니다. 이후 주문은 다음 출고일에 순차 발송됩니다.</p>
+          <p>평일 오전 9시 30분 이전 결제 완료 건은 당일 산지에서 출고됩니다. 이후 주문은 다음 출고일에 순차 발송됩니다.</p>
           <p>전 상품 무료배송이며, 제주·도서산간 지역은 상품에 따라 추가배송비가 발생할 수 있습니다.</p>
         </article>
         <article class="guide-card">
-          <span class="guide-icon" aria-hidden="true">🏦</span>
-          <h3>주문·입금 안내</h3>
-          <p>무통장입금 전용으로 운영됩니다. 주문서에 안내된 계좌로 입금해 주시면 확인한 순서대로 출고됩니다.</p>
-          <p>입금자명이 주문자명과 다르면 확인이 늦어질 수 있으니 입금자명을 꼭 남겨 주세요.</p>
+          <span class="guide-icon" aria-hidden="true">💳</span>
+          <h3>결제 안내</h3>
+          <p>토스페이먼츠를 통해 신용·체크카드, 간편결제(토스페이·카카오페이·네이버페이), 가상계좌로 결제할 수 있습니다.</p>
+          <p>가상계좌는 안내된 계좌로 입금이 확인되면 자동으로 발주되며, 입금 기한이 지나면 주문이 취소됩니다.</p>
         </article>
         <article class="guide-card">
           <span class="guide-icon" aria-hidden="true">🍊</span>
           <h3>교환·환불 안내</h3>
           <p>신선식품 특성상 단순 변심에 의한 반품은 어렵습니다. 상품에 이상이 있으면 수령 후 24시간 이내에 사진과 함께 연락해 주세요.</p>
-          <p>산지 직송 상품은 크기와 모양이 조금씩 다를 수 있습니다.</p>
+          <p>산지 직송 상품은 크기와 모양이 조금씩 다를 수 있습니다. <button type="button" class="link-button" data-legal="policy">교환·환불 정책 전문 보기</button></p>
         </article>
       </div>
     </section>
@@ -140,13 +153,24 @@
         <strong>오늘의과일</strong>
       </div>
       <dl class="biz-info">
-        <div><dt>상호</dt><dd>악마토끼</dd></div>
-        <div><dt>대표</dt><dd>이규찬</dd></div>
-        <div><dt>사업자등록번호</dt><dd>560-02-03968</dd></div>
-        <div><dt>고객문의</dt><dd><a href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> · <a href="tel:01094169521">010-9416-9521</a></dd></div>
-        <div><dt>입금계좌</dt><dd>토스뱅크 1002-7302-2311 (예금주 악마토끼)</dd></div>
+        <div><dt>상호</dt><dd id="bizName">악마토끼</dd></div>
+        <div><dt>대표</dt><dd id="bizOwner">이규찬</dd></div>
+        <div><dt>사업자등록번호</dt><dd id="bizNumber">560-02-03968</dd></div>
+        <div><dt>통신판매업 신고번호</dt><dd id="bizEcomNumber">신고 준비 중</dd></div>
+        <div><dt>사업장 주소</dt><dd id="bizAddress">경기도 안성시 공도읍 진사길 32</dd></div>
+        <div><dt>고객문의</dt><dd><a id="bizEmail" href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> · <a id="bizPhone" href="tel:01094169521">010-9416-9521</a></dd></div>
+        <div><dt>상담 가능 시간</dt><dd id="bizHours">평일 09:00 ~ 18:00 (주말·공휴일 휴무)</dd></div>
       </dl>
-      <p class="footer-note">통신판매업 신고 완료 사업자</p>
+
+      <nav class="footer-legal" aria-label="약관 및 정책">
+        <button type="button" class="link-button" data-legal="terms">이용약관</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="link-button" data-legal="privacy">개인정보처리방침</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="link-button" data-legal="policy">교환·환불·배송 정책</button>
+      </nav>
+
+      <p class="footer-note">통신판매업 신고 완료 사업자 · 결제대행: 토스페이먼츠</p>
       <p class="footer-copy">© 2026 오늘의과일. All rights reserved.</p>
     </div>
   </footer>
@@ -213,6 +237,47 @@
         <h3 class="detail-section-title">상품 상세 정보</h3>
         <div class="detail-image-stack" id="productDetailImages"></div>
       </section>
+
+      <!-- 회원 리뷰 -->
+      <section class="product-detail-section review-section" id="reviewSection" aria-labelledby="reviewTitle">
+        <div class="review-head">
+          <h3 class="detail-section-title" id="reviewTitle">회원 리뷰</h3>
+          <div class="review-score" id="reviewScore" hidden>
+            <strong id="reviewAverage">0.0</strong>
+            <span class="review-stars" id="reviewStars" aria-hidden="true"></span>
+            <span id="reviewCount">리뷰 0개</span>
+          </div>
+        </div>
+
+        <p class="review-empty" id="reviewEmpty">아직 등록된 리뷰가 없어요. 첫 번째 후기를 남겨보세요!</p>
+        <ul class="review-list" id="reviewList"></ul>
+
+        <form class="review-form" id="reviewForm" hidden novalidate>
+          <p class="review-form-title">이 상품을 받아보셨나요? 후기를 남겨 주세요.</p>
+          <div class="review-rating">
+            <span class="review-rating-label">별점</span>
+            <div class="review-star-input" role="radiogroup" aria-label="별점 선택">
+              <input type="radio" id="reviewStar5" name="reviewRating" value="5"><label for="reviewStar5" title="5점">★</label>
+              <input type="radio" id="reviewStar4" name="reviewRating" value="4"><label for="reviewStar4" title="4점">★</label>
+              <input type="radio" id="reviewStar3" name="reviewRating" value="3"><label for="reviewStar3" title="3점">★</label>
+              <input type="radio" id="reviewStar2" name="reviewRating" value="2"><label for="reviewStar2" title="2점">★</label>
+              <input type="radio" id="reviewStar1" name="reviewRating" value="1"><label for="reviewStar1" title="1점">★</label>
+            </div>
+          </div>
+          <label class="sr-only" for="reviewContent">리뷰 내용</label>
+          <textarea id="reviewContent" maxlength="500" placeholder="맛·신선도·포장 등 받아보신 그대로를 적어 주세요. (5자 이상)"></textarea>
+          <div class="review-form-foot">
+            <span class="review-count-note" id="reviewCountNote">0 / 500</span>
+            <button type="submit" class="btn btn-primary" id="reviewSubmitBtn">리뷰 등록</button>
+          </div>
+          <p class="field-error" id="reviewError" role="alert"></p>
+        </form>
+
+        <p class="review-prompt" id="reviewPrompt" hidden>
+          <span id="reviewPromptText">로그인 후 리뷰를 남길 수 있어요.</span>
+          <button type="button" class="btn btn-outline" id="reviewLoginBtn">로그인</button>
+        </p>
+      </section>
     </div>
   </div>
 
@@ -232,7 +297,7 @@
           <div class="cart-total"><span>결제 예정 금액</span><strong id="cartTotal">0원</strong></div>
         </div>
         <button type="button" class="btn btn-primary btn-lg btn-block" id="checkoutBtn">주문하기</button>
-        <p class="drawer-note">무통장입금 전용 · 주문 후 안내 계좌로 입금해 주세요</p>
+        <p class="drawer-note" id="cartNote">토스페이먼츠로 안전하게 결제합니다</p>
       </footer>
     </aside>
   </div>
@@ -246,7 +311,7 @@
       <div id="checkoutStep">
         <header class="checkout-head">
           <h2 id="checkoutTitle">주문서 작성</h2>
-          <p class="muted">받는 분 정보와 입금자명을 입력해 주세요.</p>
+          <p class="muted">받는 분 정보와 결제 수단을 확인해 주세요.</p>
         </header>
 
         <form id="orderForm" novalidate>
@@ -303,17 +368,20 @@
           </fieldset>
 
           <fieldset class="form-section">
-            <legend>입금 정보</legend>
-            <div class="field">
+            <legend>결제 수단</legend>
+            <div class="pay-methods" id="paymentMethods" role="radiogroup" aria-label="결제 수단"></div>
+            <p class="inline-note" id="paymentNote" hidden></p>
+
+            <div class="field" id="depositorField" hidden>
               <label for="depositorName">입금자명 <span class="req" aria-hidden="true">*</span></label>
-              <input id="depositorName" name="depositorName" type="text" placeholder="입금하실 때의 이름" maxlength="30" required>
+              <input id="depositorName" name="depositorName" type="text" placeholder="입금하실 때의 이름" maxlength="30">
               <p class="field-error" data-error-for="depositorName"></p>
             </div>
 
-            <div class="pay-box">
+            <div class="pay-box" id="depositBox" hidden>
               <div class="pay-head">
                 <span class="pay-method">무통장입금</span>
-                <span class="pay-bank">토스뱅크</span>
+                <span class="pay-bank" id="payBank">토스뱅크</span>
               </div>
               <div class="pay-row">
                 <span class="pay-label">입금 계좌</span>
@@ -322,7 +390,7 @@
               </div>
               <div class="pay-row">
                 <span class="pay-label">예금주</span>
-                <span class="pay-value">악마토끼</span>
+                <span class="pay-value" id="payHolder">악마토끼</span>
               </div>
               <div class="pay-row">
                 <span class="pay-label">입금 금액</span>
@@ -330,32 +398,51 @@
               </div>
               <p class="pay-note">주문 완료 후 위 계좌로 입금해 주세요. 입금 확인 후 순차 출고됩니다.</p>
             </div>
+
+            <div class="pay-info" id="payInfoBox">
+              <p>결제는 <strong>토스페이먼츠</strong> 결제창에서 진행됩니다. 결제가 끝나면 이 화면으로 돌아옵니다.</p>
+            </div>
           </fieldset>
 
-          <label class="agree">
-            <input type="checkbox" id="privacyAgree" required>
-            <span>주문 접수와 배송을 위해 이름, 연락처, 주소를 수집·이용하는 데 동의합니다. <span class="req" aria-hidden="true">*</span></span>
-          </label>
-          <p class="field-error" data-error-for="privacyAgree"></p>
+          <fieldset class="form-section agree-section">
+            <legend>약관 동의</legend>
+            <label class="agree">
+              <input type="checkbox" id="agreeTerms">
+              <span>만 14세 이상이며, <button type="button" class="link-button" data-legal="terms">이용약관</button>에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
+            </label>
+            <p class="field-error" data-error-for="agreeTerms"></p>
 
-          <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitOrderBtn">주문 완료하기</button>
-          <p class="form-foot-note">결제는 무통장입금으로만 진행됩니다. 카드 결제는 지원하지 않습니다.</p>
+            <label class="agree">
+              <input type="checkbox" id="agreePrivacy">
+              <span>주문 접수·배송·결제를 위한 <button type="button" class="link-button" data-legal="privacy">개인정보 수집·이용 및 제3자 제공</button>에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
+            </label>
+            <p class="field-error" data-error-for="agreePrivacy"></p>
+
+            <label class="agree">
+              <input type="checkbox" id="agreePolicy">
+              <span><button type="button" class="link-button" data-legal="policy">교환·환불·배송 정책</button>을 확인했으며, 신선식품의 청약철회 제한을 안내받았습니다. <span class="req" aria-hidden="true">*</span></span>
+            </label>
+            <p class="field-error" data-error-for="agreePolicy"></p>
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitOrderBtn">결제하기</button>
+          <p class="form-foot-note" id="formFootNote">결제대행: 토스페이먼츠 · 카드·간편결제·가상계좌</p>
         </form>
       </div>
 
       <!-- 주문 완료 -->
       <div id="confirmStep" hidden>
-        <div class="confirm">
+        <div class="confirm" id="confirmSuccess">
           <div class="confirm-mark" aria-hidden="true">✓</div>
           <h2 id="confirmTitle">주문이 접수되었습니다</h2>
-          <p class="muted">아래 계좌로 입금해 주시면 확인 후 순차 출고됩니다.</p>
+          <p class="muted" id="confirmSubtitle">아래 계좌로 입금해 주시면 확인 후 순차 출고됩니다.</p>
 
           <div class="confirm-order-no">
             <span>주문번호</span>
             <strong id="orderNumber">OF-00000000-0000</strong>
           </div>
 
-          <div class="confirm-pay">
+          <div class="confirm-pay" id="confirmDepositBox" hidden>
             <div class="pay-row">
               <span class="pay-label">입금 계좌</span>
               <span class="pay-value" id="confirmAccount">토스뱅크 1002-7302-2311</span>
@@ -363,7 +450,7 @@
             </div>
             <div class="pay-row">
               <span class="pay-label">예금주</span>
-              <span class="pay-value">악마토끼</span>
+              <span class="pay-value" id="confirmHolder">악마토끼</span>
             </div>
             <div class="pay-row">
               <span class="pay-label">입금 금액</span>
@@ -374,6 +461,35 @@
               <span class="pay-value" id="confirmDepositor">-</span>
             </div>
           </div>
+
+          <div class="confirm-pay" id="confirmPaymentBox" hidden>
+            <div class="pay-row">
+              <span class="pay-label">결제 수단</span>
+              <span class="pay-value strong" id="confirmPaymentMethod">-</span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-label">결제 금액</span>
+              <span class="pay-value strong" id="confirmPaidAmount">0원</span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-label">결제 상태</span>
+              <span class="pay-value" id="confirmPaymentStatus">-</span>
+            </div>
+            <div class="pay-row" id="confirmVaccountRow" hidden>
+              <span class="pay-label">입금 계좌</span>
+              <span class="pay-value" id="confirmVaccount">-</span>
+            </div>
+            <div class="pay-row" id="confirmDueRow" hidden>
+              <span class="pay-label">입금 기한</span>
+              <span class="pay-value" id="confirmDue">-</span>
+            </div>
+            <div class="pay-row" id="confirmReceiptRow" hidden>
+              <span class="pay-label">영수증</span>
+              <span class="pay-value"><a id="confirmReceipt" href="#" target="_blank" rel="noopener">영수증 보기</a></span>
+            </div>
+          </div>
+
+          <p class="confirm-vendor" id="confirmVendor" hidden></p>
 
           <div class="confirm-block">
             <h3>주문 상품</h3>
@@ -390,12 +506,229 @@
           <div class="confirm-actions">
             <button type="button" class="btn btn-primary btn-lg" id="sendOrderBtn">판매자에게 주문서 보내기</button>
             <button type="button" class="btn btn-ghost btn-lg" id="copyOrderBtn">주문 내용 복사</button>
+            <button type="button" class="btn btn-outline btn-lg" id="goMyPageBtn">주문 내역 보기</button>
           </div>
           <p class="webhook-status" id="webhookStatus" hidden></p>
           <p class="confirm-help">메일 앱이 열리지 않으면 '주문 내용 복사'로 내용을 복사해 <a href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> 또는 문자(010-9416-9521)로 보내 주세요.</p>
 
           <button type="button" class="btn btn-text" id="continueShopping">쇼핑 계속하기</button>
         </div>
+
+        <div class="confirm confirm-fail" id="confirmFail" hidden>
+          <div class="confirm-mark fail" aria-hidden="true">!</div>
+          <h2>결제가 완료되지 않았습니다</h2>
+          <p class="muted" id="failMessage">결제가 취소되었거나 승인되지 않았습니다.</p>
+          <div class="confirm-order-no">
+            <span>주문번호</span>
+            <strong id="failOrderNumber">-</strong>
+          </div>
+          <div class="confirm-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="retryPaymentBtn">다시 결제하기</button>
+            <button type="button" class="btn btn-ghost btn-lg" id="failCloseBtn">닫기</button>
+          </div>
+          <p class="confirm-help">결제 금액이 청구되었다면 고객문의 <a href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> · <a href="tel:01094169521">010-9416-9521</a>로 주문번호와 함께 알려 주세요.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 로그인 / 회원가입 -->
+  <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
+    <div class="modal-backdrop" data-close="auth"></div>
+    <div class="modal-panel auth-panel" role="document">
+      <button type="button" class="modal-close" data-close="auth" aria-label="닫기">×</button>
+      <h2 id="authTitle">로그인</h2>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab is-active" id="authTabLogin" role="tab" aria-selected="true">로그인</button>
+        <button type="button" class="auth-tab" id="authTabSignup" role="tab" aria-selected="false">회원가입</button>
+      </div>
+
+      <div class="setup-notice" id="authNotice" hidden>
+        <p><strong>회원 기능 준비 중입니다.</strong></p>
+        <p>사이트 주인장이 Supabase 키를 넣으면 로그인·주문 내역이 켜집니다. 지금은 미리보기 모드로, 주문서는 이 기기에만 저장됩니다.</p>
+      </div>
+
+      <form id="authForm" novalidate>
+        <div class="field">
+          <label for="authEmail">이메일</label>
+          <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" inputmode="email" required>
+        </div>
+        <div class="field">
+          <label for="authPassword">비밀번호</label>
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="6자 이상" required>
+        </div>
+        <div class="field" id="authNameField" hidden>
+          <label for="authName">이름</label>
+          <input id="authName" type="text" autocomplete="name" placeholder="홍길동" maxlength="30">
+        </div>
+        <div class="field" id="authPhoneField" hidden>
+          <label for="authPhone">휴대폰 번호</label>
+          <input id="authPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
+        </div>
+        <p class="field-error" id="authError" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="authSubmitBtn">로그인</button>
+      </form>
+
+      <p class="auth-foot" id="authSwitchHint">아직 회원이 아니신가요? <button type="button" class="link-button" id="authSwitchLink">회원가입</button></p>
+      <p class="auth-foot muted">비밀번호를 잊으셨다면 고객문의로 알려 주세요.</p>
+    </div>
+  </div>
+
+  <!-- 마이페이지 -->
+  <div class="modal" id="myPageModal" role="dialog" aria-modal="true" aria-labelledby="myPageTitle" hidden>
+    <div class="modal-backdrop" data-close="mypage"></div>
+    <div class="modal-panel mypage-panel" role="document">
+      <button type="button" class="modal-close" data-close="mypage" aria-label="마이페이지 닫기">×</button>
+      <h2 id="myPageTitle">마이페이지</h2>
+      <p class="muted" id="myAccountEmail">-</p>
+
+      <section class="mypage-section">
+        <h3>주문 내역</h3>
+        <ul class="order-history" id="myOrdersList"></ul>
+        <p class="empty-desc" id="myOrdersEmpty" hidden>아직 주문 내역이 없습니다.</p>
+        <p class="inline-note" id="myOrdersLoading" hidden>주문 내역을 불러오는 중입니다…</p>
+      </section>
+
+      <section class="mypage-section">
+        <h3>기본 배송지</h3>
+        <form id="profileForm" novalidate>
+          <div class="field">
+            <label for="profileName">이름</label>
+            <input id="profileName" type="text" autocomplete="name" maxlength="30" placeholder="홍길동">
+          </div>
+          <div class="field">
+            <label for="profilePhone">휴대폰 번호</label>
+            <input id="profilePhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000">
+          </div>
+          <div class="field">
+            <label for="profilePostalCode">우편번호</label>
+            <div class="field-row">
+              <input id="profilePostalCode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="12345">
+              <button type="button" class="btn btn-outline" id="profilePostcodeBtn">우편번호 찾기</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="profileAddress">주소</label>
+            <input id="profileAddress" type="text" autocomplete="street-address" placeholder="도로명 주소">
+          </div>
+          <div class="field">
+            <label for="profileAddressDetail">상세주소</label>
+            <input id="profileAddressDetail" type="text" autocomplete="address-line2" placeholder="동·호수 (선택)">
+          </div>
+          <p class="field-error" id="profileStatus" role="status"></p>
+          <div class="mypage-actions">
+            <button type="submit" class="btn btn-primary" id="profileSaveBtn">배송지 저장</button>
+            <button type="button" class="btn btn-ghost" id="logoutBtn">로그아웃</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- 약관 · 정책 -->
+  <div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" hidden>
+    <div class="modal-backdrop" data-close="legal"></div>
+    <div class="modal-panel legal-panel" role="document">
+      <button type="button" class="modal-close" data-close="legal" aria-label="닫기">×</button>
+      <h2 id="legalTitle">이용약관</h2>
+      <div class="legal-body">
+        <article id="termsContent">
+          <p class="legal-meta">시행일 2026-12-18</p>
+          <h3>제1조 (목적)</h3>
+          <p>이 약관은 악마토끼(이하 "회사")가 운영하는 오늘의과일(이하 "쇼핑몰")에서 제공하는 상품 판매 및 관련 서비스의 이용 조건과 절차, 회사와 회원의 권리·의무 및 책임 사항을 규정합니다.</p>
+          <h3>제2조 (정의)</h3>
+          <p>"회원"이란 쇼핑몰에 이메일로 가입하여 쇼핑몰이 제공하는 서비스를 이용하는 자를 말합니다. "비회원"이란 가입 없이 주문하는 자를 말합니다. "상품"이란 쇼핑몰이 판매하는 신선 과일·농산물을 말합니다.</p>
+          <h3>제3조 (약관의 효력과 변경)</h3>
+          <p>이 약관은 쇼핑몰 화면에 게시함으로써 효력이 발생합니다. 회사가 약관을 변경하는 경우 시행일 7일 전(회원에게 불리한 변경은 30일 전)부터 공지하며, 공지 후 계속 이용하면 변경에 동의한 것으로 봅니다.</p>
+          <h3>제4조 (회원가입 및 계정 관리)</h3>
+          <p>회원은 이메일과 비밀번호로 가입하며, 실제 정보를 입력해야 합니다. 계정 정보의 관리 책임은 회원에게 있고, 도용을 알게 된 경우 즉시 회사에 알려야 합니다. 회사는 다음에 해당하면 이용을 제한할 수 있습니다: 타인 정보 도용, 비정상적 주문·결제 반복, 회사 업무 방해.</p>
+          <h3>제5조 (주문과 계약의 성립)</h3>
+          <p>주문은 회원이 상품·옵션·수량·배송지를 확인하고 결제를 완료한 때 성립합니다. 회사는 다음의 경우 주문을 취소할 수 있고, 이미 결제된 금액은 전액 환불합니다: 재고·출고 불가, 배송지 정보 오류, 결제 승인 취소, 가격 표시 오류.</p>
+          <h3>제6조 (결제)</h3>
+          <p>결제는 토스페이먼츠가 제공하는 전자결제 서비스(신용·체크카드, 간편결제, 가상계좌)로 진행됩니다. 가상계좌 주문은 안내된 입금 기한 안에 입금해야 하며, 기한이 지나면 주문이 자동 취소됩니다. 현금영수증·세금계산서 발행이 필요한 경우 고객문의로 요청할 수 있습니다.</p>
+          <h3>제7조 (배송)</h3>
+          <p>배송은 산지(공급처)에서 직접 발송되며, 평일 오전 9시 30분 이전 결제 완료 건은 당일 출고를 원칙으로 합니다. 상품별 마감 시각과 출고일은 상품 상세에 표시된 내용이 우선합니다. 제주·도서산간은 상품에 따라 추가배송비가 발생할 수 있습니다.</p>
+          <h3>제8조 (청약철회 및 환불)</h3>
+          <p>신선식품은 「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항에 따라 단순 변심에 의한 청약철회가 제한됩니다. 상품이 표시·광고와 다르거나 하자가 있는 경우 수령 후 24시간 이내 사진과 함께 연락하면 교환 또는 환불해 드립니다. 자세한 기준은 교환·환불·배송 정책을 따릅니다.</p>
+          <h3>제9조 (회원의 의무)</h3>
+          <p>회원은 주문 시 정확한 배송지·연락처를 입력해야 하며, 입력 오류로 인한 배송 지연·반송은 회원의 부담으로 처리될 수 있습니다. 회사와 제3자의 저작권, 상표권 등 권리를 침해해서는 안 됩니다.</p>
+          <h3>제10조 (책임의 제한)</h3>
+          <p>천재지변, 산지 출고 지연, 택배사 사정 등 회사의 귀책이 없는 사유로 발생한 손해에 대해 회사는 책임을 지지 않습니다. 다만 회사의 고의·중과실이 있는 경우에는 그러하지 않습니다.</p>
+          <h3>제11조 (분쟁 해결)</h3>
+          <p>회사와 회원 간 분쟁은 상호 협의로 해결하며, 협의가 어려운 경우 「전자상거래 등에서의 소비자보호에 관한 법률」 및 공정거래위원회가 고시한 소비자분쟁해결기준에 따릅니다. 관할 법원은 민사소송법에 따릅니다.</p>
+          <h3>사업자 정보</h3>
+          <p>상호 악마토끼 · 대표 이규찬 · 사업자등록번호 560-02-03968 · 고객문의 agmatokki24@gmail.com · 010-9416-9521</p>
+        </article>
+
+        <article id="privacyContent" hidden>
+          <p class="legal-meta">시행일 2026-12-18</p>
+          <p>악마토끼(이하 "회사")는 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고 이와 관련한 고충을 신속하게 처리하기 위해 다음과 같이 개인정보 처리방침을 수립·공개합니다.</p>
+          <h3>1. 수집하는 개인정보 항목과 수집 방법</h3>
+          <ul>
+            <li>회원가입 시: 이메일 주소, 비밀번호(암호화 저장), 이름, 휴대폰 번호</li>
+            <li>주문·배송 시: 받는 분 이름, 휴대폰 번호, 우편번호, 주소, 배송 요청사항</li>
+            <li>결제 시: 결제수단 정보, 결제 승인번호, 거래 일시·금액 (카드번호 전체는 회사가 저장하지 않으며 토스페이먼츠가 처리합니다)</li>
+            <li>자동 수집: 접속 로그, 기기·브라우저 정보, 서비스 이용 기록</li>
+          </ul>
+          <h3>2. 개인정보의 처리 목적</h3>
+          <p>회원 식별 및 로그인, 주문 접수·결제·배송 이행, 고객 문의 응대, 교환·환불 처리, 법령상 의무 이행, 서비스 부정 이용 방지에 사용합니다.</p>
+          <h3>3. 보유 및 이용 기간</h3>
+          <p>회원 정보는 회원 탈퇴 시까지 보유·이용합니다. 다만 관련 법령에 따라 다음 기록은 정해진 기간 보관합니다: 계약 또는 청약철회 등에 관한 기록 5년, 대금 결제 및 재화 공급에 관한 기록 5년, 소비자 불만 또는 분쟁 처리에 관한 기록 3년, 표시·광고에 관한 기록 6개월.</p>
+          <h3>4. 개인정보의 제3자 제공</h3>
+          <p>회사는 원칙적으로 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 서비스 이행을 위해 다음 범위에서 제공합니다.</p>
+          <ul>
+            <li>행운프레시(상품 공급·배송 대행): 받는 분 이름, 휴대폰 번호, 우편번호, 주소, 배송 요청사항, 주문 상품·수량 — 배송 이행 목적</li>
+            <li>토스페이먼츠(결제대행): 결제 승인에 필요한 결제 정보, 주문번호, 결제 금액 — 결제 처리 목적</li>
+          </ul>
+          <h3>5. 개인정보 처리의 위탁</h3>
+          <ul>
+            <li>Supabase Inc. — 회원·주문 데이터베이스 보관 (해외 리전 사용 시 국외 이전)</li>
+            <li>클라우드 호스팅 사업자 — 주문 처리 서버 운영</li>
+            <li>토스페이먼츠 — 전자결제 처리</li>
+          </ul>
+          <h3>6. 이용자의 권리</h3>
+          <p>이용자는 언제든지 자신의 개인정보를 조회·수정하거나 처리 정지를 요청할 수 있습니다. 마이페이지에서 이름·연락처·배송지를 직접 수정할 수 있고, 삭제·정지가 필요한 경우 고객문의로 요청하면 지체 없이 처리합니다.</p>
+          <h3>7. 개인정보의 파기</h3>
+          <p>보유 기간이 지나거나 처리 목적이 달성되면 해당 개인정보를 지체 없이 파기합니다. 전자적 파일은 복구할 수 없는 방법으로 삭제하고, 종이 문서는 분쇄합니다.</p>
+          <h3>8. 쿠키 및 저장소 사용</h3>
+          <p>쇼핑몰은 로그인 유지와 장바구니 보관을 위해 브라우저 저장소(localStorage)와 쿠키를 사용합니다. 브라우저 설정에서 저장소를 차단할 수 있으나, 이 경우 로그인·장바구니 기능이 제한됩니다.</p>
+          <h3>9. 개인정보 보호책임자</h3>
+          <p>성명 이규찬 · 이메일 agmatokki24@gmail.com · 전화 010-9416-9521</p>
+          <h3>10. 고지의 의무</h3>
+          <p>이 방침의 내용이 추가·삭제·수정되는 경우 시행 7일 전부터 쇼핑몰 화면에 공지합니다.</p>
+        </article>
+
+        <article id="policyContent" hidden>
+          <p class="legal-meta">시행일 2026-12-18</p>
+          <h3>1. 배송 안내</h3>
+          <ul>
+            <li>배송은 산지(공급처)에서 직접 발송됩니다.</li>
+            <li>평일 오전 9시 30분 이전 결제 완료 건은 당일 출고를 원칙으로 하며, 상품별 마감 시각과 출고일은 상품 상세 안내가 우선합니다.</li>
+            <li>출고 후 보통 1~2일 안에 도착하며, 택배사 사정에 따라 달라질 수 있습니다.</li>
+            <li>전 상품 무료배송입니다. 제주·도서산간은 상품에 따라 추가배송비가 발생하며, 해당 상품 상세에 금액을 표시합니다.</li>
+            <li>주소·연락처 오류로 반송된 경우 재배송 비용은 주문자 부담입니다.</li>
+          </ul>
+          <h3>2. 교환·반품 신청</h3>
+          <ul>
+            <li>상품에 하자·변질·오배송이 있는 경우 수령 후 24시간 이내에 사진과 함께 고객문의(agmatokki24@gmail.com / 010-9416-9521)로 알려 주세요.</li>
+            <li>확인 후 교환 또는 환불로 처리하며, 하자·오배송의 반품 배송비는 회사가 부담합니다.</li>
+            <li>신선식품 특성상 수령 후 24시간이 지난 뒤에는 상품 상태 확인이 어려워 처리가 제한될 수 있습니다.</li>
+          </ul>
+          <h3>3. 청약철회 제한</h3>
+          <p>「전자상거래 등에서의 소비자보호에 관한 법률」 제17조 제2항에 따라, 시간이 지나 다시 판매하기 어려운 신선식품은 단순 변심에 의한 청약철회가 제한됩니다. 주문 전 상품명·옵션·수량·금액을 확인해 주세요. 다만 상품이 표시·광고 내용과 다르거나 계약 내용과 다르게 이행된 경우에는 수령일부터 3개월 이내, 그 사실을 안 날부터 30일 이내에 청약철회를 할 수 있습니다.</p>
+          <h3>4. 환불 처리</h3>
+          <ul>
+            <li>카드 결제: 취소 승인 후 카드사 정책에 따라 3~5영업일 안에 청구가 취소됩니다.</li>
+            <li>가상계좌: 입금 확인 후 환불 계좌로 이체하며, 처리에 1~3영업일이 걸립니다.</li>
+            <li>간편결제: 해당 간편결제 사업자의 정책에 따라 처리됩니다.</li>
+            <li>부분 환불이 필요한 경우 결제 금액 중 해당 상품 금액을 기준으로 처리합니다.</li>
+          </ul>
+          <h3>5. 주문 취소</h3>
+          <p>출고 전(발주 대기 상태)에는 주문 취소를 요청할 수 있습니다. 출고 이후에는 교환·반품 절차를 따릅니다. 가상계좌 주문은 입금 기한이 지나면 자동으로 취소됩니다.</p>
+          <h3>6. 문의</h3>
+          <p>고객문의: agmatokki24@gmail.com · 010-9416-9521 · 평일 09:00~18:00</p>
+        </article>
       </div>
     </div>
   </div>
