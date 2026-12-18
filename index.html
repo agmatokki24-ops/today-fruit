@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612182020">
+  <link rel="stylesheet" href="styles.css?v=202612182120">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612182020" defer></script>
-  <script src="app.js?v=202612182020" defer></script>
+  <script src="config.js?v=202612182120" defer></script>
+  <script src="app.js?v=202612182120" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -607,7 +607,7 @@
       <button type="button" class="modal-close" data-close="auth" aria-label="닫기">×</button>
       <h2 id="authTitle">로그인</h2>
 
-      <div class="auth-tabs" role="tablist">
+      <div class="auth-tabs" role="tablist" id="authTabs">
         <button type="button" class="auth-tab is-active" id="authTabLogin" role="tab" aria-selected="true">로그인</button>
         <button type="button" class="auth-tab" id="authTabSignup" role="tab" aria-selected="false">회원가입</button>
       </div>
@@ -626,6 +626,7 @@
           <label for="authPassword">비밀번호 <span class="req" aria-hidden="true">*</span></label>
           <input id="authPassword" type="password" autocomplete="current-password" placeholder="6자 이상" required>
         </div>
+        <p class="auth-forgot"><button type="button" class="link-button" id="authForgotBtn">비밀번호를 잊으셨나요?</button></p>
         <div class="field" id="authPasswordConfirmField" hidden>
           <label for="authPasswordConfirm">비밀번호 확인 <span class="req" aria-hidden="true">*</span></label>
           <input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력해 주세요" required>
@@ -691,7 +692,46 @@
       </form>
 
       <p class="auth-foot" id="authSwitchHint">아직 회원이 아니신가요? <button type="button" class="link-button" id="authSwitchLink">회원가입</button></p>
-      <p class="auth-foot muted">가입하면 입력한 이메일로 가입 확인(인증) 메일이 발송되며, 메일의 인증 링크를 누른 뒤 로그인할 수 있습니다. 비밀번호를 잊으셨다면 고객문의로 알려 주세요.</p>
+      <div class="forgot-panel" id="authForgotPanel" hidden>
+        <h3 class="forgot-title">비밀번호 재설정</h3>
+        <p class="forgot-desc">가입한 이메일을 입력해 주세요. 메일로 보내 드린 링크를 누르면 새 비밀번호를 설정할 수 있습니다.</p>
+        <form id="forgotForm" novalidate>
+          <div class="field">
+            <label for="forgotEmail">이메일</label>
+            <input id="forgotEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+          </div>
+          <p class="field-error" id="forgotError" role="alert"></p>
+          <p class="inline-note" id="forgotStatus" role="status"></p>
+          <div class="forgot-actions">
+            <button type="submit" class="btn btn-primary btn-lg" id="forgotSubmitBtn">재설정 메일 받기</button>
+            <button type="button" class="btn btn-ghost" id="forgotBackBtn">로그인으로 돌아가기</button>
+          </div>
+        </form>
+      </div>
+      <p class="auth-foot muted">가입하면 입력한 이메일로 가입 확인(인증) 메일이 발송되며, 메일의 인증 링크를 누른 뒤 로그인할 수 있습니다. 비밀번호를 잊으셨다면 <strong>비밀번호를 잊으셨나요?</strong>로 재설정 메일을 받을 수 있습니다.</p>
+    </div>
+  </div>
+
+  <!-- 비밀번호 재설정 (메일 복귀 링크로 들어온 뒤 새 비밀번호 입력) -->
+  <div class="modal" id="resetPasswordModal" role="dialog" aria-modal="true" aria-labelledby="resetPasswordTitle" hidden>
+    <div class="modal-backdrop" data-close="resetpw"></div>
+    <div class="modal-panel auth-panel" role="document">
+      <button type="button" class="modal-close" data-close="resetpw" aria-label="닫기">×</button>
+      <h2 id="resetPasswordTitle">새 비밀번호 설정</h2>
+      <p class="forgot-desc">메일 링크 확인이 완료되었습니다. 앞으로 사용할 새 비밀번호를 입력해 주세요.</p>
+      <form id="resetPasswordForm" novalidate>
+        <div class="field">
+          <label for="resetNewPassword">새 비밀번호 <span class="req" aria-hidden="true">*</span></label>
+          <input id="resetNewPassword" type="password" autocomplete="new-password" placeholder="6자 이상" maxlength="72" required>
+        </div>
+        <div class="field">
+          <label for="resetNewPasswordConfirm">새 비밀번호 확인 <span class="req" aria-hidden="true">*</span></label>
+          <input id="resetNewPasswordConfirm" type="password" autocomplete="new-password" placeholder="새 비밀번호를 한 번 더 입력해 주세요" maxlength="72" required>
+        </div>
+        <p class="field-error" id="resetPasswordError" role="alert"></p>
+        <p class="inline-note" id="resetPasswordStatus" role="status"></p>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="resetPasswordSubmitBtn">비밀번호 변경</button>
+      </form>
     </div>
   </div>
 
@@ -757,6 +797,22 @@
           <div class="mypage-actions">
             <button type="submit" class="btn btn-primary" id="profileSaveBtn">회원 정보 저장</button>
             <button type="button" class="btn btn-ghost" id="logoutBtn">로그아웃</button>
+          </div>
+        </form>
+        <form class="password-form" id="passwordForm" novalidate>
+          <h4 class="password-subtitle">비밀번호 변경</h4>
+          <p class="field-hint">새 비밀번호는 6자 이상이어야 합니다.</p>
+          <div class="field">
+            <label for="newPassword">새 비밀번호 <span class="req" aria-hidden="true">*</span></label>
+            <input id="newPassword" type="password" autocomplete="new-password" placeholder="6자 이상" maxlength="72" required>
+          </div>
+          <div class="field">
+            <label for="newPasswordConfirm">새 비밀번호 확인 <span class="req" aria-hidden="true">*</span></label>
+            <input id="newPasswordConfirm" type="password" autocomplete="new-password" placeholder="새 비밀번호를 한 번 더 입력해 주세요" maxlength="72" required>
+          </div>
+          <p class="field-error password-status" id="passwordChangeStatus" role="status" aria-live="polite"></p>
+          <div class="mypage-actions">
+            <button type="submit" class="btn btn-primary" id="passwordChangeBtn">비밀번호 변경</button>
           </div>
         </form>
       </section>
@@ -977,6 +1033,28 @@
       <p class="field-error" id="adminCsError" role="alert"></p>
       <ul class="admin-cs-list" id="adminCsList" role="tabpanel" aria-label="문의 목록"></ul>
       <p class="empty-desc" id="adminCsEmpty" hidden>해당 상태의 문의가 없습니다.</p>
+    </div>
+  </div>
+
+  <!-- 관리자 2차 인증 (텔레그램 6자리 인증번호) -->
+  <div class="modal" id="admin2faModal" role="dialog" aria-modal="true" aria-labelledby="admin2faTitle" hidden>
+    <div class="modal-backdrop" data-close="admin2fa"></div>
+    <div class="modal-panel admin-2fa-panel" role="document">
+      <button type="button" class="modal-close" data-close="admin2fa" aria-label="관리자 2차 인증 닫기">×</button>
+      <h2 id="admin2faTitle">관리자 2차 인증</h2>
+      <p class="admin-2fa-desc">관리자 기능을 열려면 텔레그램(<strong>@todayfruit_bot</strong>)으로 받은 <strong>6자리 인증번호</strong>를 입력해 주세요. 인증번호는 5분간 유효합니다.</p>
+      <form id="admin2faForm" novalidate>
+        <div class="field">
+          <label for="admin2faCode">텔레그램 인증번호</label>
+          <input id="admin2faCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6자리 숫자">
+        </div>
+        <p class="field-error" id="admin2faError" role="alert"></p>
+        <p class="inline-note" id="admin2faStatus" role="status"></p>
+        <div class="mypage-actions admin-2fa-actions">
+          <button type="submit" class="btn btn-primary" id="admin2faVerifyBtn">인증하고 계속</button>
+          <button type="button" class="btn btn-outline" id="admin2faResendBtn">인증번호 다시 받기</button>
+        </div>
+      </form>
     </div>
   </div>
 

@@ -53,6 +53,11 @@
   var NOTICE_HIDE_PREFIX = "today_fruit_notice_hide_";
   var NOTICE_HIDE_MS = 24 * 60 * 60 * 1000;
 
+  // 비밀번호 재설정 메일의 복귀 주소 · 관리자 2차 인증 세션 저장 키
+  var PASSWORD_RESET_REDIRECT = "https://todayfruit.co.kr/?reset=1";
+  var ADMIN_2FA_TOKEN_KEY = "admin_2fa_token";
+  var ADMIN_2FA_EXPIRES_KEY = "admin_2fa_expires_at";
+
   // 쿠폰 정책 — migration_coupons.sql · 주문 서버(main.py)와 같은 값
   var COUPON_DISCOUNT = 1000;
   var COUPON_MIN_ORDER = 15000;
@@ -182,6 +187,11 @@
     adminCsFilter: "",
     adminCsInquiries: [],
     adminCsSaving: "",
+    // 관리자 2차 인증(텔레그램 6자리 → 8시간 토큰)
+    admin2faSending: false,
+    admin2faVerifying: false,
+    admin2faResume: "",
+    admin2faPromptPending: false,
     orderCancelling: "",
     // 리뷰
     reviews: [],
@@ -250,6 +260,19 @@
 
   function safeRemove(key) {
     try { localStorage.removeItem(key); } catch (err) { /* 저장 불가 환경 무시 */ }
+  }
+
+  // sessionStorage — 관리자 2차 인증 토큰(탭을 닫으면 사라짐)
+  function sessionGet(key) {
+    try { return window.sessionStorage ? window.sessionStorage.getItem(key) : null; } catch (err) { return null; }
+  }
+
+  function sessionSet(key, value) {
+    try { if (window.sessionStorage) window.sessionStorage.setItem(key, value); } catch (err) { /* 저장 불가 환경 무시 */ }
+  }
+
+  function sessionRemove(key) {
+    try { if (window.sessionStorage) window.sessionStorage.removeItem(key); } catch (err) { /* 저장 불가 환경 무시 */ }
   }
 
   function toast(message) {
@@ -537,6 +560,7 @@
     var search = String((window.location && window.location.search) || "");
     var hash = String((window.location && window.location.hash) || "");
     if (queryParam("payment")) return true;
+    if (queryParam("reset")) return true;
     if (/(^|[?&])(code|type|error|error_code|error_description|access_token|refresh_token)=/i.test(search)) return true;
     if (/(^|[#&])(access_token|refresh_token|provider_token|error_description|type)=/i.test(hash)) return true;
     return false;
@@ -1241,6 +1265,9 @@
   function setAuthMode(mode) {
     state.authMode = mode === "signup" ? "signup" : "login";
     var isSignup = state.authMode === "signup";
+    if (els.authForgotPanel) els.authForgotPanel.hidden = true;
+    if (els.authTabs) els.authTabs.hidden = false;
+    if (els.authForgotBtn) els.authForgotBtn.hidden = isSignup;
     if (els.authTitle) els.authTitle.textContent = isSignup ? "회원가입" : "로그인";
     if (els.authSubmitBtn) els.authSubmitBtn.textContent = isSignup ? "가입하기" : "로그인";
     if (els.authTabLogin) {
@@ -1401,6 +1428,7 @@
         return;
       }
 
+      if (user && !isSignup) state.admin2faPromptPending = true;
       if (user) applyUser(user);
       closeModal(els.authModal, true);
       toast(isSignup ? "가입이 완료되었습니다. 환영합니다!" : "로그인했습니다.");
@@ -1492,6 +1520,244 @@
     });
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 비밀번호 찾기(재설정 메일) · 새 비밀번호 설정 · 마이페이지 변경          */
+  /* ------------------------------------------------------------------ */
+
+  function openForgotPassword() {
+    if (!MODE_HAS_AUTH()) { toast("회원 기능이 아직 설정되지 않았습니다."); return; }
+    var email = String(els.authEmail && els.authEmail.value || "").trim();
+    if (els.forgotEmail) els.forgotEmail.value = email;
+    if (els.forgotError) els.forgotError.textContent = "";
+    if (els.forgotStatus) els.forgotStatus.textContent = "";
+    if (els.forgotSubmitBtn) { els.forgotSubmitBtn.disabled = false; els.forgotSubmitBtn.textContent = "재설정 메일 받기"; }
+    if (els.authForm) els.authForm.hidden = true;
+    if (els.authTabs) els.authTabs.hidden = true;
+    if (els.authSwitchHint) els.authSwitchHint.hidden = true;
+    if (els.authNotice) els.authNotice.hidden = true;
+    if (els.authForgotPanel) els.authForgotPanel.hidden = false;
+    if (els.forgotEmail) els.forgotEmail.focus({ preventScroll: true });
+  }
+
+  function closeForgotPassword() {
+    if (els.authForgotPanel) els.authForgotPanel.hidden = true;
+    if (els.authTabs) els.authTabs.hidden = false;
+    if (els.forgotError) els.forgotError.textContent = "";
+    if (els.forgotStatus) els.forgotStatus.textContent = "";
+    if (!els.authForm) return;
+    els.authForm.hidden = !MODE_HAS_AUTH();
+    if (els.authSwitchHint) els.authSwitchHint.hidden = !MODE_HAS_AUTH();
+    if (els.authNotice) els.authNotice.hidden = MODE_HAS_AUTH();
+  }
+
+  function submitForgotPassword(event) {
+    if (event) event.preventDefault();
+    if (!MODE_HAS_AUTH()) { toast("회원 기능이 아직 설정되지 않았습니다."); return; }
+    var email = String(els.forgotEmail && els.forgotEmail.value || "").trim();
+    if (els.forgotError) els.forgotError.textContent = "";
+    if (els.forgotStatus) els.forgotStatus.textContent = "";
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (els.forgotError) els.forgotError.textContent = "이메일을 정확히 입력해 주세요.";
+      if (els.forgotEmail) els.forgotEmail.focus({ preventScroll: true });
+      return;
+    }
+    if (els.forgotSubmitBtn) { els.forgotSubmitBtn.disabled = true; els.forgotSubmitBtn.textContent = "보내는 중…"; }
+    sb.auth.resetPasswordForEmail(email, { redirectTo: PASSWORD_RESET_REDIRECT }).then(function (res) {
+      if (els.forgotSubmitBtn) { els.forgotSubmitBtn.disabled = false; els.forgotSubmitBtn.textContent = "재설정 메일 받기"; }
+      if (res && res.error) {
+        var message = authErrorMessage(res.error);
+        if (els.forgotError) els.forgotError.textContent = message;
+        toast(message);
+        return;
+      }
+      var okMsg = "재설정 메일을 보냈어요. 메일함의 링크를 눌러 새 비밀번호를 설정해 주세요.";
+      if (els.forgotStatus) els.forgotStatus.textContent = okMsg;
+      toast(okMsg);
+    });
+  }
+
+  function setPasswordStatus(elementId, message, kind) {
+    var el = els[elementId] || $(elementId);
+    if (!el) return;
+    el.textContent = message || "";
+    el.classList.remove("is-error", "is-success");
+    if (message && kind) el.classList.add(kind === "success" ? "is-success" : "is-error");
+  }
+
+  // 마이페이지 > 회원 정보 안 ‘비밀번호 변경’ — 새 비밀번호(6자 이상) + 확인 → updateUser({password})
+  function submitPasswordChange(event) {
+    if (event) event.preventDefault();
+    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login", "mypage"); return; }
+    var pw = String(els.newPassword && els.newPassword.value || "");
+    var pwc = String(els.newPasswordConfirm && els.newPasswordConfirm.value || "");
+    setPasswordStatus("passwordChangeStatus", "", "");
+    if (!pw) {
+      setPasswordStatus("passwordChangeStatus", "새 비밀번호를 입력해 주세요.", "error");
+      toast("새 비밀번호를 입력해 주세요.");
+      if (els.newPassword) els.newPassword.focus({ preventScroll: true });
+      return;
+    }
+    if (pw.length < 6) {
+      setPasswordStatus("passwordChangeStatus", "비밀번호는 6자 이상이어야 합니다.", "error");
+      toast("비밀번호는 6자 이상이어야 합니다.");
+      if (els.newPassword) els.newPassword.focus({ preventScroll: true });
+      return;
+    }
+    if (pw !== pwc) {
+      setPasswordStatus("passwordChangeStatus", "비밀번호가 일치하지 않습니다.", "error");
+      toast("비밀번호가 일치하지 않습니다.");
+      if (els.newPasswordConfirm) els.newPasswordConfirm.focus({ preventScroll: true });
+      return;
+    }
+    if (els.passwordChangeBtn) { els.passwordChangeBtn.disabled = true; els.passwordChangeBtn.textContent = "변경 중…"; }
+    sb.auth.updateUser({ password: pw }).then(function (res) {
+      if (els.passwordChangeBtn) { els.passwordChangeBtn.disabled = false; els.passwordChangeBtn.textContent = "비밀번호 변경"; }
+      if (res && res.error) {
+        var message = authErrorMessage(res.error);
+        setPasswordStatus("passwordChangeStatus", message, "error");
+        toast(message);
+        return;
+      }
+      if (els.newPassword) els.newPassword.value = "";
+      if (els.newPasswordConfirm) els.newPasswordConfirm.value = "";
+      setPasswordStatus("passwordChangeStatus", "비밀번호를 변경했습니다. 다음 로그인부터 새 비밀번호를 사용해 주세요.", "success");
+      toast("비밀번호를 변경했습니다.");
+    });
+  }
+
+  function openResetPasswordModal() {
+    if (els.resetNewPassword) els.resetNewPassword.value = "";
+    if (els.resetNewPasswordConfirm) els.resetNewPasswordConfirm.value = "";
+    if (els.resetPasswordError) els.resetPasswordError.textContent = "";
+    if (els.resetPasswordStatus) els.resetPasswordStatus.textContent = "";
+    if (els.resetPasswordSubmitBtn) { els.resetPasswordSubmitBtn.disabled = false; els.resetPasswordSubmitBtn.textContent = "비밀번호 변경"; }
+    openModal(els.resetPasswordModal);
+  }
+
+  // 메일 복귀 링크로 들어온 세션에서 새 비밀번호 설정 → updateUser({password})
+  function submitResetPassword(event) {
+    if (event) event.preventDefault();
+    if (!MODE_HAS_AUTH()) { toast("회원 기능이 아직 설정되지 않았습니다."); return; }
+    var pw = String(els.resetNewPassword && els.resetNewPassword.value || "");
+    var pwc = String(els.resetNewPasswordConfirm && els.resetNewPasswordConfirm.value || "");
+    if (els.resetPasswordError) els.resetPasswordError.textContent = "";
+    if (els.resetPasswordStatus) els.resetPasswordStatus.textContent = "";
+    if (!pw) {
+      if (els.resetPasswordError) els.resetPasswordError.textContent = "새 비밀번호를 입력해 주세요.";
+      toast("새 비밀번호를 입력해 주세요.");
+      if (els.resetNewPassword) els.resetNewPassword.focus({ preventScroll: true });
+      return;
+    }
+    if (pw.length < 6) {
+      if (els.resetPasswordError) els.resetPasswordError.textContent = "비밀번호는 6자 이상이어야 합니다.";
+      toast("비밀번호는 6자 이상이어야 합니다.");
+      if (els.resetNewPassword) els.resetNewPassword.focus({ preventScroll: true });
+      return;
+    }
+    if (pw !== pwc) {
+      if (els.resetPasswordError) els.resetPasswordError.textContent = "비밀번호가 일치하지 않습니다.";
+      toast("비밀번호가 일치하지 않습니다.");
+      if (els.resetNewPasswordConfirm) els.resetNewPasswordConfirm.focus({ preventScroll: true });
+      return;
+    }
+    if (els.resetPasswordSubmitBtn) { els.resetPasswordSubmitBtn.disabled = true; els.resetPasswordSubmitBtn.textContent = "변경 중…"; }
+    sb.auth.updateUser({ password: pw }).then(function (res) {
+      if (els.resetPasswordSubmitBtn) { els.resetPasswordSubmitBtn.disabled = false; els.resetPasswordSubmitBtn.textContent = "비밀번호 변경"; }
+      if (res && res.error) {
+        var message = authErrorMessage(res.error);
+        if (els.resetPasswordError) els.resetPasswordError.textContent = message;
+        toast(message);
+        return;
+      }
+      if (els.resetNewPassword) els.resetNewPassword.value = "";
+      if (els.resetNewPasswordConfirm) els.resetNewPasswordConfirm.value = "";
+      if (els.resetPasswordStatus) els.resetPasswordStatus.textContent = "비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.";
+      toast("비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.");
+    });
+  }
+
+  function parseHashParams() {
+    var hash = String((window.location && window.location.hash) || "");
+    if (hash.charAt(0) === "#") hash = hash.slice(1);
+    var out = {};
+    if (!hash) return out;
+    hash.split("&").forEach(function (pair) {
+      if (!pair) return;
+      var idx = pair.indexOf("=");
+      var key = idx >= 0 ? pair.slice(0, idx) : pair;
+      var val = idx >= 0 ? pair.slice(idx + 1) : "";
+      try { out[decodeURIComponent(key)] = decodeURIComponent(val.replace(/\+/g, " ")); }
+      catch (err) { out[key] = val; }
+    });
+    return out;
+  }
+
+  function cleanAuthReturnUrl() {
+    if (!window.history || typeof window.history.replaceState !== "function") return;
+    try {
+      window.history.replaceState({}, document.title || "", siteOrigin());
+    } catch (err) { /* 무시 */ }
+  }
+
+  /* 비밀번호 재설정 메일 복귀 — detectSessionInUrl:false 이므로 URL 해시/쿼리에서 직접 토큰을 읽는다.
+       · #access_token=...&refresh_token=...&type=recovery  → setSession
+       · ?reset=1&code=... (또는 type=recovery)             → exchangeCodeForSession
+       · type=recovery&token_hash=...                        → verifyOtp
+     세션을 만든 뒤 #resetPasswordModal 로 새 비밀번호를 받는다. */
+  function handlePasswordRecoveryReturn() {
+    if (!MODE_HAS_AUTH()) return;
+    var hashParams = parseHashParams();
+    var hashType = String(hashParams.type || "").toLowerCase();
+    var queryType = String(queryParam("type") || "").toLowerCase();
+    var type = hashType || queryType;
+    var hashAccessToken = String(hashParams.access_token || "");
+    var code = queryParam("code");
+    var tokenHash = String(hashParams.token_hash || queryParam("token_hash") || "");
+    var resetParam = queryParam("reset");
+    var isHashRecovery = type === "recovery" && !!hashAccessToken;
+    var isCodeRecovery = !!code && (resetParam === "1" || type === "recovery");
+    var isOtpRecovery = type === "recovery" && !!tokenHash;
+    if (!isHashRecovery && !isCodeRecovery && !isOtpRecovery) {
+      if (resetParam === "1" && (queryParam("error") || hashParams.error || hashParams.error_description)) {
+        cleanAuthReturnUrl();
+        toast("비밀번호 재설정 링크가 만료되었거나 올바르지 않습니다. 다시 요청해 주세요.");
+      }
+      return;
+    }
+    var fail = function () {
+      cleanAuthReturnUrl();
+      toast("비밀번호 재설정 링크가 만료되었거나 올바르지 않습니다. 다시 요청해 주세요.");
+      if (els.authModal && els.authModal.hidden) openAuth("login");
+    };
+    var succeed = function (session) {
+      cleanAuthReturnUrl();
+      if (session && session.user) applyUser(session.user);
+      openResetPasswordModal();
+    };
+    var sessionFrom = function (res) {
+      if (res && res.error) { fail(); return; }
+      var data = res && res.data ? res.data : null;
+      var session = data && data.session ? data.session : (data && data.user ? data : null);
+      succeed(session);
+    };
+    try {
+      if (isHashRecovery) {
+        sb.auth.setSession({
+          access_token: hashAccessToken,
+          refresh_token: String(hashParams.refresh_token || "")
+        }).then(sessionFrom);
+      } else if (isCodeRecovery) {
+        if (typeof sb.auth.exchangeCodeForSession !== "function") { fail(); return; }
+        sb.auth.exchangeCodeForSession(code).then(sessionFrom);
+      } else if (isOtpRecovery) {
+        if (typeof sb.auth.verifyOtp !== "function") { fail(); return; }
+        sb.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" }).then(sessionFrom);
+      }
+    } catch (err) {
+      fail();
+    }
+  }
+
   function applyUser(user) {
     state.user = user || null;
     syncAuthUi();
@@ -1570,6 +1836,10 @@
       clearCsState();
       resetAdminCsState();
       resetWithdrawUi();
+      clearAdmin2faToken();
+      state.admin2faResume = "";
+      state.admin2faPromptPending = false;
+      closeModal(els.admin2faModal, true);
       closeModal(els.adminCsModal, true);
       closeModal(els.csModal, true);
       closeModal(els.myPageModal, true);
@@ -1628,7 +1898,11 @@
     clearCsState();
     resetAdminCsState();
     resetWithdrawUi();
+    clearAdmin2faToken();
+    state.admin2faResume = "";
+    state.admin2faPromptPending = false;
     if (els.myAccountEmail) els.myAccountEmail.textContent = "";
+    closeModal(els.admin2faModal, true);
     closeModal(els.adminCsModal, true);
     closeModal(els.csModal, true);
     closeModal(els.myPageModal, true);
@@ -1709,6 +1983,10 @@
           state.user = null; state.profile = null; state.addresses = []; state.orders = [];
           state.checkoutAddressChoice = "manual";
           resetAdminCsState();
+          clearAdmin2faToken();
+          state.admin2faResume = "";
+          state.admin2faPromptPending = false;
+          closeModal(els.admin2faModal, true);
           closeModal(els.adminCsModal, true);
           syncAuthUi(); setReviewFormState(); renderReviews(); renderAddressList();
         } else if (session && session.user) {
@@ -1753,6 +2031,7 @@
       prefillCheckoutFromProfile();
       updateReviewNicknameHint();
       renderMyReferralCode();
+      maybePromptAdmin2faAfterLogin();
     });
   }
 
@@ -3080,13 +3359,16 @@
     return "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
   }
 
-  // 관리자 API 호출 — 로그인 세션의 Access Token 을 Authorization: Bearer 로 보낸다.
+  // 관리자 API 호출 — 로그인 세션의 Access Token 을 Authorization: Bearer 로,
+  // 2차 인증 토큰(sessionStorage 의 admin_2fa_token)을 X-Admin-2FA-Token 헤더로 보낸다.
   function adminCsApi(path, method, body) {
     return sb.auth.getSession().then(function (res) {
       var session = res && res.data ? res.data.session : null;
       var token = session && (session.access_token || "");
       if (!token) throw new Error("로그인 세션이 없습니다.");
       var headers = { "Authorization": "Bearer " + token };
+      var twofa = getAdmin2faToken();
+      if (twofa) headers["X-Admin-2FA-Token"] = twofa;
       var opts = { method: method || "GET", headers: headers };
       if (body !== undefined && body !== null) {
         headers["Content-Type"] = "application/json";
@@ -3102,9 +3384,166 @@
     });
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 관리자 2차 인증(텔레그램 6자리 OTP → 8시간 admin_2fa_token)             */
+  /* ------------------------------------------------------------------ */
+
+  function getAdmin2faToken() {
+    var token = sessionGet(ADMIN_2FA_TOKEN_KEY) || "";
+    if (!token) return "";
+    var exp = sessionGet(ADMIN_2FA_EXPIRES_KEY) || "";
+    if (exp) {
+      var t = Date.parse(exp);
+      if (isFinite(t) && t <= Date.now()) {
+        clearAdmin2faToken();
+        return "";
+      }
+    }
+    return token;
+  }
+
+  function hasValidAdmin2faToken() {
+    return !!getAdmin2faToken();
+  }
+
+  function setAdmin2faToken(token, expiresAt) {
+    sessionSet(ADMIN_2FA_TOKEN_KEY, String(token || ""));
+    if (expiresAt) sessionSet(ADMIN_2FA_EXPIRES_KEY, String(expiresAt));
+    else sessionRemove(ADMIN_2FA_EXPIRES_KEY);
+  }
+
+  function clearAdmin2faToken() {
+    sessionRemove(ADMIN_2FA_TOKEN_KEY);
+    sessionRemove(ADMIN_2FA_EXPIRES_KEY);
+  }
+
+  function isAdmin2faRequired(result) {
+    if (!result || result.status !== 403) return false;
+    var detail = result.body && result.body.detail;
+    if (detail === "admin_2fa_required") return true;
+    return !!(detail && typeof detail === "object" && detail.code === "admin_2fa_required");
+  }
+
+  function syncAdmin2faButtons() {
+    if (els.admin2faResendBtn) {
+      els.admin2faResendBtn.disabled = !!state.admin2faSending;
+      els.admin2faResendBtn.textContent = state.admin2faSending ? "보내는 중…" : "인증번호 다시 받기";
+    }
+    if (els.admin2faVerifyBtn) {
+      els.admin2faVerifyBtn.disabled = !!state.admin2faVerifying;
+      els.admin2faVerifyBtn.textContent = state.admin2faVerifying ? "확인 중…" : "인증하고 계속";
+    }
+  }
+
+  function openAdmin2faGate(autoRequest) {
+    if (els.admin2faCode) els.admin2faCode.value = "";
+    if (els.admin2faError) els.admin2faError.textContent = "";
+    if (els.admin2faStatus) els.admin2faStatus.textContent = "";
+    state.admin2faSending = false;
+    state.admin2faVerifying = false;
+    syncAdmin2faButtons();
+    openModal(els.admin2faModal);
+    if (autoRequest) requestAdmin2faCode();
+  }
+
+  function requestAdmin2faCode() {
+    if (state.admin2faSending) return;
+    if (!MODE_HAS_AUTH() || !state.user) return;
+    state.admin2faSending = true;
+    syncAdmin2faButtons();
+    if (els.admin2faError) els.admin2faError.textContent = "";
+    if (els.admin2faStatus) els.admin2faStatus.textContent = "텔레그램으로 인증번호를 보내는 중…";
+    adminCsApi("/api/admin/2fa/request", "POST", null).then(function (result) {
+      state.admin2faSending = false;
+      syncAdmin2faButtons();
+      if (!result.ok || !result.body || result.body.ok === false) {
+        var detail = result.body && result.body.detail;
+        var message = (detail && (detail.message || detail.code)) || "인증번호를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        if (els.admin2faStatus) els.admin2faStatus.textContent = "";
+        if (els.admin2faError) els.admin2faError.textContent = message;
+        return;
+      }
+      var ttl = Math.round((Number(result.body.expires_in) || 300) / 60) || 5;
+      if (els.admin2faStatus) els.admin2faStatus.textContent = "텔레그램(@todayfruit_bot)으로 6자리 인증번호를 보냈어요. " + ttl + "분 안에 입력해 주세요.";
+      toast("텔레그램으로 인증번호를 보냈습니다.");
+    }).catch(function () {
+      state.admin2faSending = false;
+      syncAdmin2faButtons();
+      if (els.admin2faStatus) els.admin2faStatus.textContent = "";
+      if (els.admin2faError) els.admin2faError.textContent = "인증번호를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    });
+  }
+
+  function submitAdmin2fa(event) {
+    if (event) event.preventDefault();
+    if (state.admin2faVerifying) return;
+    var raw = String(els.admin2faCode && els.admin2faCode.value || "").replace(/\D/g, "");
+    if (!/^\d{6}$/.test(raw)) {
+      if (els.admin2faError) els.admin2faError.textContent = "6자리 숫자 인증번호를 입력해 주세요.";
+      if (els.admin2faCode) els.admin2faCode.focus({ preventScroll: true });
+      return;
+    }
+    if (els.admin2faError) els.admin2faError.textContent = "";
+    state.admin2faVerifying = true;
+    syncAdmin2faButtons();
+    adminCsApi("/api/admin/2fa/verify", "POST", { code: raw }).then(function (result) {
+      state.admin2faVerifying = false;
+      syncAdmin2faButtons();
+      if (!result.ok || !result.body || result.body.ok === false) {
+        var detail = result.body && result.body.detail;
+        var message = (detail && (detail.message || detail.code)) || "인증번호가 올바르지 않습니다. 다시 확인해 주세요.";
+        if (els.admin2faError) els.admin2faError.textContent = message;
+        toast(message);
+        return;
+      }
+      var token = String(result.body.admin_2fa_token || result.body.token || "");
+      if (!token) {
+        if (els.admin2faError) els.admin2faError.textContent = "인증 응답을 확인하지 못했습니다. 다시 시도해 주세요.";
+        return;
+      }
+      setAdmin2faToken(token, result.body.expires_at || "");
+      var resume = state.admin2faResume;
+      state.admin2faResume = "";
+      if (els.admin2faCode) els.admin2faCode.value = "";
+      closeModal(els.admin2faModal);
+      toast("관리자 2차 인증이 완료되었습니다.");
+      if (resume === "admincs") {
+        if (els.adminCsModal && els.adminCsModal.hidden) openAdminCs();
+        else loadAdminInquiries();
+      }
+    }).catch(function () {
+      state.admin2faVerifying = false;
+      syncAdmin2faButtons();
+      if (els.admin2faError) els.admin2faError.textContent = "인증에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+    });
+  }
+
+  // 403 admin_2fa_required → 토큰을 비우고 2차 인증 모달을 다시 띄운다.
+  function handleAdmin2faRequired() {
+    clearAdmin2faToken();
+    state.admin2faResume = "admincs";
+    openAdmin2faGate(true);
+  }
+
+  // 로그인 직후(프로필 로드 후) 관리자인데 유효한 2FA 토큰이 없으면 인증 모달을 연다.
+  function maybePromptAdmin2faAfterLogin() {
+    if (!state.admin2faPromptPending) return;
+    if (!state.profile) return;
+    state.admin2faPromptPending = false;
+    if (!isAdminUser()) return;
+    if (hasValidAdmin2faToken()) return;
+    state.admin2faResume = "";
+    openAdmin2faGate(true);
+  }
+
   function openAdminCs() {
     if (!MODE_HAS_AUTH() || !state.user) { openAuth("login", "mypage"); return; }
     if (!isAdminUser()) { toast("관리자만 사용할 수 있는 메뉴입니다."); return; }
+    if (!hasValidAdmin2faToken()) {
+      state.admin2faResume = "admincs";
+      openAdmin2faGate(true);
+      return;
+    }
     if (els.adminCsError) els.adminCsError.textContent = "";
     syncAdminCsTabs();
     openModal(els.adminCsModal);
@@ -3125,6 +3564,12 @@
     adminCsApi("/api/admin/inquiries" + (filter ? "?status=" + encodeURIComponent(filter) : ""), "GET")
       .then(function (result) {
         if (els.adminCsLoading) els.adminCsLoading.hidden = true;
+        if (isAdmin2faRequired(result)) {
+          state.adminCsInquiries = [];
+          renderAdminInquiries([]);
+          handleAdmin2faRequired();
+          return;
+        }
         if (!result.ok || !result.body || result.body.ok === false) {
           if (els.adminCsError) els.adminCsError.textContent = adminCsErrorText(result);
           state.adminCsInquiries = [];
@@ -3300,6 +3745,10 @@
     }).then(function (result) {
       state.adminCsSaving = "";
       if (btn) { btn.disabled = false; btn.textContent = "답변 저장"; }
+      if (isAdmin2faRequired(result)) {
+        handleAdmin2faRequired();
+        return;
+      }
       if (!result.ok || !result.body || result.body.ok === false) {
         var message = adminCsErrorText(result);
         if (els.adminCsError) els.adminCsError.textContent = message;
@@ -4466,6 +4915,8 @@
       else if (which === "legal") closeModal(els.legalModal);
       else if (which === "cs") closeModal(els.csModal);
       else if (which === "admincs") closeModal(els.adminCsModal);
+      else if (which === "admin2fa") closeModal(els.admin2faModal);
+      else if (which === "resetpw") closeModal(els.resetPasswordModal);
       else if (which === "notice") {
         closeModal(els.noticeModal);
         state.visibleNoticeIds = [];
@@ -4633,6 +5084,17 @@
     if (els.authPassword) els.authPassword.addEventListener("input", function () { updatePasswordMatchError(false); });
     if (els.authPasswordConfirm) els.authPasswordConfirm.addEventListener("input", function () { updatePasswordMatchError(false); });
     els.authForm.addEventListener("submit", submitAuth);
+    // 비밀번호 찾기(재설정 메일) · 마이페이지 비밀번호 변경 · 새 비밀번호 설정
+    if (els.authForgotBtn) els.authForgotBtn.addEventListener("click", openForgotPassword);
+    if (els.forgotForm) els.forgotForm.addEventListener("submit", submitForgotPassword);
+    if (els.forgotBackBtn) {
+      els.forgotBackBtn.addEventListener("click", function () {
+        closeForgotPassword();
+        if (els.authEmail) els.authEmail.focus({ preventScroll: true });
+      });
+    }
+    if (els.passwordForm) els.passwordForm.addEventListener("submit", submitPasswordChange);
+    if (els.resetPasswordForm) els.resetPasswordForm.addEventListener("submit", submitResetPassword);
     els.authPhone.addEventListener("input", function () {
       var digits = els.authPhone.value.replace(/[^0-9]/g, "").slice(0, 11);
       els.authPhone.value = digits.length > 7
@@ -4782,6 +5244,14 @@
         var saveBtn = event.target.closest("[data-admin-save]");
         if (!saveBtn) return;
         saveAdminInquiry(saveBtn.getAttribute("data-admin-save") || "", saveBtn);
+      });
+    }
+    // 관리자 2차 인증 모달 (텔레그램 6자리 인증번호)
+    if (els.admin2faForm) els.admin2faForm.addEventListener("submit", submitAdmin2fa);
+    if (els.admin2faResendBtn) els.admin2faResendBtn.addEventListener("click", requestAdmin2faCode);
+    if (els.admin2faCode) {
+      els.admin2faCode.addEventListener("input", function () {
+        els.admin2faCode.value = String(els.admin2faCode.value || "").replace(/\D/g, "").slice(0, 6);
       });
     }
 
@@ -4947,12 +5417,14 @@
       "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
       "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authPasswordConfirmField", "authPasswordConfirm", "authPasswordMatchError", "authName", "authPhone",
       "authNameField", "authNicknameField", "authNickname", "authReferralField", "authReferralCode", "authPhoneField", "authSubmitBtn", "authError", "authVerifyBox", "authVerifyText", "authResendBtn", "authNotice", "authSwitchHint",
-      "authTabLogin", "authTabSignup",
+      "authTabLogin", "authTabSignup", "authTabs", "authForgotBtn", "authForgotPanel", "forgotForm", "forgotEmail", "forgotError", "forgotStatus", "forgotSubmitBtn", "forgotBackBtn",
+      "resetPasswordModal", "resetPasswordForm", "resetNewPassword", "resetNewPasswordConfirm", "resetPasswordError", "resetPasswordStatus", "resetPasswordSubmitBtn",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
       "authAgreeFields", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
       "myReferralCode", "copyReferralCodeBtn", "myCouponsList", "myCouponsEmpty", "myCouponsLoading",
       "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
+      "passwordForm", "newPassword", "newPasswordConfirm", "passwordChangeStatus", "passwordChangeBtn",
       "myMarketingAgreed", "myMarketingAgreedAt", "marketingSaveBtn", "marketingStatus",
       "withdrawBtn", "withdrawConfirmBox", "withdrawAgree", "withdrawError", "withdrawConfirmBtn", "withdrawCancelBtn",
       "addressList", "addressEmpty", "addressLoading", "addressForm", "addAddressBtn",
@@ -4969,6 +5441,7 @@
       "adminCsButton", "adminCsOpenMyPage", "myAdminSection", "adminCsModal",
       "adminCsTabAll", "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
       "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
+      "admin2faModal", "admin2faForm", "admin2faCode", "admin2faError", "admin2faStatus", "admin2faVerifyBtn", "admin2faResendBtn",
       "noticeModal", "noticeTitle", "noticeList", "noticeHideTodayBtn", "noticeCloseBtn",
       "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizPhoneClosed", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });
@@ -4991,6 +5464,7 @@
     renderPaymentMethods();
     renderCart();
     restoreSession();
+    handlePasswordRecoveryReturn();
     loadProducts();
     handlePaymentReturn();
     loadNotices(redirectContext);

@@ -1769,3 +1769,29 @@ a { color: inherit; }
 @media (max-width: 380px) {
   .notice-actions { grid-template-columns: 1fr; }
 }
+
+/* ---------- 비밀번호 변경·재설정 · 관리자 2차 인증(텔레그램) ---------- */
+.auth-forgot { margin: 6px 0 0; text-align: right; }
+.auth-forgot[hidden] { display: none; }
+.forgot-panel { margin-top: 4px; }
+.forgot-title { font-size: 16px; font-weight: 800; margin: 0 0 6px; color: var(--ink); }
+.forgot-desc { margin: 0 0 12px; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+.forgot-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.forgot-actions .btn { flex: 1 1 160px; }
+#forgotStatus, #forgotError, #resetPasswordStatus, #resetPasswordError, #passwordChangeStatus, #admin2faStatus, #admin2faError { min-height: 0; }
+#forgotStatus:empty, #resetPasswordStatus:empty, #passwordChangeStatus:empty, #admin2faStatus:empty { display: none; }
+#forgotStatus, #resetPasswordStatus, #admin2faStatus { margin-top: 8px; color: var(--leaf); font-weight: 700; font-size: 12.5px; line-height: 1.55; word-break: keep-all; }
+.password-form { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.password-subtitle { font-size: 13.5px; font-weight: 800; margin: 0 0 4px; color: var(--ink); }
+.password-form .field-hint { margin: 0 0 8px; }
+.password-status { margin-top: 8px; font-weight: 700; }
+.password-status.is-success { color: var(--leaf); }
+.password-status.is-error { color: var(--danger); }
+.admin-2fa-panel { max-width: 440px; width: 100%; padding: 26px 22px 24px; }
+.admin-2fa-panel h2 { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+.admin-2fa-desc { margin: 0 0 14px; font-size: 12.5px; line-height: 1.65; color: var(--ink-soft); word-break: keep-all; }
+.admin-2fa-desc strong { color: var(--ink); }
+#admin2faCode { letter-spacing: 0.25em; font-size: 18px; font-weight: 800; text-align: center; }
+.admin-2fa-actions { margin-top: 12px; }
+#admin2faError { margin-top: 8px; }
+
