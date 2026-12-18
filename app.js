@@ -971,6 +971,30 @@
     return msg || "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
   }
 
+  function updatePasswordMatchError(force) {
+    if (!els.authPasswordMatchError) return true;
+    if (state.authMode !== "signup") {
+      els.authPasswordMatchError.textContent = "";
+      els.authPasswordMatchError.hidden = true;
+      return true;
+    }
+    var pw = String(els.authPassword && els.authPassword.value || "");
+    var pwc = String(els.authPasswordConfirm && els.authPasswordConfirm.value || "");
+    if (!pwc && !force) {
+      els.authPasswordMatchError.textContent = "";
+      els.authPasswordMatchError.hidden = true;
+      return true;
+    }
+    if (pw !== pwc || (force && !pwc)) {
+      els.authPasswordMatchError.textContent = "비밀번호가 일치하지 않습니다.";
+      els.authPasswordMatchError.hidden = false;
+      return false;
+    }
+    els.authPasswordMatchError.textContent = "";
+    els.authPasswordMatchError.hidden = true;
+    return true;
+  }
+
   function setAuthMode(mode) {
     state.authMode = mode === "signup" ? "signup" : "login";
     var isSignup = state.authMode === "signup";
@@ -984,6 +1008,9 @@
       els.authTabSignup.classList.toggle("is-active", isSignup);
       els.authTabSignup.setAttribute("aria-selected", String(isSignup));
     }
+    if (els.authPasswordConfirmField) els.authPasswordConfirmField.hidden = !isSignup;
+    if (els.authPasswordConfirm) els.authPasswordConfirm.value = "";
+    if (els.authPasswordMatchError) { els.authPasswordMatchError.textContent = ""; els.authPasswordMatchError.hidden = true; }
     if (els.authNameField) els.authNameField.hidden = !isSignup;
     if (els.authNicknameField) els.authNicknameField.hidden = !isSignup;
     if (els.authPhoneField) els.authPhoneField.hidden = !isSignup;
@@ -1031,6 +1058,13 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setAuthError("이메일 형식을 확인해 주세요."); return; }
     if (password.length < 6) { setAuthError("비밀번호는 6자 이상이어야 합니다."); return; }
     if (isSignup) {
+      var passwordConfirm = String(els.authPasswordConfirm && els.authPasswordConfirm.value || "");
+      if (!passwordConfirm || password !== passwordConfirm) {
+        updatePasswordMatchError(true);
+        setAuthError("비밀번호가 일치하지 않습니다.");
+        if (els.authPasswordConfirm) els.authPasswordConfirm.focus({ preventScroll: true });
+        return;
+      }
       if (name.length < 2) { setAuthError("이름을 2자 이상 입력해 주세요."); return; }
       if (!nickname) { setAuthError("닉네임을 입력해 주세요. 리뷰에 일부가 가려져 표시됩니다."); return; }
       if (nicknameLength(nickname) < 2 || nicknameLength(nickname) > 20) {
@@ -2729,9 +2763,7 @@
     if (!opt.toss && !data.depositorName) {
       errors.depositorName = "입금자명을 입력해 주세요.";
     }
-    if (!data.agreeTerms) errors.agreeTerms = "이용약관에 동의해 주세요.";
-    if (!data.agreePrivacy) errors.agreePrivacy = "개인정보 수집·이용 및 제3자 제공에 동의해 주세요.";
-    if (!data.agreePolicy) errors.agreePolicy = "교환·환불·배송 정책 확인에 동의해 주세요.";
+    if (!data.agreePolicy) errors.agreePolicy = "주문 확인 및 교환·환불·배송 정책에 동의해 주세요.";
     return errors;
   }
 
@@ -3496,6 +3528,8 @@
     });
     els.authTabLogin.addEventListener("click", function () { setAuthMode("login"); });
     els.authTabSignup.addEventListener("click", function () { setAuthMode("signup"); });
+    if (els.authPassword) els.authPassword.addEventListener("input", function () { updatePasswordMatchError(false); });
+    if (els.authPasswordConfirm) els.authPasswordConfirm.addEventListener("input", function () { updatePasswordMatchError(false); });
     els.authForm.addEventListener("submit", submitAuth);
     els.authPhone.addEventListener("input", function () {
       var digits = els.authPhone.value.replace(/[^0-9]/g, "").slice(0, 11);
@@ -3780,7 +3814,7 @@
       "checkoutModal", "checkoutStep", "checkoutTitle", "orderForm", "checkoutItems", "checkoutSubtotal",
       "checkoutTotal", "postcodeBtn", "postcodeNote", "paymentMethods", "paymentNote", "depositorField",
       "depositorName", "depositBox", "payBank", "payAccount", "payHolder", "payAmount", "copyAccountBtn",
-      "payInfoBox", "agreeTerms", "agreePrivacy", "agreePolicy", "formFootNote",
+      "payInfoBox", "agreePolicy", "formFootNote",
       "submitOrderBtn", "confirmStep", "confirmSuccess", "confirmFail", "confirmTitle", "confirmSubtitle",
       "orderNumber", "confirmDepositBox", "confirmAccount", "confirmHolder", "confirmAmount", "confirmDepositor",
       "confirmPaymentBox", "confirmPaymentMethod", "confirmPaidAmount", "confirmPaymentStatus",
@@ -3791,7 +3825,7 @@
       "customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail",
       "customerRequest", "confirmCopyAccount",
       "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
-      "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authName", "authPhone",
+      "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authPasswordConfirmField", "authPasswordConfirm", "authPasswordMatchError", "authName", "authPhone",
       "authNameField", "authNicknameField", "authNickname", "authPhoneField", "authSubmitBtn", "authError", "authNotice", "authSwitchHint",
       "authTabLogin", "authTabSignup",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",

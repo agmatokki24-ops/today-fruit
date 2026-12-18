@@ -16,14 +16,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181255">
+  <link rel="stylesheet" href="styles.css?v=202612181300">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181255" defer></script>
-  <script src="app.js?v=202612181255" defer></script>
+  <script src="config.js?v=202612181300" defer></script>
+  <script src="app.js?v=202612181300" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -421,22 +421,10 @@
           </fieldset>
 
           <fieldset class="form-section agree-section">
-            <legend>약관 동의</legend>
-            <label class="agree">
-              <input type="checkbox" id="agreeTerms">
-              <span>만 14세 이상이며, <button type="button" class="link-button" data-legal="terms">이용약관</button>에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
-            </label>
-            <p class="field-error" data-error-for="agreeTerms"></p>
-
-            <label class="agree">
-              <input type="checkbox" id="agreePrivacy">
-              <span>주문 접수·배송·결제를 위한 <button type="button" class="link-button" data-legal="privacy">개인정보 수집·이용 및 제3자 제공</button>에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
-            </label>
-            <p class="field-error" data-error-for="agreePrivacy"></p>
-
+            <legend>주문 확인 및 결제 동의</legend>
             <label class="agree">
               <input type="checkbox" id="agreePolicy">
-              <span><button type="button" class="link-button" data-legal="policy">교환·환불·배송 정책</button>을 확인했으며, 신선식품의 청약철회 제한을 안내받았습니다. <span class="req" aria-hidden="true">*</span></span>
+              <span>주문 상품·결제 금액과 <button type="button" class="link-button" data-legal="policy">교환·환불·배송 정책</button>(신선식품 청약철회 제한)을 확인했으며, 결제 진행에 동의합니다. <span class="req" aria-hidden="true">*</span></span>
             </label>
             <p class="field-error" data-error-for="agreePolicy"></p>
           </fieldset>
@@ -573,6 +561,11 @@
         <div class="field">
           <label for="authPassword">비밀번호</label>
           <input id="authPassword" type="password" autocomplete="current-password" placeholder="6자 이상" required>
+        </div>
+        <div class="field" id="authPasswordConfirmField" hidden>
+          <label for="authPasswordConfirm">비밀번호 확인 <span class="req" aria-hidden="true">*</span></label>
+          <input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력해 주세요">
+          <p class="field-error" id="authPasswordMatchError" role="alert" hidden></p>
         </div>
         <div class="field" id="authNameField" hidden>
           <label for="authName">이름</label>
