@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612181620">
+  <link rel="stylesheet" href="styles.css?v=202612181630">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612181620" defer></script>
-  <script src="app.js?v=202612181620" defer></script>
+  <script src="config.js?v=202612181630" defer></script>
+  <script src="app.js?v=202612181630" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -583,16 +583,16 @@
 
       <form id="authForm" novalidate>
         <div class="field">
-          <label for="authEmail">이메일</label>
+          <label for="authEmail">이메일 <span class="req" aria-hidden="true">*</span></label>
           <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" inputmode="email" required>
         </div>
         <div class="field">
-          <label for="authPassword">비밀번호</label>
+          <label for="authPassword">비밀번호 <span class="req" aria-hidden="true">*</span></label>
           <input id="authPassword" type="password" autocomplete="current-password" placeholder="6자 이상" required>
         </div>
         <div class="field" id="authPasswordConfirmField" hidden>
           <label for="authPasswordConfirm">비밀번호 확인 <span class="req" aria-hidden="true">*</span></label>
-          <input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력해 주세요">
+          <input id="authPasswordConfirm" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력해 주세요" required>
           <p class="field-error" id="authPasswordMatchError" role="alert" hidden></p>
         </div>
         <div class="field" id="authNameField" hidden>
@@ -610,8 +610,8 @@
           <p class="field-hint">친구가 알려 준 추천인 코드를 입력하세요. 가입하면 <strong>첫 가입 1,000원 쿠폰</strong>이 바로 발급되고, 친구는 회원님의 첫 결제 완료 시 <strong>1,000원 추천 감사 쿠폰</strong>을 받습니다. (둘 다 15,000원 이상 주문 시 사용 가능)</p>
         </div>
         <div class="field" id="authPhoneField" hidden>
-          <label for="authPhone">휴대폰 번호</label>
-          <input id="authPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
+          <label for="authPhone">휴대폰 번호 <span class="req" aria-hidden="true">*</span></label>
+          <input id="authPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13" required>
         </div>
         <div id="authAddressFields" hidden>
           <div class="field">

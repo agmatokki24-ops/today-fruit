@@ -1019,13 +1019,17 @@
       els.authTabSignup.setAttribute("aria-selected", String(isSignup));
     }
     if (els.authPasswordConfirmField) els.authPasswordConfirmField.hidden = !isSignup;
-    if (els.authPasswordConfirm) els.authPasswordConfirm.value = "";
+    if (els.authPasswordConfirm) {
+      els.authPasswordConfirm.value = "";
+      els.authPasswordConfirm.required = isSignup;
+    }
     if (els.authPasswordMatchError) { els.authPasswordMatchError.textContent = ""; els.authPasswordMatchError.hidden = true; }
     if (els.authNameField) els.authNameField.hidden = !isSignup;
     if (els.authNicknameField) els.authNicknameField.hidden = !isSignup;
     if (els.authReferralField) els.authReferralField.hidden = !isSignup;
     if (els.authReferralCode && !isSignup) els.authReferralCode.value = "";
     if (els.authPhoneField) els.authPhoneField.hidden = !isSignup;
+    if (els.authPhone) els.authPhone.required = isSignup;
     if (els.authAddressFields) els.authAddressFields.hidden = !isSignup;
     if (els.authAgreeFields) els.authAgreeFields.hidden = !isSignup;
     if (els.authPostcodeNote) els.authPostcodeNote.hidden = true;
@@ -1068,8 +1072,26 @@
     var marketingAgreed = !!(els.authAgreeMarketing && els.authAgreeMarketing.checked);
     var referralCode = normalizeReferralCode(els.authReferralCode && els.authReferralCode.value || "");
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setAuthError("이메일 형식을 확인해 주세요."); return; }
-    if (password.length < 6) { setAuthError("비밀번호는 6자 이상이어야 합니다."); return; }
+    if (!email) {
+      setAuthError("이메일을 입력해 주세요.");
+      if (els.authEmail) els.authEmail.focus({ preventScroll: true });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAuthError("이메일 형식을 확인해 주세요.");
+      if (els.authEmail) els.authEmail.focus({ preventScroll: true });
+      return;
+    }
+    if (!password) {
+      setAuthError("비밀번호를 입력해 주세요.");
+      if (els.authPassword) els.authPassword.focus({ preventScroll: true });
+      return;
+    }
+    if (password.length < 6) {
+      setAuthError("비밀번호는 6자 이상이어야 합니다.");
+      if (els.authPassword) els.authPassword.focus({ preventScroll: true });
+      return;
+    }
     if (isSignup) {
       var passwordConfirm = String(els.authPasswordConfirm && els.authPasswordConfirm.value || "");
       if (!passwordConfirm || password !== passwordConfirm) {
@@ -1086,8 +1108,11 @@
       if (referralCode && !/^[A-Z0-9]{8}$/.test(referralCode)) {
         setAuthError("추천인 코드는 영문 대문자와 숫자 8자리입니다. (예: K7M2QX9A)"); return;
       }
-      if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone.replace(/\s/g, ""))) {
-        setAuthError("휴대폰 번호 형식으로 입력해 주세요. (예: 010-1234-5678)"); return;
+      var phoneCompact = phone.replace(/[\s-]/g, "");
+      if (!phone || !/^01[016789]\d{7,8}$/.test(phoneCompact) || !/^[0-9\s-]+$/.test(phone)) {
+        setAuthError("휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)");
+        if (els.authPhone) els.authPhone.focus({ preventScroll: true });
+        return;
       }
       if (!/^\d{5}$/.test(postal)) { setAuthError("우편번호 5자리를 입력해 주세요."); return; }
       if (address.length < 5) { setAuthError("주소를 입력해 주세요."); return; }
