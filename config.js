@@ -16,7 +16,7 @@ window.TODAY_FRUIT_CONFIG = {
        * 브리프 기본값은 토스 공식 문서의 테스트 키(결제창 연동용)입니다.
        * 실결제 전에는 전자결제 신청 후 발급되는 live_ck_… 로 바꾸세요.
      apiBaseUrl: 주문 서버 주소(예: https://todayfruit-order.fly.dev).
-       * 결제 승인과 행운프레시 자동 발주는 이 서버가 처리합니다.
+       * 결제 승인과 공급처 자동 주문은 이 서버가 처리합니다.
        * 비워 두면 카드 결제가 꺼지고 무통장입금으로만 주문됩니다. */
   tossClientKey: "live_ck_c19FA60CNxuEhc1POsqKNZp0vUlxn1iwR2",
   apiBaseUrl: "https://api.todayfruit.co.kr",

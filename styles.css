@@ -1470,7 +1470,7 @@ a { color: inherit; }
   box-shadow: 0 0 0 3px rgba(244, 113, 43, 0.13);
 }
 
-/* 문의 유형별 안내 (행운프레시 CS 규정) */
+/* 문의 유형별 안내 (공급처 CS 규정) */
 .cs-rule {
   margin: 0 0 16px; padding: 13px 15px;
   border: 1px solid #f0d6b4; border-radius: 12px;

@@ -94,7 +94,7 @@
     closed: "종료"
   };
 
-  // 슬롯 순서 = 행운프레시 CS 규정의 사진 3종(운송장 → 전체 → 문제)
+  // 슬롯 순서 = 공급처 CS 규정의 사진 3종(운송장 → 전체 → 문제)
   var CS_PHOTO_SLOTS = [
     { key: "waybill", input: "csPhotoWaybill", preview: "csPhotoWaybillPreview", label: "운송장 사진" },
     { key: "all", input: "csPhotoAll", preview: "csPhotoAllPreview", label: "전체 사진" },
@@ -104,7 +104,7 @@
   var CS_MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 버킷 file_size_limit(5MB)와 같은 값
   var CS_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 
-  /* 문의 유형별 안내 — 행운프레시 CS 규정
+  /* 문의 유형별 안내 — 공급처 CS 규정
        (24시간 접수 / 사진 3장 / 부분 환불·자체 폐기·임의 반송 금지 /
         영업일 오전 10시 취소 마감 / 송장 미입력≠미출고) */
   var CS_RULES = {
@@ -469,7 +469,7 @@
 
   /*
    * 장바구니 항목(lines)을 배송 권역으로 보낼 때의 추가배송비·배송 불가 상품을 계산한다.
-   * 행운프레시 OPEN API 의 제주·도서산간 추가배송비는 상품(product) 단위 필드이므로
+   * 공급처 OPEN API 의 제주·도서산간 추가배송비는 상품(product) 단위 필드이므로
    * 같은 상품의 여러 옵션·수량을 담아도 상품 1개당 1회만 부과한다.
    */
   function computeShippingForLines(lines, region) {
@@ -4845,7 +4845,7 @@
 
     if (els.refundTitle) els.refundTitle.textContent = "산지 품절로 결제가 자동 취소되었습니다";
     if (els.refundMessage) {
-      els.refundMessage.textContent = "방금 산지(행운프레시)에서 해당 상품이 품절·판매중단되어 결제가 즉시 자동 취소(환불)되었습니다. " +
+      els.refundMessage.textContent = "방금 주문하신 상품이 산지 품절·판매중단되어 결제가 즉시 자동 취소(환불)되었습니다. " +
         "사용한 쿠폰이 있었다면 함께 복구되었습니다." +
         (vendor.refundReason ? " (사유: " + vendor.refundReason + ")" : "");
     }
