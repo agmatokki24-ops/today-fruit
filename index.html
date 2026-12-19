@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612191723">
+  <link rel="stylesheet" href="styles.css?v=202612191936">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612191723" defer></script>
-  <script src="app.js?v=202612191723" defer></script>
+  <script src="config.js?v=202612191936" defer></script>
+  <script src="app.js?v=202612191936" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -541,10 +541,10 @@
             <p class="confirm-address sub" id="confirmRequest" hidden></p>
           </div>
 
-          <div class="confirm-actions">
+          <div class="confirm-actions" id="confirmActions">
             <button type="button" class="btn btn-primary btn-lg" id="goMyPageBtn" hidden>주문 내역 보기</button>
             <button type="button" class="btn btn-primary btn-lg" id="sendOrderBtn" hidden>판매자에게 주문서 보내기</button>
-            <button type="button" class="btn btn-ghost btn-lg" id="copyOrderBtn">주문 내용 복사</button>
+            <button type="button" class="btn btn-ghost btn-lg" id="copyOrderBtn" hidden>주문 내용 복사</button>
           </div>
           <p class="webhook-status" id="webhookStatus" hidden></p>
           <p class="confirm-help" id="confirmMailHelp">메일 앱이 열리지 않으면 '주문 내용 복사'로 내용을 복사해 <a href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> 또는 전화(070-8098-2442)로 보내 주세요.</p>
@@ -691,7 +691,6 @@
         <button type="submit" class="btn btn-primary btn-lg btn-block" id="authSubmitBtn">로그인</button>
       </form>
 
-      <p class="auth-foot" id="authSwitchHint">아직 회원이 아니신가요? <button type="button" class="link-button" id="authSwitchLink">회원가입</button></p>
       <div class="forgot-panel" id="authForgotPanel" hidden>
         <h3 class="forgot-title">비밀번호 재설정</h3>
         <p class="forgot-desc">가입한 이메일을 입력해 주세요. 메일로 보내 드린 링크를 누르면 새 비밀번호를 설정할 수 있습니다.</p>
@@ -746,9 +745,8 @@
       <section class="mypage-section mypage-admin" id="myAdminSection" hidden>
         <div class="section-head">
           <h3>관리자</h3>
-          <button type="button" class="btn btn-primary btn-compact" id="adminCsOpenMyPage">관리자 CS</button>
         </div>
-        <p class="field-hint">고객 1:1 문의를 조회하고 답변·상태를 변경할 수 있습니다.</p>
+        <p class="field-hint">고객 1:1 문의는 상단 헤더의 <strong>관리자 CS</strong> 버튼에서 조회하고 답변·상태를 변경할 수 있습니다.</p>
       </section>
 
       <section class="mypage-section">
@@ -826,9 +824,7 @@
         </label>
         <p class="field-hint" id="myMarketingAgreedAt"></p>
         <p class="field-hint" id="marketingStatus" role="status"></p>
-        <div class="mypage-actions">
-          <button type="button" class="btn btn-primary" id="marketingSaveBtn">마케팅 수신 설정 저장</button>
-        </div>
+        <p class="field-hint">마케팅 수신 설정은 위 <strong>회원 정보 저장</strong> 버튼을 누르면 함께 저장됩니다.</p>
       </section>
 
       <section class="mypage-section">

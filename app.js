@@ -1299,11 +1299,6 @@
     if (els.authAddressFields) els.authAddressFields.hidden = !isSignup;
     if (els.authAgreeFields) els.authAgreeFields.hidden = !isSignup;
     if (els.authPostcodeNote) els.authPostcodeNote.hidden = true;
-    if (els.authSwitchHint) {
-      els.authSwitchHint.innerHTML = isSignup
-        ? '이미 회원이신가요? <button type="button" class="link-button" id="authSwitchLink">로그인</button>'
-        : '아직 회원이 아니신가요? <button type="button" class="link-button" id="authSwitchLink">회원가입</button>';
-    }
     if (els.authPassword) els.authPassword.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
     hideAuthVerifyBox();
     if (els.authError) els.authError.textContent = "";
@@ -1315,7 +1310,6 @@
 
     if (els.authNotice) els.authNotice.hidden = MODE_HAS_AUTH();
     if (els.authForm) els.authForm.hidden = !MODE_HAS_AUTH();
-    if (els.authSwitchHint) els.authSwitchHint.hidden = !MODE_HAS_AUTH();
     openModal(els.authModal);
     if (MEMBER_MODE && els.authEmail) els.authEmail.focus({ preventScroll: true });
   }
@@ -1539,7 +1533,6 @@
     if (els.forgotSubmitBtn) { els.forgotSubmitBtn.disabled = false; els.forgotSubmitBtn.textContent = "재설정 메일 받기"; }
     if (els.authForm) els.authForm.hidden = true;
     if (els.authTabs) els.authTabs.hidden = true;
-    if (els.authSwitchHint) els.authSwitchHint.hidden = true;
     if (els.authNotice) els.authNotice.hidden = true;
     if (els.authForgotPanel) els.authForgotPanel.hidden = false;
     if (els.forgotEmail) els.forgotEmail.focus({ preventScroll: true });
@@ -1552,7 +1545,6 @@
     if (els.forgotStatus) els.forgotStatus.textContent = "";
     if (!els.authForm) return;
     els.authForm.hidden = !MODE_HAS_AUTH();
-    if (els.authSwitchHint) els.authSwitchHint.hidden = !MODE_HAS_AUTH();
     if (els.authNotice) els.authNotice.hidden = MODE_HAS_AUTH();
   }
 
@@ -1811,7 +1803,7 @@
     return !!(state.user && state.profile && state.profile.role === "admin");
   }
 
-  // 관리자(profile.role === 'admin')에게만 헤더·마이페이지 상단의 '관리자 CS' 버튼을 노출한다.
+  // 관리자(profile.role === 'admin')에게만 헤더의 '관리자 CS' 버튼과 마이페이지 관리자 안내 섹션을 노출한다.
   function syncAdminUi() {
     var show = isAdminUser();
     if (els.adminCsButton) els.adminCsButton.hidden = !show;
@@ -2138,38 +2130,6 @@
     if (els.myMarketingAgreedAt) els.myMarketingAgreedAt.textContent = marketingAgreedHintText(profile);
   }
 
-  function saveMarketing() {
-    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login"); return; }
-    var agreed = !!(els.myMarketingAgreed && els.myMarketingAgreed.checked);
-    var agreedAt = agreed ? new Date().toISOString() : null;
-    if (els.marketingSaveBtn) { els.marketingSaveBtn.disabled = true; els.marketingSaveBtn.textContent = "저장 중…"; }
-    if (els.marketingStatus) els.marketingStatus.textContent = "";
-
-    sb.from("profiles")
-      .update({ marketing_agreed: agreed, marketing_agreed_at: agreedAt })
-      .eq("id", state.user.id)
-      .then(function (res) {
-        if (els.marketingSaveBtn) { els.marketingSaveBtn.disabled = false; els.marketingSaveBtn.textContent = "마케팅 수신 설정 저장"; }
-        if (res && res.error) {
-          if (els.marketingStatus) {
-            els.marketingStatus.textContent = "저장하지 못했습니다. " + (res.error.message || "잠시 후 다시 시도해 주세요.");
-          }
-          return;
-        }
-        state.profile = Object.assign({}, state.profile || {}, {
-          marketing_agreed: agreed,
-          marketing_agreed_at: agreedAt
-        });
-        renderMarketingAgreedHint(state.profile);
-        if (els.marketingStatus) {
-          els.marketingStatus.textContent = agreed
-            ? "마케팅 정보 수신에 동의했습니다."
-            : "마케팅 정보 수신 동의를 철회했습니다. 서비스 이용에는 제한이 없습니다.";
-        }
-        toast(agreed ? "마케팅 정보 수신에 동의했습니다." : "마케팅 정보 수신 동의를 철회했습니다.");
-      });
-  }
-
   function prefillCheckoutFromProfile() {
     if (!state.profile || !els.customerName) return;
     if (!els.customerName.value && state.profile.name) els.customerName.value = state.profile.name;
@@ -2185,6 +2145,8 @@
     if (el) el.textContent = message || "";
   }
 
+  // 회원 정보(이름·닉네임·휴대폰)와 마케팅 정보 수신 동의를 '회원 정보 저장' 한 번으로 함께 저장한다.
+  // 마케팅 동의 시각은 새로 동의할 때만 현재 시각으로 갱신하고, 같은 상태로 다시 저장하면 기존 시각을 유지한다.
   function saveProfile(event) {
     if (event) event.preventDefault();
     if (!MODE_HAS_AUTH() || !state.user) { openAuth("login"); return; }
@@ -2206,17 +2168,28 @@
       return;
     }
 
+    var prevProfile = state.profile || {};
+    var prevAgreed = !!prevProfile.marketing_agreed;
+    var marketingAgreed = !!(els.myMarketingAgreed && els.myMarketingAgreed.checked);
+    var marketingAgreedAt = marketingAgreed
+      ? (prevAgreed && prevProfile.marketing_agreed_at ? prevProfile.marketing_agreed_at : new Date().toISOString())
+      : null;
+    var marketingChanged = marketingAgreed !== prevAgreed;
+
     setStatusMessage("profileStatus", "");
+    if (els.marketingStatus) els.marketingStatus.textContent = "";
     if (els.profileSaveBtn) { els.profileSaveBtn.disabled = true; els.profileSaveBtn.textContent = "저장 중…"; }
 
-    var prevNickname = (state.profile && state.profile.nickname) || "";
+    var prevNickname = prevProfile.nickname || "";
 
     sb.from("profiles")
       .upsert({
         id: state.user.id,
         name: name || null,
         nickname: nickname || null,
-        phone: phone || null
+        phone: phone || null,
+        marketing_agreed: marketingAgreed,
+        marketing_agreed_at: marketingAgreedAt
       }, { onConflict: "id" })
       .then(function (res) {
         if (els.profileSaveBtn) { els.profileSaveBtn.disabled = false; els.profileSaveBtn.textContent = "회원 정보 저장"; }
@@ -2225,10 +2198,17 @@
           return;
         }
         state.profile = Object.assign({}, state.profile || {}, {
-          id: state.user.id, name: name, nickname: nickname || null, phone: phone
+          id: state.user.id, name: name, nickname: nickname || null, phone: phone,
+          marketing_agreed: marketingAgreed, marketing_agreed_at: marketingAgreedAt
         });
+        renderMarketingAgreedHint(state.profile);
+        if (els.marketingStatus) {
+          els.marketingStatus.textContent = !marketingChanged ? ""
+            : (marketingAgreed
+              ? "마케팅 정보 수신에 동의했습니다."
+              : "마케팅 정보 수신 동의를 철회했습니다. 서비스 이용에는 제한이 없습니다.");
+        }
         syncAuthUi();
-        setStatusMessage("profileStatus", "");
         updateReviewNicknameHint();
         if (nickname && nickname !== prevNickname) syncMyReviewNames(nickname);
         toast("회원 정보를 저장했습니다.");
@@ -4660,6 +4640,7 @@
     if (els.confirmDepositBox) els.confirmDepositBox.hidden = true;
     if (els.confirmPaymentBox) els.confirmPaymentBox.hidden = true;
     if (els.sendOrderBtn) els.sendOrderBtn.hidden = true;
+    if (els.copyOrderBtn) els.copyOrderBtn.hidden = true;
     if (els.confirmMailHelp) els.confirmMailHelp.hidden = true;
     if (els.goMyPageBtn) els.goMyPageBtn.hidden = true;
 
@@ -4813,10 +4794,13 @@
       els.confirmRequest.textContent = "";
     }
 
-    // 카드·간편결제 등 서버 승인(온라인) 완료 화면에서는 '판매자에게 주문서 보내기'와 메일 안내 문구를
-    // 숨기고 '주문 내역 보기'를 메인 버튼으로 둔다. 무통장입금 fallback에서만 메일 발송 안내를 보여 준다.
+    // 카드·간편결제 등 서버 승인(온라인) 완료 화면에서는 '판매자에게 주문서 보내기'·'주문 내용 복사'와
+    // 메일 안내 문구를 숨기고 '주문 내역 보기'를 메인 버튼으로 둔다. 무통장입금 fallback에서만 보여 준다.
     if (els.sendOrderBtn) els.sendOrderBtn.hidden = isToss;
+    if (els.copyOrderBtn) els.copyOrderBtn.hidden = isToss;
     if (els.confirmMailHelp) els.confirmMailHelp.hidden = isToss;
+    // 온라인 결제 완료 화면에서는 버튼이 '주문 내역 보기' 하나만 남으므로 데스크톱 2열 그리드를 1열로 바꿔 꽉 차게 둔다.
+    if (els.confirmActions) els.confirmActions.classList.toggle("is-single", isToss);
     if (els.goMyPageBtn) {
       els.goMyPageBtn.hidden = !state.user;
       els.goMyPageBtn.classList.toggle("btn-primary", isToss);
@@ -5138,11 +5122,6 @@
         });
         return;
       }
-      var authSwitch = event.target.closest("#authSwitchLink");
-      if (authSwitch) {
-        setAuthMode(state.authMode === "signup" ? "login" : "signup");
-        return;
-      }
       var closer = event.target.closest("[data-close]");
       if (!closer) return;
       var which = closer.getAttribute("data-close");
@@ -5359,7 +5338,6 @@
       });
     }
     els.profileForm.addEventListener("submit", saveProfile);
-    if (els.marketingSaveBtn) els.marketingSaveBtn.addEventListener("click", saveMarketing);
     if (els.copyReferralCodeBtn) els.copyReferralCodeBtn.addEventListener("click", copyMyReferralCode);
     els.logoutBtn.addEventListener("click", signOut);
     if (els.withdrawBtn) els.withdrawBtn.addEventListener("click", openWithdrawConfirm);
@@ -5489,7 +5467,6 @@
 
     // 관리자 CS (profile.role === 'admin')
     if (els.adminCsButton) els.adminCsButton.addEventListener("click", openAdminCs);
-    if (els.adminCsOpenMyPage) els.adminCsOpenMyPage.addEventListener("click", openAdminCs);
     ADMIN_CS_FILTERS.forEach(function (tab) {
       var tabEl = els[tab.id];
       if (tabEl) tabEl.addEventListener("click", function () { setAdminCsFilter(tab.value); });
@@ -5664,7 +5641,7 @@
       "confirmPaymentBox", "confirmPaymentMethod", "confirmPaidAmount", "confirmPaymentStatus",
       "confirmVaccountRow", "confirmVaccount", "confirmDueRow", "confirmDue", "confirmReceiptRow", "confirmReceipt",
       "confirmVendor", "confirmItems", "confirmTotal", "confirmAddress", "confirmRequest", "sendOrderBtn",
-      "confirmMailHelp", "copyOrderBtn", "goMyPageBtn", "webhookStatus", "continueShopping", "toast", "failMessage",
+      "confirmMailHelp", "copyOrderBtn", "confirmActions", "goMyPageBtn", "webhookStatus", "continueShopping", "toast", "failMessage",
       "failOrderNumber", "retryPaymentBtn", "failCloseBtn",
       "confirmRefund", "refundTitle", "refundMessage", "refundOrderNumber", "refundPaymentBox",
       "refundPaymentMethod", "refundPaidAmount", "refundPaymentStatus", "refundBrowseBtn", "refundGoMyPageBtn",
@@ -5672,7 +5649,7 @@
       "customerRequest", "confirmCopyAccount",
       "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
       "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authPasswordConfirmField", "authPasswordConfirm", "authPasswordMatchError", "authName", "authPhone",
-      "authNameField", "authNicknameField", "authNickname", "authReferralField", "authReferralCode", "authPhoneField", "authSubmitBtn", "authError", "authVerifyBox", "authVerifyText", "authResendBtn", "authNotice", "authSwitchHint",
+      "authNameField", "authNicknameField", "authNickname", "authReferralField", "authReferralCode", "authPhoneField", "authSubmitBtn", "authError", "authVerifyBox", "authVerifyText", "authResendBtn", "authNotice",
       "authTabLogin", "authTabSignup", "authTabs", "authForgotBtn", "authForgotPanel", "forgotForm", "forgotEmail", "forgotError", "forgotStatus", "forgotSubmitBtn", "forgotBackBtn",
       "resetPasswordModal", "resetPasswordForm", "resetNewPassword", "resetNewPasswordConfirm", "resetPasswordError", "resetPasswordStatus", "resetPasswordSubmitBtn",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
@@ -5682,7 +5659,7 @@
       "myReferralCode", "copyReferralCodeBtn", "myCouponsList", "myCouponsEmpty", "myCouponsLoading",
       "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
       "passwordForm", "newPassword", "newPasswordConfirm", "passwordChangeStatus", "passwordChangeBtn",
-      "myMarketingAgreed", "myMarketingAgreedAt", "marketingSaveBtn", "marketingStatus",
+      "myMarketingAgreed", "myMarketingAgreedAt", "marketingStatus",
       "withdrawBtn", "withdrawConfirmBox", "withdrawAgree", "withdrawError", "withdrawConfirmBtn", "withdrawCancelBtn",
       "addressList", "addressEmpty", "addressLoading", "addressForm", "addAddressBtn",
       "addressLabel", "addressRecipient", "addressPhone", "addressPostalCode", "addressPostcodeBtn",
@@ -5695,7 +5672,7 @@
       "csPhotoWaybill", "csPhotoWaybillPreview", "csPhotoAll", "csPhotoAllPreview",
       "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csAgreePrivacy", "csFormError", "csSubmitBtn",
       "csHistoryList", "csHistoryEmpty", "csHistoryLoading",
-      "adminCsButton", "adminCsOpenMyPage", "myAdminSection", "adminCsModal",
+      "adminCsButton", "myAdminSection", "adminCsModal",
       "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
       "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
       "admin2faModal", "admin2faForm", "admin2faCode", "admin2faError", "admin2faStatus", "admin2faVerifyBtn", "admin2faResendBtn",

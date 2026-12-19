@@ -899,6 +899,7 @@ a { color: inherit; }
   .gallery-main { border-radius: var(--radius-lg) 0 0 0; }
   .cart-bar { display: none !important; }
   .confirm-actions { grid-template-columns: 1.2fr 1fr; }
+  .confirm-actions.is-single { grid-template-columns: 1fr; }
 }
 
 @media (min-width: 1024px) {
