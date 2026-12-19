@@ -62,13 +62,18 @@
   var COUPON_DISCOUNT = 1000;
   var COUPON_MIN_ORDER = 15000;
 
+  // 고객 화면에 보이는 주문 상태 표기. DB status 코드(pending_payment·paid·vendor_ordered·
+  // ordered·shipped·delivered·cancelled·refunded·failed)는 서버·송장 동기화 호환을 위해 그대로 둔다.
   var STATUS_LABELS = {
-    pending_payment: "결제 대기",
-    paid: "결제 완료",
-    vendor_ordered: "발주 완료",
-    shipped: "배송 중",
-    delivered: "배송 완료",
-    cancelled: "취소"
+    pending_payment: "결제대기",
+    paid: "결제완료",
+    vendor_ordered: "결제완료",
+    ordered: "결제완료",
+    shipped: "배송중",
+    delivered: "배송완료",
+    cancelled: "주문취소",
+    refunded: "환불완료",
+    failed: "결제실패"
   };
 
   // 고객센터 운영시간 — 푸터·고객센터 모달·약관·AI 답변에서 같은 문구를 쓴다.
@@ -146,7 +151,7 @@
     { key: "tosspay", label: "토스페이", desc: "간편결제", emoji: "🔵", method: "간편결제", toss: "EASY_PAY", provider: "TOSSPAY" },
     { key: "kakaopay", label: "카카오페이", desc: "간편결제", emoji: "🟡", method: "간편결제", toss: "EASY_PAY", provider: "KAKAOPAY" },
     { key: "naverpay", label: "네이버페이", desc: "간편결제", emoji: "🟢", method: "간편결제", toss: "EASY_PAY", provider: "NAVERPAY" },
-    { key: "vaccount", label: "가상계좌", desc: "입금 확인 후 발주", emoji: "🏦", method: "가상계좌", toss: "VIRTUAL_ACCOUNT" }
+    { key: "vaccount", label: "가상계좌", desc: "입금 확인 후 출고 준비", emoji: "🏦", method: "가상계좌", toss: "VIRTUAL_ACCOUNT" }
   ];
   var PAY_OPTIONS_DEPOSIT = [
     { key: "deposit", label: "무통장입금", desc: "입금 확인 후 출고", emoji: "🏦", method: "무통장입금", toss: "" }
@@ -171,6 +176,7 @@
     coupons: [],
     checkoutCouponChoice: "",
     orders: [],
+    orderDetailNo: "",
     authMode: "login",
     afterAuth: "",
     // 공지 팝업
@@ -2437,7 +2443,7 @@
     var key = STATUS_LABELS[status] ? status : "pending_payment";
     var label = STATUS_LABELS[key];
     if (key === "cancelled" && order && order.vendor_orders && order.vendor_orders.autoRefunded === true) {
-      label = "취소 (산지 품절 자동 환불)";
+      label = "주문취소 (산지 품절 자동 환불)";
     }
     return '<span class="status-badge s-' + key + '">' + escapeHtml(label) + "</span>";
   }
@@ -2450,7 +2456,7 @@
     if (els.myOrdersLoading) els.myOrdersLoading.hidden = false;
 
     sb.from("orders")
-      .select("user_order_number, status, total_amount, items, created_at, tracking_info, payment_method, vendor_orders")
+      .select("user_order_number, status, total_amount, subtotal_amount, discount_amount, extra_shipping_fee, items, created_at, paid_at, tracking_info, payment_method, payment_info, customer_name, customer_phone, customer_postal_code, customer_address, customer_request, vendor_orders")
       .eq("user_id", state.user.id)
       .order("created_at", { ascending: false })
       .limit(20)
@@ -2495,7 +2501,7 @@
     return name;
   }
 
-  // 주문 상태별 액션: 결제 대기 → 바로 취소 / 결제·발주 완료 → 취소 요청 /
+  // 주문 상태별 액션: 결제대기 → 바로 취소 / 결제완료 → 취소 요청 /
   // 배송 중·배송 완료 → 교환·반품 신청. 모든 카드에 1:1 CS 문의를 함께 둔다.
   function orderActionButtons(order) {
     var no = escapeHtml((order && order.user_order_number) || "");
@@ -2573,6 +2579,7 @@
             "<strong>" + won(order.total_amount) + "</strong>" +
           "</div>" +
           '<div class="order-card-actions">' +
+            '<button type="button" class="btn btn-outline btn-compact" data-order-detail="' + escapeHtml(order.user_order_number || "") + '">주문 상세</button>' +
             orderActionButtons(order) +
           "</div>" +
         "</li>"
@@ -2581,6 +2588,218 @@
 
     // 주문이 도착하면 CS 문의의 '주문 선택' 목록도 함께 맞춘다.
     renderCsOrderOptions();
+
+    // 주문 상세 모달이 열려 있으면 최신 주문 데이터로 다시 그린다(결제대기 주문 취소 등).
+    if (els.orderDetailModal && !els.orderDetailModal.hidden && state.orderDetailNo) {
+      var detailOrder = findOrderByNumber(state.orderDetailNo);
+      if (detailOrder) renderOrderDetail(detailOrder);
+      else closeModal(els.orderDetailModal);
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 주문 상세 내역 (마이페이지 > 주문 상세)                                 */
+  /* ------------------------------------------------------------------ */
+
+  function findOrderByNumber(orderNo) {
+    var no = String(orderNo || "").trim();
+    var rows = state.orders || [];
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i] && String(rows[i].user_order_number || "") === no) return rows[i];
+    }
+    return null;
+  }
+
+  // tracking_info.lines(또는 배열)에서 송장번호가 있는 줄만 꺼낸다.
+  function orderTrackingLines(order) {
+    var info = order && order.tracking_info;
+    var lines = Array.isArray(info) ? info : (info && Array.isArray(info.lines) ? info.lines : []);
+    return lines.filter(function (line) {
+      return line && (line.trackingNumber || line.tracking_number);
+    });
+  }
+
+  function orderTrackingLabel(entry) {
+    var e = entry || {};
+    var courier = String(e.courier || e.carrier || "택배").trim() || "택배";
+    var number = String(e.trackingNumber || e.tracking_number || "").trim();
+    return courier + " " + number;
+  }
+
+  // 결제 요약 상태 — 토스 payment_info.status 우선, 없으면 주문 상태에서 추정한다.
+  function paymentStatusLabel(order) {
+    var info = (order && order.payment_info) || {};
+    var s = String(info.status || "").toUpperCase();
+    if (s === "DONE") return "결제완료";
+    if (s === "WAITING_FOR_DEPOSIT") return "입금 대기";
+    if (s === "CANCELED") return "결제취소";
+    if (s === "PARTIAL_CANCELED") return "부분 취소";
+    var status = String((order && order.status) || "");
+    if (status === "pending_payment") return "결제대기";
+    if (status === "cancelled" || status === "refunded" || status === "failed") return STATUS_LABELS[status] || "주문취소";
+    return "결제완료";
+  }
+
+  function orderDetailBodyHtml(order) {
+    var o = order || {};
+    var items = Array.isArray(o.items) ? o.items : [];
+    var total = Number(o.total_amount || 0) || 0;
+    var discount = Number(o.discount_amount || 0) || 0;
+    var extra = Number(o.extra_shipping_fee || 0) || 0;
+    var subtotal = (o.subtotal_amount === null || o.subtotal_amount === undefined)
+      ? (total - extra + discount)
+      : (Number(o.subtotal_amount) || 0);
+    if (subtotal < 0) subtotal = 0;
+    var status = String(o.status || "");
+    var paymentInfo = o.payment_info || {};
+    var payMethod = String(o.payment_method || paymentInfo.method || "").trim() || "-";
+    var va = paymentInfo.virtualAccount || null;
+
+    var html = "";
+
+    // 주문 기본 정보
+    html += '<section class="order-detail-section">';
+    html += '<div class="order-detail-head"><div>' +
+      '<p class="order-detail-kicker">주문번호</p>' +
+      '<p class="order-detail-order-no">' + escapeHtml(o.user_order_number || "-") + '</p>' +
+      '</div>' + statusBadge(o.status, o) + '</div>';
+    html += '<dl class="order-detail-facts">' +
+      '<div><dt>주문일시</dt><dd>' + escapeHtml(formatDateTime(o.created_at) || "-") + '</dd></div>' +
+      '</dl>';
+    html += '</section>';
+
+    // 주문 상품 목록
+    html += '<section class="order-detail-section"><h3>주문 상품</h3>';
+    if (items.length) {
+      html += '<ul class="order-detail-items">' + items.map(function (item) {
+        var it = item || {};
+        var name = String(it.productName || "상품");
+        var optionName = String(it.optionName || "").trim();
+        var qty = Number(it.qty || it.quantity || 0) || 0;
+        var price = Number(it.price || it.unitPrice || 0) || 0;
+        var amount = Number(it.amount || 0);
+        if (!amount) amount = price * qty;
+        var meta = [];
+        if (qty) meta.push("수량 " + qty + "개");
+        if (price) meta.push("단가 " + won(price));
+        return '<li class="order-detail-item">' +
+          '<div class="order-detail-item-main">' +
+            '<strong class="order-detail-item-name">' + escapeHtml(name) + '</strong>' +
+            (optionName ? '<span class="order-detail-item-option">' + escapeHtml(optionName) + '</span>' : "") +
+          '</div>' +
+          '<div class="order-detail-item-meta"><span>' + escapeHtml(meta.join(" · ")) + '</span>' +
+            '<strong>' + won(amount) + '</strong></div>' +
+        '</li>';
+      }).join("") + '</ul>';
+    } else {
+      html += '<p class="order-detail-note">주문 상품 정보가 없습니다.</p>';
+    }
+    html += '</section>';
+
+    // 결제 내역
+    html += '<section class="order-detail-section"><h3>결제 내역</h3>';
+    html += '<dl class="order-detail-amounts">' +
+      '<div><dt>상품 금액</dt><dd>' + won(subtotal) + '</dd></div>' +
+      (extra > 0 ? '<div><dt>추가 배송비 (제주·도서산간)</dt><dd>' + won(extra) + '</dd></div>' : "") +
+      (discount > 0 ? '<div class="is-discount"><dt>쿠폰 할인</dt><dd>-' + won(discount) + '</dd></div>' : "") +
+      '<div class="is-total"><dt>최종 결제 금액</dt><dd>' + won(total) + '</dd></div>' +
+      '</dl>';
+    html += '<dl class="order-detail-facts">' +
+      '<div><dt>결제수단</dt><dd>' + escapeHtml(payMethod) + '</dd></div>' +
+      '<div><dt>결제상태</dt><dd>' + escapeHtml(paymentStatusLabel(o)) + '</dd></div>';
+    if (va && (va.accountNumber || va.bankCode)) {
+      html += '<div><dt>입금 계좌</dt><dd>' + escapeHtml(((va.bankCode || "") + " " + (va.accountNumber || "")).trim()) +
+        (va.customerName ? " (예금주 " + escapeHtml(va.customerName) + ")" : "") + '</dd></div>';
+      if (va.dueDate) html += '<div><dt>입금 기한</dt><dd>' + escapeHtml(formatDateTime(va.dueDate)) + '</dd></div>';
+    }
+    if (o.paid_at) {
+      html += '<div><dt>결제일시</dt><dd>' + escapeHtml(formatDateTime(o.paid_at)) + '</dd></div>';
+    }
+    html += '</dl>';
+    var receiptUrl = String(paymentInfo.receiptUrl || "").trim();
+    if (/^https?:\/\//i.test(receiptUrl)) {
+      html += '<p class="order-detail-receipt"><a href="' + escapeHtml(receiptUrl) +
+        '" target="_blank" rel="noopener noreferrer">결제 영수증 보기 ↗</a></p>';
+    }
+    html += '</section>';
+
+    // 배송지 정보
+    var recipient = String(o.customer_name || "").trim();
+    var phone = String(o.customer_phone || "").trim();
+    var postal = String(o.customer_postal_code || "").trim();
+    var address = String(o.customer_address || "").trim();
+    var request = String(o.customer_request || "").trim();
+    html += '<section class="order-detail-section"><h3>배송지 정보</h3>';
+    if (recipient || phone || postal || address || request) {
+      html += '<dl class="order-detail-facts">';
+      if (recipient) html += '<div><dt>수령인</dt><dd>' + escapeHtml(recipient) + '</dd></div>';
+      if (phone) html += '<div><dt>연락처</dt><dd>' + escapeHtml(phone) + '</dd></div>';
+      if (postal || address) {
+        html += '<div><dt>주소</dt><dd>' + escapeHtml((postal ? "(" + postal + ") " : "") + address) + '</dd></div>';
+      }
+      if (request) html += '<div><dt>배송 요청사항</dt><dd>' + escapeHtml(request) + '</dd></div>';
+      html += '</dl>';
+    } else {
+      html += '<p class="order-detail-note">배송지 정보가 없습니다.</p>';
+    }
+    html += '</section>';
+
+    // 배송 · 송장 정보
+    var tracks = orderTrackingLines(o);
+    html += '<section class="order-detail-section"><h3>배송 · 송장 정보</h3>';
+    if (tracks.length) {
+      html += '<ul class="order-detail-track-list">' + tracks.map(function (entry) {
+        var label = orderTrackingLabel(entry);
+        var url = trackingSearchUrl(entry);
+        var link = url
+          ? '<a class="order-card-tracking-link" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' +
+            escapeHtml(label + " 배송조회 · 새 창에서 열림") + '">배송조회 ↗</a>'
+          : "";
+        return '<li><span class="order-detail-track-no">🚚 ' + escapeHtml(label) + '</span>' + link + '</li>';
+      }).join("") + '</ul>';
+    } else if (status === "shipped" || status === "delivered") {
+      html += '<p class="order-detail-note">송장 정보를 준비 중입니다. 잠시 후 주문 내역에서 다시 확인해 주세요.</p>';
+    } else if (status === "cancelled" || status === "refunded") {
+      html += '<p class="order-detail-note">취소된 주문으로 배송 정보가 없습니다.</p>';
+    } else {
+      html += '<p class="order-detail-note">상품 준비 중입니다. 출고 시 송장 번호를 안내해 드립니다.</p>';
+    }
+    html += '</section>';
+
+    return html;
+  }
+
+  function orderDetailActionsHtml(order) {
+    var html = orderActionButtons(order);
+    var tracks = orderTrackingLines(order);
+    if (tracks.length) {
+      var label = orderTrackingLabel(tracks[0]);
+      var url = trackingSearchUrl(tracks[0]);
+      if (url) {
+        html += '<a class="btn btn-outline btn-compact" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' +
+          escapeHtml(label + " 배송조회 · 새 창에서 열림") + '">배송조회 ↗</a>';
+      }
+    }
+    html += '<button type="button" class="btn btn-ghost btn-compact" data-close="orderdetail">닫기</button>';
+    return html;
+  }
+
+  function renderOrderDetail(order) {
+    if (!order) return;
+    state.orderDetailNo = String(order.user_order_number || "");
+    if (els.orderDetailBody) els.orderDetailBody.innerHTML = orderDetailBodyHtml(order);
+    if (els.orderDetailActions) els.orderDetailActions.innerHTML = orderDetailActionsHtml(order);
+  }
+
+  function openOrderDetail(orderNo) {
+    var no = String(orderNo || "").trim();
+    var order = findOrderByNumber(no);
+    if (!order) {
+      toast("주문을 찾지 못했습니다.");
+      return;
+    }
+    renderOrderDetail(order);
+    openModal(els.orderDetailModal);
   }
 
   /* ------------------------------------------------------------------ */
@@ -2844,7 +3063,7 @@
           trackText += "\n→ " + trackNow + "로 배송 중입니다. 도착까지 보통 1~2일이 걸리며 택배사 사정에 따라 달라질 수 있습니다.";
           trackText += "\n→ 배송조회: 마이페이지 > 주문 내역에서 송장(🚚)을 누르면 배송조회 페이지가 새 창으로 열립니다.";
         } else if (status === "pending_payment") {
-          trackText += "\n→ 아직 결제 대기 중인 주문입니다. 결제 또는 가상계좌 입금이 확인되면 발주됩니다.";
+          trackText += "\n→ 아직 결제대기 중인 주문입니다. 결제 또는 가상계좌 입금이 확인되면 결제완료로 바뀌고 출고 준비가 시작됩니다.";
         } else if (status === "shipped" || status === "delivered") {
           trackText += "\n→ 출고되어 배송 중입니다. 송장 번호를 누르면 배송조회로 바로 연결됩니다.";
         } else {
@@ -2861,7 +3080,7 @@
 
     if (/(결제|카드|가상\s*계좌|무통장|토스|입금|영수증|현금영수증|세금계산서|승인)/.test(q)) {
       return {
-        text: "결제·환불 처리 안내\n· 결제는 토스페이먼츠를 통해 신용·체크카드, 간편결제(토스페이·카카오페이·네이버페이), 가상계좌로 할 수 있습니다.\n· 가상계좌는 입금이 확인되면 발주되며, 입금 기한이 지나면 주문이 자동 취소됩니다.\n· 카드 결제 취소: 취소 승인 후 카드사 정책에 따라 3~5영업일 안에 청구가 취소됩니다.\n· 가상계좌 환불: 입금 확인 후 환불 계좌로 이체하며 처리에 1~3영업일이 걸립니다.\n· 현금영수증·세금계산서 발행은 1:1 문의로 요청해 주세요.",
+        text: "결제·환불 처리 안내\n· 결제는 토스페이먼츠를 통해 신용·체크카드, 간편결제(토스페이·카카오페이·네이버페이), 가상계좌로 할 수 있습니다.\n· 가상계좌는 입금이 확인되면 결제완료로 처리되며, 입금 기한이 지나면 주문이 자동 취소됩니다.\n· 카드 결제 취소: 취소 승인 후 카드사 정책에 따라 3~5영업일 안에 청구가 취소됩니다.\n· 가상계좌 환불: 입금 확인 후 환불 계좌로 이체하며 처리에 1~3영업일이 걸립니다.\n· 현금영수증·세금계산서 발행은 1:1 문의로 요청해 주세요.",
         actions: [{ label: "1:1 문의로 연결", action: "form", category: "other", orderId: orderNo }]
       };
     }
@@ -4436,7 +4655,7 @@
     els.confirmFail.hidden = true;
     if (els.confirmRefund) els.confirmRefund.hidden = true;
     els.confirmTitle.textContent = "결제를 확인하는 중입니다";
-    els.confirmSubtitle.textContent = "잠시만 기다려 주세요. 결제 승인과 발주가 자동으로 진행됩니다.";
+    els.confirmSubtitle.textContent = "잠시만 기다려 주세요. 결제 승인을 확인하고 있습니다.";
     els.orderNumber.textContent = orderId;
     if (els.confirmDepositBox) els.confirmDepositBox.hidden = true;
     if (els.confirmPaymentBox) els.confirmPaymentBox.hidden = true;
@@ -4533,7 +4752,7 @@
     els.confirmTitle.textContent = requiresDeposit ? "주문이 접수되었습니다" : "주문이 완료되었습니다";
     els.confirmSubtitle.textContent = requiresDeposit
       ? "아래 가상계좌로 입금해 주시면 확인 후 순차 출고됩니다."
-      : (isToss ? "결제가 정상적으로 승인되었습니다. 산지로 자동 발주됩니다." : "아래 계좌로 입금해 주시면 확인 후 순차 출고됩니다.");
+      : (isToss ? "결제가 정상적으로 승인되었습니다. 상품 준비가 끝나 출고되면 주문 내역에서 송장을 확인할 수 있습니다." : "아래 계좌로 입금해 주시면 확인 후 순차 출고됩니다.");
 
     els.orderNumber.textContent = order.userOrderNumber;
     els.confirmItems.innerHTML = orderItemsMarkup(order.items || []);
@@ -4551,7 +4770,7 @@
     if (isToss) {
       els.confirmPaymentMethod.textContent = methodLabel;
       els.confirmPaidAmount.textContent = won(order.totalAmount);
-      els.confirmPaymentStatus.textContent = requiresDeposit ? "입금 대기" : "결제 완료";
+      els.confirmPaymentStatus.textContent = requiresDeposit ? "입금 대기" : "결제완료";
       var va = payment.virtualAccount;
       if (els.confirmVaccountRow) els.confirmVaccountRow.hidden = !va;
       if (va) {
@@ -4564,19 +4783,19 @@
       if (payment.receiptUrl && els.confirmReceipt) els.confirmReceipt.href = payment.receiptUrl;
     }
 
-    // 발주 상태
+    // 주문 준비 안내 (내부 공급처 주문 결과는 고객 문구로 노출하지 않는다)
     if (els.confirmVendor) {
       var vendor = serverResult && serverResult.vendor;
       if (vendor && vendor.ok === true) {
         els.confirmVendor.hidden = false;
         els.confirmVendor.classList.remove("is-warn");
         els.confirmVendor.textContent = vendor.dryRun
-          ? "산지 발주 테스트(dryRun)가 정상 처리되었습니다."
-          : "산지(행운프레시)로 자동 발주되었습니다. 출고되면 출고 안내 메일을 보내드리며, 마이페이지 주문 내역의 송장을 누르면 배송조회로 연결됩니다.";
+          ? "결제 테스트(dryRun)가 정상 처리되었습니다."
+          : "결제가 완료되었습니다. 상품 준비가 끝나 출고되면 출고 안내 메일을 보내드리며, 마이페이지 주문 내역의 송장을 누르면 배송조회로 연결됩니다.";
       } else if (vendor && vendor.ok === false) {
         els.confirmVendor.hidden = false;
         els.confirmVendor.classList.add("is-warn");
-        els.confirmVendor.textContent = "결제는 완료되었습니다. 발주는 확인 후 처리됩니다. (문의 시 주문번호를 알려 주세요)";
+        els.confirmVendor.textContent = "결제는 완료되었습니다. 상품 준비는 확인 후 진행됩니다. (문의 시 주문번호를 알려 주세요)";
       } else {
         els.confirmVendor.hidden = true;
       }
@@ -4931,6 +5150,10 @@
       else if (which === "cart") closeModal(els.cartDrawer);
       else if (which === "auth") closeModal(els.authModal);
       else if (which === "mypage") closeModal(els.myPageModal);
+      else if (which === "orderdetail") {
+        closeModal(els.orderDetailModal);
+        state.orderDetailNo = "";
+      }
       else if (which === "legal") closeModal(els.legalModal);
       else if (which === "cs") closeModal(els.csModal);
       else if (which === "admincs") closeModal(els.adminCsModal);
@@ -5143,12 +5366,26 @@
     if (els.withdrawCancelBtn) els.withdrawCancelBtn.addEventListener("click", closeWithdrawConfirm);
     if (els.withdrawConfirmBtn) els.withdrawConfirmBtn.addEventListener("click", confirmWithdraw);
 
-    // 주문 내역 — 결제 대기 주문 바로 취소
+    // 주문 내역 — 주문 상세 열기 · 결제 대기 주문 바로 취소
     if (els.myOrdersList) {
       els.myOrdersList.addEventListener("click", function (event) {
+        var detailBtn = event.target.closest("[data-order-detail]");
+        if (detailBtn) {
+          openOrderDetail(detailBtn.getAttribute("data-order-detail") || "");
+          return;
+        }
         var cancelBtn = event.target.closest("[data-order-cancel]");
         if (!cancelBtn) return;
         cancelMyOrder(cancelBtn.getAttribute("data-order-cancel") || "");
+      });
+    }
+
+    // 주문 상세 모달 — 결제 대기 주문 바로 취소(나머지 CS·닫기 버튼은 문서 위임 핸들러가 처리)
+    if (els.orderDetailActions) {
+      els.orderDetailActions.addEventListener("click", function (event) {
+        var detailCancelBtn = event.target.closest("[data-order-cancel]");
+        if (!detailCancelBtn) return;
+        cancelMyOrder(detailCancelBtn.getAttribute("data-order-cancel") || "");
       });
     }
 
@@ -5441,6 +5678,7 @@
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
       "authAgreeFields", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
+      "orderDetailModal", "orderDetailBody", "orderDetailActions",
       "myReferralCode", "copyReferralCodeBtn", "myCouponsList", "myCouponsEmpty", "myCouponsLoading",
       "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
       "passwordForm", "newPassword", "newPasswordConfirm", "passwordChangeStatus", "passwordChangeBtn",

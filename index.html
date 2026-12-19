@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612191551">
+  <link rel="stylesheet" href="styles.css?v=202612191715">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612191551" defer></script>
-  <script src="app.js?v=202612191551" defer></script>
+  <script src="config.js?v=202612191715" defer></script>
+  <script src="app.js?v=202612191715" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -157,7 +157,7 @@
           <span class="guide-icon" aria-hidden="true">💳</span>
           <h3>결제 안내</h3>
           <p>토스페이먼츠를 통해 신용·체크카드, 간편결제(토스페이·카카오페이·네이버페이), 가상계좌로 결제할 수 있습니다.</p>
-          <p>가상계좌는 안내된 계좌로 입금이 확인되면 자동으로 발주되며, 입금 기한이 지나면 주문이 취소됩니다.</p>
+          <p>가상계좌는 안내된 계좌로 입금이 확인되면 결제완료로 처리되며, 입금 기한이 지나면 주문이 취소됩니다.</p>
         </article>
         <article class="guide-card">
           <span class="guide-icon" aria-hidden="true">🍊</span>
@@ -1089,7 +1089,7 @@
           <h3>제4조 (회원가입 및 계정 관리)</h3>
           <p>회원은 만 14세 이상만 가입할 수 있으며, 이메일과 비밀번호로 가입하고 실제 정보를 입력해야 합니다. 가입 시 입력한 이메일로 발송되는 가입 확인 메일의 인증 링크를 눌러 이메일 인증을 마쳐야 로그인할 수 있습니다. 계정 정보의 관리 책임은 회원에게 있고, 도용을 알게 된 경우 즉시 회사에 알려야 합니다. 회사는 다음에 해당하면 이용을 제한할 수 있습니다: 타인 정보 도용, 비정상적 주문·결제 반복, 회사 업무 방해.</p>
           <h3>제5조 (주문과 계약의 성립)</h3>
-          <p>주문은 회원이 상품·옵션·수량·배송지를 확인하고 결제를 완료한 때 성립합니다. 결제 완료 후 산지(공급처)의 품절·판매중단으로 발주가 불가능한 경우, 회사는 해당 주문의 결제를 즉시 자동 취소(환불)하고 사용한 쿠폰을 복구합니다. 회사는 다음의 경우 주문을 취소할 수 있고, 이미 결제된 금액은 전액 환불합니다: 재고·출고 불가, 배송지 정보 오류, 결제 승인 취소, 가격 표시 오류.</p>
+          <p>주문은 회원이 상품·옵션·수량·배송지를 확인하고 결제를 완료한 때 성립합니다. 결제 완료 후 산지(공급처)의 품절·판매중단으로 상품 준비·발송이 불가능한 경우, 회사는 해당 주문의 결제를 즉시 자동 취소(환불)하고 사용한 쿠폰을 복구합니다. 회사는 다음의 경우 주문을 취소할 수 있고, 이미 결제된 금액은 전액 환불합니다: 재고·출고 불가, 배송지 정보 오류, 결제 승인 취소, 가격 표시 오류.</p>
           <h3>제6조 (결제)</h3>
           <p>결제는 토스페이먼츠가 제공하는 전자결제 서비스(신용·체크카드, 간편결제, 가상계좌)로 진행됩니다. 가상계좌 주문은 안내된 입금 기한 안에 입금해야 하며, 기한이 지나면 주문이 자동 취소됩니다. 현금영수증·세금계산서 발행이 필요한 경우 고객문의로 요청할 수 있습니다.</p>
           <h3>제7조 (배송)</h3>
@@ -1255,7 +1255,7 @@
           </ul>
           <h3>8. 주문 취소 — 영업일 오전 10시</h3>
           <ul>
-            <li>출고 전(발주 대기) 주문은 주문 내역에서 취소를 요청할 수 있습니다.</li>
+            <li>출고 전 주문은 주문 내역에서 취소를 요청할 수 있습니다.</li>
             <li><strong>영업일 오전 10시까지</strong> 접수된 취소 요청을 우선 처리합니다.</li>
             <li>오전 10시 이후에도 미출고로 확인되면 취소를 도와드리지만, 이미 출고 포장·송장 작업이 시작된 주문은 취소할 수 없습니다.</li>
             <li>송장 번호가 아직 입력되지 않았더라도 출고 작업이 진행 중일 수 있으니, 송장 미입력만으로 미출고라 판단하지 마세요.</li>
@@ -1271,6 +1271,17 @@
           </ul>
         </article>
       </div>
+    </div>
+  </div>
+
+  <!-- 주문 상세 내역 -->
+  <div class="modal" id="orderDetailModal" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle" hidden>
+    <div class="modal-backdrop" data-close="orderdetail"></div>
+    <div class="modal-panel order-detail-panel" role="document">
+      <button type="button" class="modal-close" data-close="orderdetail" aria-label="주문 상세 닫기">×</button>
+      <h2 id="orderDetailTitle">주문 상세 내역</h2>
+      <div class="order-detail-body" id="orderDetailBody"></div>
+      <div class="order-detail-actions" id="orderDetailActions"></div>
     </div>
   </div>
 
