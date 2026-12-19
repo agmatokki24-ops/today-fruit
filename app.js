@@ -4441,6 +4441,7 @@
     if (els.confirmDepositBox) els.confirmDepositBox.hidden = true;
     if (els.confirmPaymentBox) els.confirmPaymentBox.hidden = true;
     if (els.sendOrderBtn) els.sendOrderBtn.hidden = true;
+    if (els.confirmMailHelp) els.confirmMailHelp.hidden = true;
     if (els.goMyPageBtn) els.goMyPageBtn.hidden = true;
 
     confirmPaymentOnServer(paymentKey, orderId, amount, pending);
@@ -4593,12 +4594,19 @@
       els.confirmRequest.textContent = "";
     }
 
-    if (els.sendOrderBtn) els.sendOrderBtn.hidden = false;
-    if (els.goMyPageBtn) els.goMyPageBtn.hidden = !state.user;
+    // 카드·간편결제 등 서버 승인(온라인) 완료 화면에서는 '판매자에게 주문서 보내기'와 메일 안내 문구를
+    // 숨기고 '주문 내역 보기'를 메인 버튼으로 둔다. 무통장입금 fallback에서만 메일 발송 안내를 보여 준다.
+    if (els.sendOrderBtn) els.sendOrderBtn.hidden = isToss;
+    if (els.confirmMailHelp) els.confirmMailHelp.hidden = isToss;
+    if (els.goMyPageBtn) {
+      els.goMyPageBtn.hidden = !state.user;
+      els.goMyPageBtn.classList.toggle("btn-primary", isToss);
+      els.goMyPageBtn.classList.toggle("btn-outline", !isToss);
+    }
 
     els.confirmStep.scrollIntoView({ block: "start" });
-    var sendBtn = els.sendOrderBtn;
-    if (sendBtn) sendBtn.focus({ preventScroll: true });
+    var focusBtn = isToss ? els.goMyPageBtn : els.sendOrderBtn;
+    if (focusBtn && !focusBtn.hidden) focusBtn.focus({ preventScroll: true });
   }
 
   function renderAutoRefundNotice(serverResult, orderId, pending) {
@@ -5419,7 +5427,7 @@
       "confirmPaymentBox", "confirmPaymentMethod", "confirmPaidAmount", "confirmPaymentStatus",
       "confirmVaccountRow", "confirmVaccount", "confirmDueRow", "confirmDue", "confirmReceiptRow", "confirmReceipt",
       "confirmVendor", "confirmItems", "confirmTotal", "confirmAddress", "confirmRequest", "sendOrderBtn",
-      "copyOrderBtn", "goMyPageBtn", "webhookStatus", "continueShopping", "toast", "failMessage",
+      "confirmMailHelp", "copyOrderBtn", "goMyPageBtn", "webhookStatus", "continueShopping", "toast", "failMessage",
       "failOrderNumber", "retryPaymentBtn", "failCloseBtn",
       "confirmRefund", "refundTitle", "refundMessage", "refundOrderNumber", "refundPaymentBox",
       "refundPaymentMethod", "refundPaidAmount", "refundPaymentStatus", "refundBrowseBtn", "refundGoMyPageBtn",
