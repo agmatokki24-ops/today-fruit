@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-18T18:01:26+09:00",
+ "generatedAt": "2026-12-20T11:59:41+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -57,7 +57,7 @@
  "products": [
   {
    "id": "01M9HCH7H4571A4VD1XAD4Q20C",
-   "name": "홍미향 선물세트",
+   "name": "홍미향 (홍매향, 동백향) 선물세트",
    "prefixName": "🎁",
    "origin": "제주도",
    "category": "citrus",
