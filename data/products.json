@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-20T11:59:41+09:00",
+ "generatedAt": "2026-12-21T09:59:42+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -1678,17 +1678,17 @@
      "id": "01M0VBDAZXJBVR736RYCCCQ6EB",
      "name": "1kg 특품 1~3수",
      "prefixName": "",
-     "price": 8400
+     "price": 9100
     },
     {
      "id": "01KXYCH2GC08PP2YPNYB1TFN7G",
      "name": "2kg 특품 2~4수",
      "prefixName": "",
-     "price": 12500
+     "price": 13700
     }
    ],
-   "minPrice": 8400,
-   "maxPrice": 12500,
+   "minPrice": 9100,
+   "maxPrice": 13700,
    "optionCount": 2
   },
   {
