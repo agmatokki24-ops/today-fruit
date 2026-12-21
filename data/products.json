@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-21T13:59:42+09:00",
+ "generatedAt": "2026-12-21T19:00:27+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -51,9 +51,15 @@
    "label": "감·밤·건과",
    "emoji": "🌰",
    "count": 5
+  },
+  {
+   "key": "other",
+   "label": "기타",
+   "emoji": "🧺",
+   "count": 1
   }
  ],
- "productCount": 31,
+ "productCount": 32,
  "products": [
   {
    "id": "01M9HDY8M8H2RSE646C39WYA3Q",
@@ -2140,6 +2146,65 @@
    "minPrice": 9800,
    "maxPrice": 21300,
    "optionCount": 3
+  },
+  {
+   "id": "01MA48YWQV4MWQ6EJSW5TETQ8D",
+   "name": "착한 과일 선물세트",
+   "prefixName": "✅GAP 저탄소 인증",
+   "origin": "국내산",
+   "category": "other",
+   "categoryLabel": "기타",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01MABXTGKZHGXSS7RPSDNMH7WQ.webp",
+   "detailImageUrls": [
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840351307-sec-s1_hero-e6aacf.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840352232-sec-s2_certification-3dafd3.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840353290-sec-s3_intro-da339d.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840354594-sec-s4_gift_lineup-351fc0.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840356040-sec-s5_gift_composition-0c8d2d.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840357673-sec-s6_gift_composition-ee6d39.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840359197-sec-s7_gift_composition-294ecc.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840360848-sec-s8_gift_composition-adf263.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840362333-sec-s9_points-50536f.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840364883-sec-s10_packaging-d286b6.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840365815-sec-s11_gift_delivery-0d8bd2.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840366536-sec-s12_storage-f3286b.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840367395-sec-s13_notice-51f59d.jpg"
+   ],
+   "orderCutoffTime": "09:00",
+   "allowsDesiredShippingDate": false,
+   "jejuShippable": false,
+   "jejuExtraShippingFee": 3000,
+   "remoteShippable": false,
+   "remoteExtraShippingFee": 7000,
+   "options": [
+    {
+     "id": "01MA48YWRQXT65VFXB3VNCGZW8",
+     "name": "사과 8~9과 (실중량 2.1kg 내외)",
+     "prefixName": "[1호]",
+     "price": 31100
+    },
+    {
+     "id": "01MA48YWRQWZR3F6N3JSW5AKQS",
+     "name": "사과 6과, 배 2과 (실중량 2.7kg 내외)",
+     "prefixName": "[3호]",
+     "price": 32900
+    },
+    {
+     "id": "01MA48YWRQSKCHKFKE9TGK5DPS",
+     "name": "배 8~9과 (실중량 4.4kg내외)",
+     "prefixName": "[2호]",
+     "price": 34000
+    },
+    {
+     "id": "01MA48YWRRTZQ2HJ44JYRM3TJV",
+     "name": "사과 3과, 배 3과, 한라봉 3과 (실중량 2.8kg 내외)",
+     "prefixName": "[4호]",
+     "price": 35300
+    }
+   ],
+   "minPrice": 31100,
+   "maxPrice": 35300,
+   "optionCount": 4
   }
  ]
 }
