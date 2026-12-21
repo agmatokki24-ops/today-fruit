@@ -5594,7 +5594,7 @@
     if (els.bizPhone) {
       els.bizPhone.textContent = BIZ.phone;
       els.bizPhone.setAttribute("href", "tel:" + digitsOnly(BIZ.phone));
-      els.bizPhone.hidden = !open;
+      els.bizPhone.hidden = false;
     }
     if (els.bizPhoneClosed) {
       els.bizPhoneClosed.hidden = open;
