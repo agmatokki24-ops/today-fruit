@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-21T19:00:27+09:00",
+ "generatedAt": "2026-12-21T23:59:50+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -2156,19 +2156,19 @@
    "categoryLabel": "기타",
    "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01MABXTGKZHGXSS7RPSDNMH7WQ.webp",
    "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840351307-sec-s1_hero-e6aacf.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840352232-sec-s2_certification-3dafd3.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840353290-sec-s3_intro-da339d.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840354594-sec-s4_gift_lineup-351fc0.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840356040-sec-s5_gift_composition-0c8d2d.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840357673-sec-s6_gift_composition-ee6d39.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840359197-sec-s7_gift_composition-294ecc.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840360848-sec-s8_gift_composition-adf263.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840362333-sec-s9_points-50536f.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840364883-sec-s10_packaging-d286b6.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840365815-sec-s11_gift_delivery-0d8bd2.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840366536-sec-s12_storage-f3286b.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797840367395-sec-s13_notice-51f59d.jpg"
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863024113-sec-s1_hero-c564fc.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863025259-sec-s2_certification-b3709c.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863026309-sec-s3_intro-a6d198.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863027777-sec-s4_gift_lineup-1ca8b2.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863029362-sec-s5_gift_composition-35e54f.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863030781-sec-s6_gift_composition-64bc0a.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863032429-sec-s7_gift_composition-fb6c0f.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863034109-sec-s8_gift_composition-85d957.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863035069-sec-s9_points-1cdcb3.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863036629-sec-s10_packaging-af1891.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863037419-sec-s11_gift_delivery-28f617.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863038129-sec-s12_storage-0bdbbe.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01MA48YWQV4MWQ6EJSW5TETQ8D/published/1797863038817-sec-s13_notice-57c07a.jpg"
    ],
    "orderCutoffTime": "09:00",
    "allowsDesiredShippingDate": false,
@@ -2197,7 +2197,7 @@
     },
     {
      "id": "01MA48YWRRTZQ2HJ44JYRM3TJV",
-     "name": "사과 3과, 배 3과, 한라봉 3과 (실중량 2.8kg 내외)",
+     "name": "사과 3과, 배 2과, 한라봉 3과 (실중량 2.8kg 내외)",
      "prefixName": "[4호]",
      "price": 35300
     }
