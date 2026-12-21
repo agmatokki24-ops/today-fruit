@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-21T09:59:42+09:00",
+ "generatedAt": "2026-12-21T13:59:42+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -56,21 +56,24 @@
  "productCount": 31,
  "products": [
   {
-   "id": "01M9HCH7H4571A4VD1XAD4Q20C",
-   "name": "홍미향 (홍매향, 동백향) 선물세트",
-   "prefixName": "🎁",
+   "id": "01M9HDY8M8H2RSE646C39WYA3Q",
+   "name": "써니트 한라봉",
+   "prefixName": "🍊",
    "origin": "제주도",
    "category": "citrus",
    "categoryLabel": "감귤·만감류",
-   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01MA3NWKZ0V0ZMJBERC0VCTGDB.webp",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M9J7JE24XHFHAHPEHSC982T9.webp",
    "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565402374-sec-s1_hero-f065f8.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565405235-sec-s2_intro-fa48b8.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565407384-sec-s5_points-fe0373.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565410519-sec-s4_packaging-15775a.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565411124-sec-s6_storage-6584d8.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565411787-sec-s7_appearance-a6f3e7.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565412533-sec-s8_notice-d2e766.jpg"
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979559133-sec-s1_hero-69b699.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979561826-sec-s2_intro-f25bfb.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979563729-sec-s3_cross_section-4153e4.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979564741-sec-s5_points-b07b27.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979566177-sec-s6_steps-468eb7.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979567915-sec-s7_packaging-fa0cb2.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979568747-sec-s8_storage-6715e9.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979569411-sec-s9_appearance-6e0069.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979570079-sec-s10_faq-20712d.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979570836-sec-s11_notice-08cc7a.jpg"
    ],
    "orderCutoffTime": "09:00",
    "allowsDesiredShippingDate": false,
@@ -80,57 +83,81 @@
    "remoteExtraShippingFee": 7000,
    "options": [
     {
-     "id": "01M9HCH7J0QQGGNH1Q8ASH28Q0",
-     "name": "3kg 중",
-     "prefixName": "(15과 내외)",
-     "price": 25300
+     "id": "01M9HDY8PMZY62XXQVN3TQDYSZ",
+     "name": "2kg 중소과",
+     "prefixName": "(9과 내외)",
+     "price": 14500
     },
     {
-     "id": "01M9HCH7J010AMX52GZ5N6S0BD",
-     "name": "3kg 대",
-     "prefixName": "(11과 내외)",
-     "price": 26400
+     "id": "01M9HDY8PM1T60M4S1APFFX4NA",
+     "name": "2kg 중대과",
+     "prefixName": "(7과 내외)",
+     "price": 15100
     },
     {
-     "id": "01M9HCH7J0BNV4Y17WHBCXDYMH",
-     "name": "3kg 중 (선물가방 포함)",
-     "prefixName": "(15과 내외)",
-     "price": 27600
+     "id": "01M9HDY8PN94N2WTXHWTQRVX72",
+     "name": "2kg 특대과",
+     "prefixName": "(5과 내외)",
+     "price": 16500
     },
     {
-     "id": "01M9HCH7J07VNJ6DNB5D20E08H",
-     "name": "3kg 대 (선물가방 포함)",
-     "prefixName": "(11과 내외)",
-     "price": 28700
+     "id": "01M9HDY8PNQAQB94F84S5PBEXW",
+     "name": "3kg 중소과",
+     "prefixName": "(14과 내외)",
+     "price": 20600
     },
     {
-     "id": "01M9HCH7J0P5599ZZKVE4191FY",
-     "name": "5kg 중",
+     "id": "01M9HDY8PN5JYZ1CRDFQ5AVW4R",
+     "name": "3kg 중대과",
+     "prefixName": "(12과 내외)",
+     "price": 21700
+    },
+    {
+     "id": "01M9HDY8PNSYZS7WTBAQJ0667Q",
+     "name": "3kg 특대과",
+     "prefixName": "(9과 내외)",
+     "price": 23600
+    },
+    {
+     "id": "01M9HDY8PNJABHRYBRQ8JD8XK7",
+     "name": "5kg 중소과",
      "prefixName": "(25과 내외)",
-     "price": 38900
+     "price": 33500
     },
     {
-     "id": "01M9HCH7J06PK2VGFBZ5WKZ6YH",
-     "name": "5kg 대",
-     "prefixName": "(20과 내외)",
-     "price": 41200
+     "id": "01M9HDY8PNV6KYEKA6NPKZA44N",
+     "name": "5kg 중대과",
+     "prefixName": "(22과 내외)",
+     "price": 35300
     },
     {
-     "id": "01M9HCH7J085XAK87D473EX4SH",
-     "name": "5kg 중 (선물가방 포함)",
-     "prefixName": "(25과 내외)",
-     "price": 41200
+     "id": "01M9HDY8PNQEE3Y6WFCDQDJ105",
+     "name": "5kg 특대과",
+     "prefixName": "(17과 내외)",
+     "price": 39200
     },
     {
-     "id": "01M9HCH7J0VHTE4BKJQ7BMW39J",
-     "name": "5kg 대 (선물가방 포함)",
-     "prefixName": "(20과 내외)",
-     "price": 43600
+     "id": "01M9HDY8PN2974NVE8DAH651FM",
+     "name": "10kg 중소과",
+     "prefixName": "(50과 내외)",
+     "price": 62500
+    },
+    {
+     "id": "01M9HDY8PNVZG77WF2K7VEXJN5",
+     "name": "10kg 중대과",
+     "prefixName": "(42과 내외)",
+     "price": 65900
+    },
+    {
+     "id": "01M9HDY8PNN0QRY8NFGFN3KYDS",
+     "name": "10kg 특대과",
+     "prefixName": "(35과 내외)",
+     "price": 74000
     }
    ],
-   "minPrice": 25300,
-   "maxPrice": 43600,
-   "optionCount": 8
+   "minPrice": 14500,
+   "maxPrice": 74000,
+   "optionCount": 12
   },
   {
    "id": "01MA40V4FM3G7B2SXWDP7J2NQW",
@@ -849,24 +876,21 @@
    "optionCount": 8
   },
   {
-   "id": "01M9HDY8M8H2RSE646C39WYA3Q",
-   "name": "써니트 한라봉",
-   "prefixName": "🍊",
+   "id": "01M9HCH7H4571A4VD1XAD4Q20C",
+   "name": "홍미향 (홍매향, 동백향) 선물세트",
+   "prefixName": "🎁",
    "origin": "제주도",
    "category": "citrus",
    "categoryLabel": "감귤·만감류",
-   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M9J7JE24XHFHAHPEHSC982T9.webp",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01MA3NWKZ0V0ZMJBERC0VCTGDB.webp",
    "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979559133-sec-s1_hero-69b699.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979561826-sec-s2_intro-f25bfb.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979563729-sec-s3_cross_section-4153e4.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979564741-sec-s5_points-b07b27.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979566177-sec-s6_steps-468eb7.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979567915-sec-s7_packaging-fa0cb2.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979568747-sec-s8_storage-6715e9.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979569411-sec-s9_appearance-6e0069.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979570079-sec-s10_faq-20712d.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HDY8M8H2RSE646C39WYA3Q/published/1796979570836-sec-s11_notice-08cc7a.jpg"
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565402374-sec-s1_hero-f065f8.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565405235-sec-s2_intro-fa48b8.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565407384-sec-s5_points-fe0373.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565410519-sec-s4_packaging-15775a.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565411124-sec-s6_storage-6584d8.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565411787-sec-s7_appearance-a6f3e7.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HCH7H4571A4VD1XAD4Q20C/published/1797565412533-sec-s8_notice-d2e766.jpg"
    ],
    "orderCutoffTime": "09:00",
    "allowsDesiredShippingDate": false,
@@ -876,81 +900,57 @@
    "remoteExtraShippingFee": 7000,
    "options": [
     {
-     "id": "01M9HDY8PMZY62XXQVN3TQDYSZ",
-     "name": "2kg 중소과",
-     "prefixName": "(9과 내외)",
-     "price": 14500
+     "id": "01M9HCH7J0QQGGNH1Q8ASH28Q0",
+     "name": "3kg 중",
+     "prefixName": "(15과 내외)",
+     "price": 25300
     },
     {
-     "id": "01M9HDY8PM1T60M4S1APFFX4NA",
-     "name": "2kg 중대과",
-     "prefixName": "(7과 내외)",
-     "price": 15100
+     "id": "01M9HCH7J010AMX52GZ5N6S0BD",
+     "name": "3kg 대",
+     "prefixName": "(11과 내외)",
+     "price": 26400
     },
     {
-     "id": "01M9HDY8PN94N2WTXHWTQRVX72",
-     "name": "2kg 특대과",
-     "prefixName": "(5과 내외)",
-     "price": 16500
+     "id": "01M9HCH7J0BNV4Y17WHBCXDYMH",
+     "name": "3kg 중 (선물가방 포함)",
+     "prefixName": "(15과 내외)",
+     "price": 27600
     },
     {
-     "id": "01M9HDY8PNQAQB94F84S5PBEXW",
-     "name": "3kg 중소과",
-     "prefixName": "(14과 내외)",
-     "price": 20600
+     "id": "01M9HCH7J07VNJ6DNB5D20E08H",
+     "name": "3kg 대 (선물가방 포함)",
+     "prefixName": "(11과 내외)",
+     "price": 28700
     },
     {
-     "id": "01M9HDY8PN5JYZ1CRDFQ5AVW4R",
-     "name": "3kg 중대과",
-     "prefixName": "(12과 내외)",
-     "price": 21700
-    },
-    {
-     "id": "01M9HDY8PNSYZS7WTBAQJ0667Q",
-     "name": "3kg 특대과",
-     "prefixName": "(9과 내외)",
-     "price": 23600
-    },
-    {
-     "id": "01M9HDY8PNJABHRYBRQ8JD8XK7",
-     "name": "5kg 중소과",
+     "id": "01M9HCH7J0P5599ZZKVE4191FY",
+     "name": "5kg 중",
      "prefixName": "(25과 내외)",
-     "price": 33500
+     "price": 38900
     },
     {
-     "id": "01M9HDY8PNV6KYEKA6NPKZA44N",
-     "name": "5kg 중대과",
-     "prefixName": "(22과 내외)",
-     "price": 35300
+     "id": "01M9HCH7J06PK2VGFBZ5WKZ6YH",
+     "name": "5kg 대",
+     "prefixName": "(20과 내외)",
+     "price": 41200
     },
     {
-     "id": "01M9HDY8PNQEE3Y6WFCDQDJ105",
-     "name": "5kg 특대과",
-     "prefixName": "(17과 내외)",
-     "price": 39200
+     "id": "01M9HCH7J085XAK87D473EX4SH",
+     "name": "5kg 중 (선물가방 포함)",
+     "prefixName": "(25과 내외)",
+     "price": 41200
     },
     {
-     "id": "01M9HDY8PN2974NVE8DAH651FM",
-     "name": "10kg 중소과",
-     "prefixName": "(50과 내외)",
-     "price": 62500
-    },
-    {
-     "id": "01M9HDY8PNVZG77WF2K7VEXJN5",
-     "name": "10kg 중대과",
-     "prefixName": "(42과 내외)",
-     "price": 65900
-    },
-    {
-     "id": "01M9HDY8PNN0QRY8NFGFN3KYDS",
-     "name": "10kg 특대과",
-     "prefixName": "(35과 내외)",
-     "price": 74000
+     "id": "01M9HCH7J0VHTE4BKJQ7BMW39J",
+     "name": "5kg 대 (선물가방 포함)",
+     "prefixName": "(20과 내외)",
+     "price": 43600
     }
    ],
-   "minPrice": 14500,
-   "maxPrice": 74000,
-   "optionCount": 12
+   "minPrice": 25300,
+   "maxPrice": 43600,
+   "optionCount": 8
   },
   {
    "id": "01M9H995FCD02P4F4STAR6NBMG",
@@ -1056,55 +1056,6 @@
    "optionCount": 12
   },
   {
-   "id": "01M3VB0TYNHTXD5NWPNDVS1WYM",
-   "name": "국내산 레몬",
-   "prefixName": "✅무농약 인증",
-   "origin": "제주도 / 대구",
-   "category": "citrus",
-   "categoryLabel": "감귤·만감류",
-   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M3VB0TWE4S5C74AGHSZS82JQ.webp",
-   "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587596429-sec-s1_hero-af0c81.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587596865-sec-certification_source-d0778b.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587598630-sec-s2_cross_section-bb359a.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587599715-sec-s3_points-30018d.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587600949-sec-extra_season-49b2a6.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587602665-sec-s4_steps-78c82f.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587603564-sec-s5_appearance-d1d31d.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587604299-sec-s6_storage-38ceaa.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587605314-sec-s7_notice-fe64c6.jpg"
-   ],
-   "orderCutoffTime": "09:00",
-   "allowsDesiredShippingDate": false,
-   "jejuShippable": false,
-   "jejuExtraShippingFee": 3000,
-   "remoteShippable": false,
-   "remoteExtraShippingFee": 7000,
-   "options": [
-    {
-     "id": "01M3VB0TZW21GZZ18VW11P22GD",
-     "name": "1kg",
-     "prefixName": "",
-     "price": 17300
-    },
-    {
-     "id": "01M3VB0TZXPHEVVTKMKBYTK3RY",
-     "name": "3kg",
-     "prefixName": "",
-     "price": 43400
-    },
-    {
-     "id": "01M3VB0TZXF1DNFXD7BJ99CBEW",
-     "name": "5kg",
-     "prefixName": "",
-     "price": 69200
-    }
-   ],
-   "minPrice": 17300,
-   "maxPrice": 69200,
-   "optionCount": 3
-  },
-  {
    "id": "01M4QT7ZGS4N9E1HF1Y1BK8G8Y",
    "name": "무농약인증 노지 감귤",
    "prefixName": "✅",
@@ -1158,6 +1109,55 @@
    "minPrice": 13600,
    "maxPrice": 18500,
    "optionCount": 4
+  },
+  {
+   "id": "01M3VB0TYNHTXD5NWPNDVS1WYM",
+   "name": "국내산 레몬",
+   "prefixName": "✅무농약 인증",
+   "origin": "제주도 / 대구",
+   "category": "citrus",
+   "categoryLabel": "감귤·만감류",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M3VB0TWE4S5C74AGHSZS82JQ.webp",
+   "detailImageUrls": [
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587596429-sec-s1_hero-af0c81.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587596865-sec-certification_source-d0778b.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587598630-sec-s2_cross_section-bb359a.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587599715-sec-s3_points-30018d.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587600949-sec-extra_season-49b2a6.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587602665-sec-s4_steps-78c82f.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587603564-sec-s5_appearance-d1d31d.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587604299-sec-s6_storage-38ceaa.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M3VB0TYNHTXD5NWPNDVS1WYM/published/1795587605314-sec-s7_notice-fe64c6.jpg"
+   ],
+   "orderCutoffTime": "09:00",
+   "allowsDesiredShippingDate": false,
+   "jejuShippable": false,
+   "jejuExtraShippingFee": 3000,
+   "remoteShippable": false,
+   "remoteExtraShippingFee": 7000,
+   "options": [
+    {
+     "id": "01M3VB0TZW21GZZ18VW11P22GD",
+     "name": "1kg",
+     "prefixName": "",
+     "price": 17300
+    },
+    {
+     "id": "01M3VB0TZXPHEVVTKMKBYTK3RY",
+     "name": "3kg",
+     "prefixName": "",
+     "price": 43400
+    },
+    {
+     "id": "01M3VB0TZXF1DNFXD7BJ99CBEW",
+     "name": "5kg",
+     "prefixName": "",
+     "price": 69200
+    }
+   ],
+   "minPrice": 17300,
+   "maxPrice": 69200,
+   "optionCount": 3
   },
   {
    "id": "01M9SYA2YA1E15JXADDBE63VBP",
@@ -1339,46 +1339,6 @@
    "optionCount": 4
   },
   {
-   "id": "01M4WHTVTV6ACF2GAY21BGMNQA",
-   "name": "GAP인증 추황배",
-   "prefixName": "🍐",
-   "origin": "경북 상주",
-   "category": "apple-pear",
-   "categoryLabel": "사과·배",
-   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M4WHTVR947WG8HA0GQM9XBTB.webp",
-   "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936834207-sec-s1_hero-d11aea.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936834724-sec-certification_source-bc563f.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936835958-sec-s2_points-3984ca.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936836816-sec-s3_steps-89ff31.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936837374-sec-s4_storage-49a975.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936838153-sec-s5_notice-105193.jpg"
-   ],
-   "orderCutoffTime": "09:00",
-   "allowsDesiredShippingDate": false,
-   "jejuShippable": false,
-   "jejuExtraShippingFee": 3000,
-   "remoteShippable": false,
-   "remoteExtraShippingFee": 7000,
-   "options": [
-    {
-     "id": "01M4WHTVVVYQJWT4E90A281R4C",
-     "name": "3kg (4-6입)",
-     "prefixName": "",
-     "price": 15100
-    },
-    {
-     "id": "01M4WHTVVVS3W4YWT8RH3FRRV6",
-     "name": "6kg (8-12입)",
-     "prefixName": "",
-     "price": 23500
-    }
-   ],
-   "minPrice": 15100,
-   "maxPrice": 23500,
-   "optionCount": 2
-  },
-  {
    "id": "01M3VERZ5C6B52BQ5TZCSEXTCB",
    "name": "GAP인증 신고배",
    "prefixName": "✅",
@@ -1429,6 +1389,46 @@
    "optionCount": 3
   },
   {
+   "id": "01M4WHTVTV6ACF2GAY21BGMNQA",
+   "name": "GAP인증 추황배",
+   "prefixName": "🍐",
+   "origin": "경북 상주",
+   "category": "apple-pear",
+   "categoryLabel": "사과·배",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M4WHTVR947WG8HA0GQM9XBTB.webp",
+   "detailImageUrls": [
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936834207-sec-s1_hero-d11aea.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936834724-sec-certification_source-bc563f.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936835958-sec-s2_points-3984ca.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936836816-sec-s3_steps-89ff31.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936837374-sec-s4_storage-49a975.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M4WHTVTV6ACF2GAY21BGMNQA/published/1793936838153-sec-s5_notice-105193.jpg"
+   ],
+   "orderCutoffTime": "09:00",
+   "allowsDesiredShippingDate": false,
+   "jejuShippable": false,
+   "jejuExtraShippingFee": 3000,
+   "remoteShippable": false,
+   "remoteExtraShippingFee": 7000,
+   "options": [
+    {
+     "id": "01M4WHTVVVYQJWT4E90A281R4C",
+     "name": "3kg (4-6입)",
+     "prefixName": "",
+     "price": 15100
+    },
+    {
+     "id": "01M4WHTVVVS3W4YWT8RH3FRRV6",
+     "name": "6kg (8-12입)",
+     "prefixName": "",
+     "price": 23500
+    }
+   ],
+   "minPrice": 15100,
+   "maxPrice": 23500,
+   "optionCount": 2
+  },
+  {
    "id": "01M9CJ3X08REFKQ705DCRNY6SZ",
    "name": "무농약인증 금실 딸기",
    "prefixName": "🍓",
@@ -1461,29 +1461,29 @@
      "id": "01M9CJ3X1CFE5HCECWFRFTX75D",
      "name": "480g 상 1팩",
      "prefixName": "(28입 내외)",
-     "price": 18800
+     "price": 19400
     },
     {
      "id": "01M9CJ3X1CXZ902RYY1DKK6WQ1",
      "name": "480g 특 1팩",
      "prefixName": "(20입 내외)",
-     "price": 20000
+     "price": 21400
     },
     {
      "id": "01M9CJ3X1CBVY8D8SFPFTSHQTX",
      "name": "480g 상 2팩",
      "prefixName": "(팩당 28입내외)",
-     "price": 33600
+     "price": 34700
     },
     {
      "id": "01M9CJ3X1CRFVD7J970XAD25S3",
      "name": "480g 특 2팩",
      "prefixName": "(팩당 20입내외)",
-     "price": 36500
+     "price": 39100
     }
    ],
-   "minPrice": 18800,
-   "maxPrice": 36500,
+   "minPrice": 19400,
+   "maxPrice": 39100,
    "optionCount": 4
   },
   {
@@ -1624,29 +1624,29 @@
      "id": "01M86GXNGSJRQTWM4VX8SXSK3R",
      "name": "500g 상 1팩",
      "prefixName": "(팩당 27-32구)",
-     "price": 14000
+     "price": 14500
     },
     {
      "id": "01M86GXNGS2ZRV0YH2ZCMYCNBN",
      "name": "500g 특 1팩",
      "prefixName": "(팩당 12-20구)",
-     "price": 16400
+     "price": 16600
     },
     {
      "id": "01M86GXNGS45748FA52703KH39",
      "name": "500g 상 2팩",
      "prefixName": "(팩당 27-32구)",
-     "price": 24600
+     "price": 25500
     },
     {
      "id": "01M86GXNGSFRAJ9NZYWDHAGKK0",
      "name": "500g 특 2팩",
      "prefixName": "(팩당 12-20구)",
-     "price": 28600
+     "price": 29000
     }
    ],
-   "minPrice": 14000,
-   "maxPrice": 28600,
+   "minPrice": 14500,
+   "maxPrice": 29000,
    "optionCount": 4
   },
   {
