@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T14:04:00+09:00",
+  "updatedAt": "2026-12-21T14:05:00+09:00",
   "notices": [
     {
       "id": "notice-20261220-cheonhyehyang-delay",
@@ -21,7 +21,7 @@
     },
     {
       "id": "notice-20261218-jeju-mandarin-delay",
-      "active": true,
+      "active": false,
       "badge": "출고 안내",
       "title": "제주 조생 노지감귤 출고 지연 안내",
       "body": "산지 출고 물량 증가로 인해 [정품 제주 조생 노지감귤] 상품은 평소보다 출고가 늦어지고 있습니다. (주문 익일 내 출고 예정)",
