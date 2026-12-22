@@ -940,13 +940,24 @@ a { color: inherit; }
   .modal {
     padding: 0;
     align-items: stretch;
+    top: var(--vv-top, 0px);
+    bottom: auto;
+    height: var(--vv-height, 100dvh);
+  }
+  .drawer {
+    top: var(--vv-top, 0px);
+    bottom: auto;
+    height: var(--vv-height, 100dvh);
   }
   .modal-panel {
     width: 100%;
     max-width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: 100%;
+    max-height: 100%;
     border-radius: 0;
+  }
+  .drawer-panel {
+    height: 100%;
   }
   .modal-close {
     position: fixed;
@@ -1887,4 +1898,22 @@ a { color: inherit; }
 #admin2faCode { letter-spacing: 0.25em; font-size: 18px; font-weight: 800; text-align: center; }
 .admin-2fa-actions { margin-top: 12px; }
 #admin2faError { margin-top: 8px; }
+
+/* ---------- 모바일 입력 자동 확대 방지 · 키보드(visualViewport) 대응 ---------- */
+/* iOS Safari 는 입력 요소 font-size 가 16px 미만이면 포커스 때 화면을 확대한다.
+   키보드가 올라오면 app.js 가 --vv-top/--vv-height 와 body.has-keyboard 를 갱신한다. */
+@media (max-width: 859px) {
+  input, textarea, select,
+  .search input,
+  .field input, .field textarea, .field select,
+  .review-form textarea,
+  .cs-ai-form input,
+  .coupon-picker select,
+  .admin-cs-reply-box textarea,
+  .admin-cs-reply-foot select {
+    font-size: 16px;
+  }
+  body.has-keyboard .product-actions { position: static; }
+  body.has-keyboard .review-form { margin-bottom: 24px; }
+}
 

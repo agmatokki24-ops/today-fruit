@@ -5167,6 +5167,7 @@
     if (!modalStack.length) {
       document.body.classList.remove("is-locked");
       setModalBackgroundInert(false);
+      vvResetAfterModalClosed();
     }
     if (!silent) {
       var restore = previous || lastFocused;
@@ -5178,6 +5179,178 @@
     modalStack.slice().reverse().forEach(function (el) { closeModal(el, true); });
     modalFocusStack = [];
     setModalBackgroundInert(false);
+    vvResetAfterModalClosed();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 모바일 키보드 · visualViewport 대응                                  */
+  /* - iOS Safari 입력 확대 방지: styles.css 모바일 입력 font-size 16px    */
+  /* - 키보드가 올라오면 --vv-top/--vv-height + body.has-keyboard 로       */
+  /*   .modal 높이를 가시 영역에 맞추고 포커스된 입력칸을 화면 중앙으로 스크롤  */
+  /* ------------------------------------------------------------------ */
+
+  var VV_MOBILE_MAX = 859;
+  var VV_KEYBOARD_GAP = 120;
+  var VV_NON_TEXT_INPUT_TYPES = {
+    checkbox: true, radio: true, file: true, hidden: true,
+    submit: true, button: true, reset: true, image: true, range: true, color: true
+  };
+  var vvLastFocus = null;
+  var vvScrollTimers = [];
+
+  function vvIsMobileWidth() {
+    var width = Number(window.innerWidth) || 0;
+    return width > 0 && width <= VV_MOBILE_MAX;
+  }
+
+  function vvIsEditableElement(el) {
+    if (!el) return false;
+    var tag = String(el.tagName || el.nodeName || "").toUpperCase();
+    if (tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (tag !== "INPUT") return false;
+    var type = String(el.type || "text").toLowerCase();
+    return !VV_NON_TEXT_INPUT_TYPES[type];
+  }
+
+  function vvSetRootVar(name, value) {
+    var root = document.documentElement;
+    if (!root || !root.style) return;
+    if (typeof root.style.setProperty === "function") root.style.setProperty(name, value);
+    else root.style[name] = value;
+  }
+
+  function vvRemoveRootVar(name) {
+    var root = document.documentElement;
+    if (!root || !root.style) return;
+    if (typeof root.style.removeProperty === "function") root.style.removeProperty(name);
+    else delete root.style[name];
+  }
+
+  function vvOpenModalContaining(target) {
+    if (!target) return null;
+    for (var i = modalStack.length - 1; i >= 0; i -= 1) {
+      var modal = modalStack[i];
+      if (!modal || modal.hidden) continue;
+      if (typeof modal.contains === "function" && modal.contains(target)) return modal;
+    }
+    return null;
+  }
+
+  function vvScrollPanelFor(target) {
+    var modal = vvOpenModalContaining(target);
+    if (!modal && modalStack.length) modal = modalStack[modalStack.length - 1];
+    if (!modal || typeof modal.querySelector !== "function") return null;
+    var isDrawer = modal.classList && typeof modal.classList.contains === "function" && modal.classList.contains("drawer");
+    return modal.querySelector(isDrawer ? ".drawer-body" : ".modal-panel");
+  }
+
+  function vvClearKeyboardState() {
+    if (document.body && document.body.classList) document.body.classList.remove("has-keyboard");
+    vvRemoveRootVar("--vv-top");
+    vvRemoveRootVar("--vv-height");
+  }
+
+  function vvClearScrollTimers() {
+    vvScrollTimers.forEach(function (id) { clearTimeout(id); });
+    vvScrollTimers = [];
+  }
+
+  function vvResetAfterModalClosed() {
+    vvLastFocus = null;
+    vvClearScrollTimers();
+    vvRefreshLayout();
+  }
+
+  function vvRefreshLayout() {
+    var vv = window.visualViewport;
+    if (!vv || !vvIsMobileWidth()) {
+      vvClearKeyboardState();
+      return false;
+    }
+    var vvHeight = Number(vv.height) || 0;
+    var vvTop = Number(vv.offsetTop) || 0;
+    var innerHeight = Number(window.innerHeight) || 0;
+    var gap = innerHeight - vvHeight;
+    var focusedInsideModal = vvIsEditableElement(vvLastFocus) && !!vvOpenModalContaining(vvLastFocus);
+    var keyboardOpen = gap > VV_KEYBOARD_GAP || focusedInsideModal;
+    if (!keyboardOpen) {
+      vvClearKeyboardState();
+      return false;
+    }
+    vvSetRootVar("--vv-top", Math.round(vvTop) + "px");
+    vvSetRootVar("--vv-height", Math.round(vvHeight) + "px");
+    if (document.body && document.body.classList) document.body.classList.add("has-keyboard");
+    return true;
+  }
+
+  function vvScrollFocusedIntoView(target) {
+    if (!target || !vvIsEditableElement(target)) return;
+    if (document.activeElement !== target) return;
+    var panel = vvScrollPanelFor(target);
+    if (panel) {
+      var targetRect = typeof target.getBoundingClientRect === "function" ? target.getBoundingClientRect() : null;
+      var panelRect = typeof panel.getBoundingClientRect === "function" ? panel.getBoundingClientRect() : null;
+      var visibleHeight = (typeof panel.clientHeight === "number" && panel.clientHeight) || (panelRect && panelRect.height) || 0;
+      if (targetRect && panelRect && visibleHeight > 0 && typeof panel.scrollTop === "number") {
+        var targetCenter = (targetRect.top - panelRect.top) + panel.scrollTop + ((targetRect.height || 0) / 2);
+        var nextTop = Math.round(targetCenter - (visibleHeight / 2));
+        panel.scrollTop = nextTop > 0 ? nextTop : 0;
+      }
+    }
+    if (typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "center", inline: "nearest" });
+    }
+  }
+
+  function vvScheduleScrollCorrections(target) {
+    vvClearScrollTimers();
+    vvScrollFocusedIntoView(target);
+    [160, 320].forEach(function (delay) {
+      vvScrollTimers.push(setTimeout(function () {
+        if (document.activeElement !== target) return;
+        vvScrollFocusedIntoView(target);
+      }, delay));
+    });
+  }
+
+  function handleVisualViewportChange() {
+    vvRefreshLayout();
+    if (document.body && document.body.classList && document.body.classList.contains("has-keyboard") && vvLastFocus) {
+      vvScrollFocusedIntoView(vvLastFocus);
+    }
+  }
+
+  function handleVisualFocusIn(event) {
+    var target = event && event.target ? event.target : document.activeElement;
+    if (!vvIsEditableElement(target)) return;
+    vvLastFocus = target;
+    if (!vvRefreshLayout()) return;
+    if (vvOpenModalContaining(target)) vvScheduleScrollCorrections(target);
+  }
+
+  function handleVisualFocusOut() {
+    setTimeout(function () {
+      var active = document.activeElement;
+      if (vvIsEditableElement(active)) {
+        vvLastFocus = active;
+        vvRefreshLayout();
+        return;
+      }
+      vvLastFocus = null;
+      vvClearScrollTimers();
+      vvClearKeyboardState();
+    }, 0);
+  }
+
+  function setupVisualViewportKeyboardSupport() {
+    var vv = window.visualViewport;
+    if (vv && typeof vv.addEventListener === "function") {
+      vv.addEventListener("resize", handleVisualViewportChange);
+      vv.addEventListener("scroll", handleVisualViewportChange);
+    }
+    document.addEventListener("focusin", handleVisualFocusIn);
+    document.addEventListener("focusout", handleVisualFocusOut);
+    vvRefreshLayout();
   }
 
   function openCart() {
@@ -5836,6 +6009,7 @@
     sb = initSupabase();
     bindImageFallback();
     bindEvents();
+    setupVisualViewportKeyboardSupport();
     updateHero();
     els.payAccount.textContent = CONFIG.bank.account;
     els.confirmAccount.textContent = CONFIG.bank.name + " " + CONFIG.bank.account;
