@@ -2484,8 +2484,42 @@
     return name;
   }
 
+  // 주문 상품에서 리뷰를 쓸 상품 목록(같은 상품은 한 번만) — 주문 표시 순서 유지.
+  function orderReviewTargets(order) {
+    var items = order && Array.isArray(order.items) ? order.items : [];
+    var seen = {};
+    var targets = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i] || {};
+      var pid = String(it.productId || it.product_id || "").trim();
+      var name = String(it.productName || it.name || "상품").trim() || "상품";
+      var key = pid || ("name:" + name);
+      if (seen[key]) continue;
+      seen[key] = true;
+      targets.push({ productId: pid, productName: name });
+    }
+    return targets;
+  }
+
+  // 배송완료 주문의 '리뷰 쓰기' 버튼 — 품목마다 하나씩(다품목은 상품명을 함께 표기).
+  function orderReviewButtonsHtml(order) {
+    var targets = orderReviewTargets(order);
+    if (!targets.length) return "";
+    var no = String((order && order.user_order_number) || "");
+    var multi = targets.length > 1;
+    return targets.map(function (t) {
+      var label = multi ? "리뷰 쓰기 · " + t.productName : "리뷰 쓰기";
+      return '<button type="button" class="btn btn-primary btn-compact review-write-btn"' +
+        ' data-review-write="' + escapeHtml(no) + '"' +
+        ' data-review-product="' + escapeHtml(t.productId) + '"' +
+        ' data-review-name="' + escapeHtml(t.productName) + '"' +
+        ' title="' + escapeHtml(t.productName + " 리뷰 쓰기") + '">' + escapeHtml(label) + "</button>";
+    }).join("");
+  }
+
   // 주문 상태별 액션: 결제대기 → 바로 취소 / 결제완료 → 취소 요청 /
-  // 배송 중·배송 완료 → 교환·반품 신청. 모든 카드에 1:1 CS 문의를 함께 둔다.
+  // 배송 중·배송 완료 → 교환·반품 신청, 배송 완료는 품목별 리뷰 쓰기.
+  // 모든 카드에 1:1 CS 문의를 함께 둔다.
   function orderActionButtons(order) {
     var no = escapeHtml((order && order.user_order_number) || "");
     var status = String((order && order.status) || "");
@@ -2497,8 +2531,41 @@
     } else if (status === "shipped" || status === "delivered") {
       html += '<button type="button" class="btn btn-outline btn-compact" data-cs-open data-cs-order="' + no + '" data-cs-category="product_issue">교환·반품 신청</button>';
     }
+    if (status === "delivered") {
+      html += orderReviewButtonsHtml(order);
+    }
     html += '<button type="button" class="btn btn-ghost btn-compact" data-cs-open data-cs-order="' + no + '" data-cs-category="delivery">CS 문의</button>';
     return html;
+  }
+
+  // 리뷰 쓰기 — 해당 상품 상세를 열고 리뷰 작성 영역으로 스크롤·포커스한다.
+  // 제철이 지나 카탈로그에서 빠진 상품이면 안내 토스트만 띄운다.
+  function focusReviewSection() {
+    if (!els.reviewSection) return;
+    if (els.reviewSection.classList) els.reviewSection.classList.add("is-review-target");
+    if (typeof els.reviewSection.scrollIntoView === "function") {
+      els.reviewSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    var panel = els.productModal ? els.productModal.querySelector(".modal-panel") : null;
+    if (panel && typeof els.reviewSection.offsetTop === "number" && els.reviewSection.offsetTop > 0) {
+      panel.scrollTop = els.reviewSection.offsetTop;
+    }
+    var formVisible = els.reviewForm && !els.reviewForm.hidden;
+    if (formVisible && els.reviewContent && typeof els.reviewContent.focus === "function") {
+      els.reviewContent.focus({ preventScroll: true });
+    }
+  }
+
+  function openReviewWrite(productId, productName) {
+    var id = String(productId || "").trim();
+    var product = id ? findProduct(id) : null;
+    if (!product) {
+      var label = String(productName || "").trim();
+      toast((label ? "'" + label + "' 상품은 " : "") + "지금 판매 중이지 않아 리뷰를 바로 쓸 수 없어요. 상품이 다시 올라오면 작성할 수 있습니다.");
+      return;
+    }
+    openProduct(product.id);
+    focusReviewSection();
   }
 
   // 결제 전(pending_payment) 주문 직접 취소 — cancel_my_order RPC
@@ -2990,8 +3057,11 @@
         } else if (status === "paid" || status === "vendor_ordered" || status === "ordered") {
           cancelText += "\n→ 이 주문은 '취소 요청'을 접수할 수 있습니다. 담당자가 출고 여부를 확인한 뒤 처리해 드립니다.";
           cancelActions.push({ label: "주문 취소 요청 접수하기", action: "form", category: "cancel_request", orderId: orderNo });
-        } else if (status === "shipped" || status === "delivered") {
-          cancelText += "\n→ 이미 배송 중이거나 배송 완료된 주문은 취소할 수 없습니다. 상품 문제는 배송 완료 후 24시간 이내 교환·반품 신청을 접수해 주세요.";
+        } else if (status === "delivered") {
+          cancelText += "\n→ 이미 배송이 완료된 주문은 취소할 수 없습니다. 상품 문제는 배송 완료 후 24시간 이내 교환·반품 신청을 접수해 주세요.";
+          cancelActions.push({ label: "교환·환불 접수하기", action: "form", category: "product_issue", orderId: orderNo });
+        } else if (status === "shipped") {
+          cancelText += "\n→ 이미 배송 중인 주문은 취소할 수 없습니다. 상품 문제는 배송 완료 후 24시간 이내 교환·반품 신청을 접수해 주세요.";
           cancelActions.push({ label: "교환·환불 접수하기", action: "form", category: "product_issue", orderId: orderNo });
         } else if (status === "cancelled") {
           cancelText += "\n→ 이 주문은 이미 취소된 주문입니다.";
@@ -3052,12 +3122,17 @@
         var trackNow = orderTrackingText(order);
         if (status === "cancelled") {
           trackText += "\n→ 취소된 주문입니다.";
+        } else if (status === "delivered") {
+          trackText += "\n→ 배송이 완료되었습니다. 마이페이지 > 주문 내역에서 리뷰를 남기실 수 있습니다.";
+          if (trackNow) {
+            trackText += "\n→ 송장: " + trackNow + " (배송조회: 마이페이지 > 주문 내역의 송장을 누르면 새 창으로 열립니다)";
+          }
         } else if (trackNow) {
           trackText += "\n→ " + trackNow + "로 배송 중입니다. 도착까지 보통 1~2일이 걸리며 택배사 사정에 따라 달라질 수 있습니다.";
           trackText += "\n→ 배송조회: 마이페이지 > 주문 내역에서 송장(🚚)을 누르면 배송조회 페이지가 새 창으로 열립니다.";
         } else if (status === "pending_payment") {
           trackText += "\n→ 아직 결제대기 중인 주문입니다. 결제 또는 가상계좌 입금이 확인되면 결제완료로 바뀌고 출고 준비가 시작됩니다.";
-        } else if (status === "shipped" || status === "delivered") {
+        } else if (status === "shipped") {
           trackText += "\n→ 출고되어 배송 중입니다. 송장 번호를 누르면 배송조회로 바로 연결됩니다.";
         } else {
           trackText += "\n→ 아직 송장이 등록되지 않았습니다. 출고 작업이 진행 중일 수 있으니 조금만 기다려 주세요.";
@@ -5146,6 +5221,14 @@
           category: csBtn.getAttribute("data-cs-category") || "",
           tab: csBtn.getAttribute("data-cs-tab") || ""
         });
+        return;
+      }
+      var reviewBtn = event.target.closest("[data-review-write]");
+      if (reviewBtn) {
+        openReviewWrite(
+          reviewBtn.getAttribute("data-review-product") || "",
+          reviewBtn.getAttribute("data-review-name") || ""
+        );
         return;
       }
       var closer = event.target.closest("[data-close]");
