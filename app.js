@@ -61,6 +61,8 @@
   // 쿠폰 정책 — migration_coupons.sql · 주문 서버(main.py)와 같은 값
   var COUPON_DISCOUNT = 1000;
   var COUPON_MIN_ORDER = 15000;
+  // 출고 지연 보상 쿠폰(영업일 기준 3일 이상 미출고 시 주문당 1장 자동 발급) — 할인액별 최소 주문 금액
+  var DELAY_COUPON_MIN_ORDER = { 1000: 15000, 2000: 25000, 3000: 35000 };
 
   // 고객 화면에 보이는 주문 상태 표기. DB status 코드(pending_payment·paid·vendor_ordered·
   // ordered·shipped·delivered·cancelled·refunded·failed)는 서버·송장 동기화 호환을 위해 그대로 둔다.
@@ -2069,10 +2071,11 @@
       var badge = available ? "사용 가능" : (coupon.status === "used" ? "사용 완료" : "기간 만료");
       var discount = Number(coupon.discount_amount) || COUPON_DISCOUNT;
       var minOrder = Number(coupon.min_order_amount) || COUPON_MIN_ORDER;
+      var title = coupon.title || (coupon.kind === "delay_compensation" ? ("출고 지연 보상 " + won(discount) + " 할인 쿠폰") : "1,000원 할인 쿠폰");
       return (
         '<li class="coupon-card' + (available ? "" : " is-inactive") + '" data-coupon-id="' + escapeHtml(coupon.id) + '">' +
           '<div class="coupon-card-head">' +
-            '<strong>' + escapeHtml(coupon.title || "1,000원 할인 쿠폰") + '</strong>' +
+            '<strong>' + escapeHtml(title) + '</strong>' +
             '<span class="coupon-badge' + (available ? "" : " is-off") + '">' + badge + '</span>' +
           '</div>' +
           '<p class="coupon-card-desc">' + won(discount) + ' 할인 · ' + won(minOrder) + ' 이상 주문 시 사용 가능</p>' +
@@ -2939,7 +2942,7 @@
 
     if (/^(안녕|하이|hello|hi|반가)/i.test(q)) {
       return {
-        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불을 안내해 드립니다.\n" + CS_HOURS_TEXT,
+        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·출고 지연 보상을 안내해 드립니다.\n" + CS_HOURS_TEXT,
         actions: []
       };
     }
@@ -3032,8 +3035,18 @@
       };
     }
 
+    if (/(쿠폰|지연\s*보상|출고\s*지연|할인\s*쿠폰|보상\s*쿠폰)/.test(q)) {
+      return {
+        text: "할인 쿠폰 · 출고 지연 보상 안내\n· 회원가입 시 첫 가입 1,000원 할인 쿠폰(15,000원 이상 주문 시 사용)이 자동 발급됩니다.\n· 친구가 내 추천인 코드로 가입하고 첫 결제를 마치면 추천 감사 1,000원 할인 쿠폰(15,000원 이상 주문 시 사용)이 발급됩니다.\n· 결제 완료 후 주말·법정공휴일을 제외한 영업일 기준 3일이 지나도 송장이 등록되지 않는 등 출고가 늦어지면 결제 금액 구간별 보상 쿠폰이 주문당 1장 자동 발급됩니다.\n  - 30,000원 미만 결제: 1,000원 할인 (15,000원 이상 주문 시 사용)\n  - 30,000원 이상 ~ 50,000원 미만 결제: 2,000원 할인 (25,000원 이상 주문 시 사용)\n  - 50,000원 이상 결제: 3,000원 할인 (35,000원 이상 주문 시 사용)\n· 모든 쿠폰은 발급일로부터 30일 유효하며 1주문당 1장만 사용할 수 있습니다.\n· 보유 쿠폰은 마이페이지 > 보유 쿠폰에서 확인하고, 주문서의 '할인 쿠폰'에서 적용할 수 있습니다.",
+        actions: [
+          { label: "마이페이지 열기", action: "mypage" },
+          { label: "1:1 문의로 연결", action: "form", category: "other", orderId: orderNo }
+        ]
+      };
+    }
+
     if (/(배송|송장|택배|도착|언제|추적|조회|출고|마감|주문)/.test(q)) {
-      var trackText = "배송·주문 조회 안내\n· 평일 오전 9시 이전 결제 완료 건은 당일 산지 출고를 원칙으로 하며, 상품·산지 사정에 따라 달라질 수 있습니다. 출고 후 보통 1~2일 안에 도착합니다.\n· 전 상품 기본 무료배송입니다. 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 상품에 따라 추가배송비가 발생할 수 있습니다.";
+      var trackText = "배송·주문 조회 안내\n· 평일 오전 9시 이전 결제 완료 건은 당일 산지 출고를 원칙으로 하며, 상품·산지 사정에 따라 달라질 수 있습니다. 출고 후 보통 1~2일 안에 도착합니다.\n· 전 상품 기본 무료배송입니다. 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 상품에 따라 추가배송비가 발생할 수 있습니다.\n· 결제 완료 후 주말·공휴일을 제외한 영업일 기준 3일 이상 출고가 지연되면 결제 금액 구간별 보상 쿠폰(1,000원·2,000원·3,000원)이 주문당 1장 자동 발급됩니다.";
       if (order) {
         trackText += "\n\n" + aiOrderSummaryLine(order);
         var trackNow = orderTrackingText(order);
@@ -3073,7 +3086,7 @@
     }
 
     return {
-      text: "질문을 정확히 이해하지 못했습니다. 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불에 대해 물어보시거나 '1:1 문의 남기기'로 담당자에게 남겨 주세요.\n" + CS_HOURS_TEXT,
+      text: "질문을 정확히 이해하지 못했습니다. 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·출고 지연 보상에 대해 물어보시거나 '1:1 문의 남기기'로 담당자에게 남겨 주세요.\n" + CS_HOURS_TEXT,
       actions: [{ label: "1:1 문의 접수하기", action: "form", category: "other", orderId: orderNo }]
     };
   }
@@ -4040,12 +4053,24 @@
 
   function payOptions() { return PAY_MODE ? PAY_OPTIONS_PG : PAY_OPTIONS_DEPOSIT; }
 
-  /* 주문서 — 쿠폰 선택 · 할인 금액 실시간 반영 (1,000원 할인 · 15,000원 이상 · 1주문 1장) */
+  /* 주문서 — 쿠폰 선택 · 할인 금액 실시간 반영 (1주문 1장 · 쿠폰별 최소 주문 금액) */
+  function couponMinOrder(coupon) {
+    if (!coupon) return null;
+    var discount = Number(coupon.discount_amount) || 0;
+    if (coupon.kind === "delay_compensation") {
+      var required = DELAY_COUPON_MIN_ORDER[discount];
+      if (!required) return null;
+      return Math.max(Number(coupon.min_order_amount) || 0, required);
+    }
+    if (discount !== COUPON_DISCOUNT) return null;
+    return Math.max(Number(coupon.min_order_amount) || COUPON_MIN_ORDER, COUPON_MIN_ORDER);
+  }
+
   function couponUsableForAmount(coupon, subtotal) {
     if (!coupon || coupon.status !== "available" || couponExpired(coupon)) return false;
-    var discount = Number(coupon.discount_amount) || 0;
-    var minOrder = Math.max(Number(coupon.min_order_amount) || COUPON_MIN_ORDER, COUPON_MIN_ORDER);
-    return discount === COUPON_DISCOUNT && subtotal >= minOrder;
+    var minOrder = couponMinOrder(coupon);
+    if (minOrder === null) return false;
+    return subtotal >= minOrder;
   }
 
   function selectedCheckoutCoupon(subtotal) {
@@ -4065,7 +4090,8 @@
     if (!els.checkoutCoupon) { updateCheckoutTotals(); return; }
     var usable = (state.coupons || []).filter(function (c) { return couponUsableForAmount(c, subtotal); });
     els.checkoutCoupon.innerHTML = '<option value="">쿠폰 사용 안 함</option>' + usable.map(function (c) {
-      return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.title || "1,000원 할인 쿠폰") + ' · ' + won(Number(c.discount_amount) || COUPON_DISCOUNT) + ' 할인</option>';
+      var d = Number(c.discount_amount) || COUPON_DISCOUNT;
+      return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.title || (won(d) + " 할인 쿠폰")) + ' · ' + won(d) + ' 할인</option>';
     }).join("");
     var keep = "";
     for (var i = 0; i < usable.length; i++) {
@@ -4078,11 +4104,11 @@
       if (subtotal < COUPON_MIN_ORDER) {
         els.checkoutCouponNote.textContent = "쿠폰은 상품 금액 " + won(COUPON_MIN_ORDER) + " 이상 주문부터 사용할 수 있습니다. (현재 " + won(subtotal) + ")";
       } else if (usable.length) {
-        els.checkoutCouponNote.textContent = "1주문당 쿠폰 1장만 사용할 수 있습니다. 쿠폰을 고르면 총 결제 금액에서 " + won(COUPON_DISCOUNT) + "이 바로 차감됩니다.";
+        els.checkoutCouponNote.textContent = "1주문당 쿠폰 1장만 사용할 수 있습니다. 쿠폰을 고르면 선택한 쿠폰의 할인 금액이 바로 차감됩니다.";
       } else if (!(state.coupons || []).length) {
-        els.checkoutCouponNote.textContent = "사용 가능한 쿠폰이 없습니다. 회원가입 시 첫 가입 1,000원 쿠폰이 자동 발급됩니다.";
+        els.checkoutCouponNote.textContent = "사용 가능한 쿠폰이 없습니다. 회원가입 시 첫 가입 1,000원 쿠폰이 자동 발급되며, 출고가 영업일 기준 3일 이상 늦어지면 보상 쿠폰이 자동 지급됩니다.";
       } else {
-        els.checkoutCouponNote.textContent = "지금 사용할 수 있는 쿠폰이 없습니다.";
+        els.checkoutCouponNote.textContent = "지금 사용할 수 있는 쿠폰이 없습니다. 쿠폰별 최소 주문 금액을 확인해 주세요.";
       }
     }
     updateCheckoutTotals();
