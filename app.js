@@ -203,6 +203,7 @@
     orderCancelling: "",
     // 리뷰
     reviews: [],
+    reviewStatsByProduct: {},
     reviewRating: 0,
     reviewBusy: false,
     // 결제
@@ -710,6 +711,7 @@
           '<span class="card-body">' +
             '<span class="card-name" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + "</span>" +
             '<span class="card-origin">원산지 · ' + escapeHtml(p.origin || "국내산") + "</span>" +
+            cardRatingMarkup(p.id) +
             '<span class="card-meta">' + cutoff + '<span class="opt-count">옵션 ' +
               Number(p.optionCount || (p.options || []).length) + "개</span></span>" +
             '<span class="card-price"><strong>' + won(p.minPrice) + "</strong><span>부터</span></span>" +
@@ -915,6 +917,53 @@
     return html;
   }
 
+  /* 상품별 리뷰 요약(reviews → { [productId]: { count, sum, avg } }) — 목록 카드 별점·리뷰 수에 쓴다.
+     reviews 는 비회원도 읽을 수 있는 공개 테이블이라 product_id·rating 만 한 번에 받아 합산한다. */
+  function aggregateReviewStats(rows) {
+    var map = {};
+    (rows || []).forEach(function (r) {
+      if (!r || r.product_id == null) return;
+      var id = String(r.product_id);
+      var rating = Number(r.rating);
+      if (!isFinite(rating) || rating <= 0) return;
+      if (!map[id]) map[id] = { count: 0, sum: 0, avg: 0 };
+      map[id].count += 1;
+      map[id].sum += rating;
+    });
+    Object.keys(map).forEach(function (id) {
+      map[id].avg = Math.round((map[id].sum / map[id].count) * 10) / 10;
+    });
+    return map;
+  }
+
+  function loadReviewStats() {
+    if (!MEMBER_MODE || !sb) return;
+    sb.from("reviews")
+      .select("product_id, rating")
+      .then(function (res) {
+        if (res && res.error) {
+          if (window.console) console.warn("[오늘의과일] 리뷰 요약 조회 실패:", res.error);
+          return;
+        }
+        state.reviewStatsByProduct = aggregateReviewStats((res && res.data) || []);
+        renderGrid();
+      });
+  }
+
+  // 리뷰가 1개 이상인 상품 카드에만 별점·리뷰 수를 표시한다(0개면 빈 문자열 → 기존과 같은 카드).
+  function cardRatingMarkup(productId) {
+    var stat = state.reviewStatsByProduct[String(productId)];
+    if (!stat || !stat.count) return "";
+    var avg = (Math.round((stat.sum / stat.count) * 10) / 10).toFixed(1);
+    return (
+      '<span class="card-rating" aria-label="별점 ' + avg + "점 리뷰 " + stat.count + '개">' +
+        '<span class="card-rating-star" aria-hidden="true">★</span>' +
+        '<span class="card-rating-score">' + avg + "</span>" +
+        '<span class="card-rating-count">리뷰 ' + stat.count + "개</span>" +
+      "</span>"
+    );
+  }
+
   function clearReviewStars() {
     var radios = document.querySelectorAll('input[name="reviewRating"]');
     Array.prototype.forEach.call(radios, function (el) { el.checked = false; });
@@ -1082,6 +1131,7 @@
       if (els.reviewError) els.reviewError.textContent = "";
       toast("리뷰를 등록했습니다. 감사합니다!");
       loadReviews(state.activeProductId);
+      loadReviewStats();   // 목록 카드의 별점·리뷰 수도 새로고침 없이 갱신
     });
   }
 
@@ -6021,6 +6071,7 @@
     restoreSession();
     handlePasswordRecoveryReturn();
     loadProducts();
+    loadReviewStats();
     handlePaymentReturn();
     loadNotices(redirectContext);
   }

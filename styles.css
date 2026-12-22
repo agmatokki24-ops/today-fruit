@@ -357,6 +357,20 @@ a { color: inherit; }
   font-size: 13.5px; font-weight: 700; line-height: 1.35;
   letter-spacing: -0.02em; color: var(--ink);
 }
+/* 목록 카드 리뷰 요약 — 리뷰가 있는 상품에만 표시(별점 · 리뷰 N개). 좁은 2열 카드에서도 한 줄 유지 */
+.card-rating {
+  display: inline-flex; align-items: center; gap: 3px;
+  max-width: 100%; align-self: flex-start;
+  font-size: 11.5px; line-height: 1.2; font-weight: 700;
+  color: var(--ink-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card-rating-star { color: #a85f00; font-size: 12px; line-height: 1; flex: none; }
+.card-rating-score { color: var(--ink); font-weight: 800; flex: none; }
+.card-rating-count {
+  color: var(--ink-mute); font-weight: 600;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
 .card-meta {
   display: flex; align-items: center; gap: 6px;
   font-size: 11px; color: var(--ink-mute);
@@ -996,6 +1010,7 @@ a { color: inherit; }
   .category-scroll { padding: 8px 14px; }
   .hero-inner, .catalog, .guide, .footer-inner { padding-left: 14px; padding-right: 14px; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card-rating { gap: 2px; font-size: 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
