@@ -2185,36 +2185,62 @@
 
     var prevNickname = prevProfile.nickname || "";
 
+    // profiles 는 회원(authenticated)의 UPDATE/INSERT 권한이 일부 컬럼(name·nickname·phone·postal_code·address·
+    // address_detail·marketing_agreed·marketing_agreed_at, INSERT 는 여기에 id 만)으로 제한돼 있다.
+    // upsert 는 ON CONFLICT (id) DO UPDATE 에서 id 를 다시 쓰려 해 'permission denied for table profiles' 가 나므로
+    // 먼저 본인 행을 update 하고, 행이 없는 극히 예외적인 경우에만 허용 컬럼으로 insert 한다.
+    var profileFields = {
+      name: name || null,
+      nickname: nickname || null,
+      phone: phone || null,
+      marketing_agreed: marketingAgreed,
+      marketing_agreed_at: marketingAgreedAt
+    };
+
+    function finishProfileSave(res) {
+      if (els.profileSaveBtn) { els.profileSaveBtn.disabled = false; els.profileSaveBtn.textContent = "회원 정보 저장"; }
+      if (res && res.error) {
+        setStatusMessage("profileStatus", "저장하지 못했습니다. " + (res.error.message || ""));
+        return;
+      }
+      state.profile = Object.assign({}, state.profile || {}, {
+        id: state.user.id, name: name, nickname: nickname || null, phone: phone,
+        marketing_agreed: marketingAgreed, marketing_agreed_at: marketingAgreedAt
+      });
+      renderMarketingAgreedHint(state.profile);
+      if (els.marketingStatus) {
+        els.marketingStatus.textContent = !marketingChanged ? ""
+          : (marketingAgreed
+            ? "마케팅 정보 수신에 동의했습니다."
+            : "마케팅 정보 수신 동의를 철회했습니다. 서비스 이용에는 제한이 없습니다.");
+      }
+      syncAuthUi();
+      updateReviewNicknameHint();
+      if (nickname && nickname !== prevNickname) syncMyReviewNames(nickname);
+      toast("회원 정보를 저장했습니다.");
+    }
+
     sb.from("profiles")
-      .upsert({
-        id: state.user.id,
-        name: name || null,
-        nickname: nickname || null,
-        phone: phone || null,
-        marketing_agreed: marketingAgreed,
-        marketing_agreed_at: marketingAgreedAt
-      }, { onConflict: "id" })
+      .update(profileFields)
+      .eq("id", state.user.id)
+      .select("id")
+      .maybeSingle()
       .then(function (res) {
-        if (els.profileSaveBtn) { els.profileSaveBtn.disabled = false; els.profileSaveBtn.textContent = "회원 정보 저장"; }
-        if (res && res.error) {
-          setStatusMessage("profileStatus", "저장하지 못했습니다. " + (res.error.message || ""));
-          return;
-        }
-        state.profile = Object.assign({}, state.profile || {}, {
-          id: state.user.id, name: name, nickname: nickname || null, phone: phone,
-          marketing_agreed: marketingAgreed, marketing_agreed_at: marketingAgreedAt
-        });
-        renderMarketingAgreedHint(state.profile);
-        if (els.marketingStatus) {
-          els.marketingStatus.textContent = !marketingChanged ? ""
-            : (marketingAgreed
-              ? "마케팅 정보 수신에 동의했습니다."
-              : "마케팅 정보 수신 동의를 철회했습니다. 서비스 이용에는 제한이 없습니다.");
-        }
-        syncAuthUi();
-        updateReviewNicknameHint();
-        if (nickname && nickname !== prevNickname) syncMyReviewNames(nickname);
-        toast("회원 정보를 저장했습니다.");
+        if (res && res.error) { finishProfileSave(res); return; }
+        if (res && res.data) { finishProfileSave(res); return; }
+        // 프로필 행이 없는 극히 예외적인 경우에만 insert (id 는 본인 user id, 나머지는 허용된 컬럼만)
+        sb.from("profiles")
+          .insert({
+            id: state.user.id,
+            name: profileFields.name,
+            nickname: profileFields.nickname,
+            phone: profileFields.phone,
+            marketing_agreed: profileFields.marketing_agreed,
+            marketing_agreed_at: profileFields.marketing_agreed_at
+          })
+          .select("id")
+          .maybeSingle()
+          .then(finishProfileSave);
       });
   }
 
