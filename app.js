@@ -2564,8 +2564,20 @@
       toast((label ? "'" + label + "' 상품은 " : "") + "지금 판매 중이지 않아 리뷰를 바로 쓸 수 없어요. 상품이 다시 올라오면 작성할 수 있습니다.");
       return;
     }
+    // 주문 상세·마이페이지 모달이 열린 채로 상품 상세를 열면 같은 z-index·DOM 순서 때문에
+    // 상품 상세가 뒤에 가려지므로, 열려 있는 모달을 먼저 닫고 상품 상세를 연다.
+    if (els.orderDetailModal && !els.orderDetailModal.hidden) {
+      closeModal(els.orderDetailModal);
+      state.orderDetailNo = "";
+    }
+    if (els.myPageModal && !els.myPageModal.hidden) closeModal(els.myPageModal);
     openProduct(product.id);
     focusReviewSection();
+    // 레이아웃 페인트·리뷰 폼 렌더링 뒤 스크롤·포커스를 한 번 더 맞춘다(모바일 Safari 대응).
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(function () { focusReviewSection(); });
+    }
+    setTimeout(focusReviewSection, 120);
   }
 
   // 결제 전(pending_payment) 주문 직접 취소 — cancel_my_order RPC
