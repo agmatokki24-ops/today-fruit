@@ -1399,6 +1399,76 @@ a { color: inherit; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
 }
 
+/* ---------- 포토 리뷰 쿠폰 이벤트 · 리뷰 사진 ---------- */
+.review-event {
+  max-width: 720px; margin: 0 auto 12px;
+  border: 1px solid #f0d6b4; border-radius: 12px;
+  background: #fff8ee; padding: 12px 14px;
+  display: grid; gap: 4px;
+}
+.review-event[hidden] { display: none; }
+.review-event-lead { margin: 0; font-size: 13px; font-weight: 800; color: #7d4a10; line-height: 1.5; }
+.review-event-terms { margin: 0; font-size: 11.5px; color: #7d5420; line-height: 1.55; }
+.review-form-event { margin: 0; font-weight: 700; color: #8a5a20; }
+.review-photo-field { display: grid; gap: 6px; }
+.review-photo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.review-photo-label { font-size: 12.5px; font-weight: 800; color: var(--ink); }
+.review-photo-count { font-size: 11.5px; color: var(--ink-mute); }
+.review-photo-input {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+}
+.review-photo-pick {
+  justify-self: start;
+  padding: 7px 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: #fff; color: var(--ink);
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.review-photo-pick:hover { border-color: var(--orange); color: var(--orange-deep); }
+.review-photo-input:focus-visible + .review-photo-pick { outline: 2px solid var(--orange); outline-offset: 2px; }
+.review-photo-preview-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.review-photo-item {
+  position: relative; width: 72px; height: 72px;
+  border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; background: var(--surface-2);
+}
+.review-photo-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.review-photo-thumb-empty {
+  display: flex; width: 100%; height: 100%;
+  align-items: center; justify-content: center; padding: 4px;
+  font-size: 10px; color: var(--ink-mute); text-align: center; word-break: break-all;
+}
+.review-photo-remove {
+  position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
+  border: 0; border-radius: 50%; background: rgba(37, 28, 19, 0.78); color: #fff;
+  font-size: 14px; line-height: 1; cursor: pointer;
+}
+.review-item-head .review-photo-badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--orange-soft); color: var(--orange-deep);
+  border: 1px solid rgba(244, 113, 43, 0.35);
+  font-size: 10.5px; font-weight: 800; white-space: nowrap;
+}
+.review-item-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.review-photo-thumb {
+  width: 76px; height: 76px; padding: 0; cursor: zoom-in;
+  border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; background: var(--surface-2);
+}
+.review-photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-modal-panel { max-width: 720px; width: 100%; padding: 18px; }
+.photo-modal-panel h2 { margin: 0 0 10px; font-size: 15px; }
+.photo-modal-body {
+  display: flex; align-items: center; justify-content: center;
+  background: #1a1612; border-radius: 12px; overflow: hidden;
+}
+.photo-modal-body img { display: block; max-width: 100%; max-height: 72vh; width: auto; height: auto; }
+
 /* ---------- 배송지 관리 (마이페이지 · 주문서) ---------- */
 .btn-compact { height: auto; padding: 7px 12px; font-size: 12.5px; border-radius: 10px; line-height: 1.2; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }

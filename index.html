@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612221630">
+  <link rel="stylesheet" href="styles.css?v=202612241200">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612221630" defer></script>
-  <script src="app.js?v=202612221630" defer></script>
+  <script src="config.js?v=202612241200" defer></script>
+  <script src="app.js?v=202612241200" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -277,11 +277,18 @@
           </div>
         </div>
 
+        <!-- 포토 리뷰 쿠폰 이벤트 안내(리뷰 목록 상단) -->
+        <div class="review-event" id="reviewEventBox">
+          <p class="review-event-lead" id="reviewEventNotice">구매 후 리뷰 작성 시 할인 쿠폰(포토 2,000원 · 일반 1,000원)이 지급될 수 있습니다.</p>
+          <p class="review-event-terms" id="reviewEventTerms">포토 리뷰(사진 1~4장) 2,000원 · 25,000원 이상 주문 시 사용 / 일반 리뷰(사진 없음) 1,000원 · 15,000원 이상 주문 시 사용 · 발급일로부터 30일 유효 · 1주문당 1장 · 상품당 1회 지급 · 결제 완료·배송완료된 본인 주문 상품만 작성 가능</p>
+        </div>
+
         <p class="review-empty" id="reviewEmpty">아직 등록된 리뷰가 없어요. 첫 번째 후기를 남겨보세요!</p>
         <ul class="review-list" id="reviewList"></ul>
 
         <form class="review-form" id="reviewForm" hidden novalidate>
           <p class="review-form-title">이 상품을 받아보셨나요? 후기를 남겨 주세요.</p>
+          <p class="field-hint review-form-event" id="reviewFormEvent">구매 후 리뷰 작성 시 할인 쿠폰(포토 2,000원 · 일반 1,000원)이 지급될 수 있습니다. (30일 유효 · 1주문당 1장 · 상품당 1회 지급)</p>
           <p class="field-hint review-form-notice">작성한 후기는 닉네임 일부를 가린 상태로 상품 페이지에 공개 게시됩니다.</p>
           <p class="field-hint" id="reviewNicknameHint"></p>
           <div class="review-rating">
@@ -296,6 +303,16 @@
           </div>
           <label class="sr-only" for="reviewContent">리뷰 내용</label>
           <textarea id="reviewContent" maxlength="500" placeholder="맛·신선도·포장 등 받아보신 그대로를 적어 주세요. (5자 이상)"></textarea>
+          <div class="review-photo-field">
+            <div class="review-photo-head">
+              <label class="review-photo-label" for="reviewPhotosInput">포토 리뷰 사진</label>
+              <span class="review-photo-count" id="reviewPhotoCount">0 / 4장</span>
+            </div>
+            <input type="file" id="reviewPhotosInput" class="review-photo-input" accept="image/jpeg,image/png,image/webp,image/heic" multiple>
+            <label class="review-photo-pick" for="reviewPhotosInput">📷 사진 추가</label>
+            <p class="field-hint" id="reviewPhotoHint">사진을 1장 이상 첨부하면 포토 리뷰(2,000원 · 25,000원 이상 주문 시 사용), 첨부하지 않으면 일반 리뷰(1,000원 · 15,000원 이상 주문 시 사용) 쿠폰이 지급될 수 있습니다. 사진은 장당 5MB·최대 4장(JPG·PNG·WEBP·HEIC), 상품 페이지에 공개 게시됩니다.</p>
+            <ul class="review-photo-preview-list" id="reviewPhotosPreview"></ul>
+          </div>
           <div class="review-form-foot">
             <span class="review-count-note" id="reviewCountNote">0 / 500</span>
             <button type="submit" class="btn btn-primary" id="reviewSubmitBtn">리뷰 등록</button>
@@ -774,6 +791,7 @@
         <p class="inline-note" id="myCouponsLoading" hidden>쿠폰을 불러오는 중입니다…</p>
         <ul class="coupon-list" id="myCouponsList"></ul>
         <p class="empty-desc" id="myCouponsEmpty" hidden>보유한 쿠폰이 없습니다.</p>
+        <p class="field-hint" id="myCouponsReviewHint">구매 후 리뷰를 작성하면 포토 리뷰 2,000원(25,000원 이상 주문 시 사용) · 일반 리뷰 1,000원(15,000원 이상 주문 시 사용) 할인 쿠폰이 상품당 1회 지급될 수 있습니다. 발급일로부터 30일 유효하며 1주문당 1장만 사용할 수 있습니다.</p>
       </section>
 
       <section class="mypage-section">
@@ -906,7 +924,7 @@
     <div class="modal-panel cs-panel" role="document">
       <button type="button" class="modal-close" data-close="cs" aria-label="고객문의 닫기">×</button>
       <h2 id="csTitle">AI 고객센터 · 1:1 문의</h2>
-      <p class="cs-subtitle" id="csSubtitle">AI 고객센터가 24시간 주문·배송·주문 취소·교환·환불·쿠폰·출고 지연 보상을 안내합니다. 상품 문제는 <strong>배송 완료 후 24시간 이내</strong> 사진 3장과 함께 접수해 주세요.<br><span class="cs-hours">고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수</span></p>
+      <p class="cs-subtitle" id="csSubtitle">AI 고객센터가 24시간 주문·배송·주문 취소·교환·환불·쿠폰·리뷰 쿠폰·출고 지연 보상을 안내합니다. 상품 문제는 <strong>배송 완료 후 24시간 이내</strong> 사진 3장과 함께 접수해 주세요.<br><span class="cs-hours">고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수</span></p>
 
       <div class="cs-tabs" role="tablist">
         <button type="button" class="cs-tab" id="csTabAi" role="tab" aria-selected="false" aria-controls="csAiPane">AI 고객센터</button>
@@ -926,6 +944,7 @@
           <button type="button" class="cs-ai-chip" data-ai-quick="주문 취소 방법">주문 취소 방법</button>
           <button type="button" class="cs-ai-chip" data-ai-quick="제주·도서산간 배송">제주·도서산간 배송</button>
           <button type="button" class="cs-ai-chip" data-ai-quick="쿠폰·출고 지연 보상">쿠폰·지연 보상</button>
+          <button type="button" class="cs-ai-chip" data-ai-quick="리뷰 쿠폰">리뷰 쿠폰</button>
           <button type="button" class="cs-ai-chip" data-ai-quick="1:1 문의 남기기">1:1 문의 남기기</button>
         </div>
         <form class="cs-ai-form" id="csAiForm" novalidate>
@@ -1069,6 +1088,18 @@
     </div>
   </div>
 
+  <!-- 리뷰 사진 확대 보기 -->
+  <div class="modal photo-modal" id="reviewPhotoModal" role="dialog" aria-modal="true" aria-labelledby="reviewPhotoModalTitle" hidden>
+    <div class="modal-backdrop" data-close="reviewphoto"></div>
+    <div class="modal-panel photo-modal-panel" role="document">
+      <button type="button" class="modal-close" data-close="reviewphoto" aria-label="리뷰 사진 닫기">×</button>
+      <h2 id="reviewPhotoModalTitle">리뷰 사진</h2>
+      <div class="photo-modal-body">
+        <img id="reviewPhotoModalImg" alt="리뷰 사진 확대 보기">
+      </div>
+    </div>
+  </div>
+
   <!-- 약관 · 정책 -->
   <div class="modal" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" hidden>
     <div class="modal-backdrop" data-close="legal"></div>
@@ -1158,7 +1189,7 @@
           <h3>9. 개인정보의 안전성 확보조치</h3>
           <ul>
             <li>암호화: 사이트 전 구간 HTTPS(TLS) 암호화, 비밀번호는 복호화할 수 없는 형태로 저장(Supabase Auth), 결제 정보는 토스페이먼츠가 처리하며 카드번호 전체를 저장하지 않습니다.</li>
-            <li>접근 통제: 데이터베이스 행 수준 보안(RLS)으로 회원이 본인 데이터만 조회·수정할 수 있게 하고, 관리자·서버 전용 키(service_role)는 서버 환경변수에만 보관합니다. 고객문의 사진도 비공개 버킷(public=false)에 저장하고, 본인 폴더에만 접근 가능하며 화면 표시는 1시간 유효한 서명 URL(signed URL)로만 허용합니다.</li>
+            <li>접근 통제: 데이터베이스 행 수준 보안(RLS)으로 회원이 본인 데이터만 조회·수정할 수 있게 하고, 관리자·서버 전용 키(service_role)는 서버 환경변수에만 보관합니다. 고객문의 사진도 비공개 버킷(public=false)에 저장하고, 본인 폴더에만 접근 가능하며 화면 표시는 1시간 유효한 서명 URL(signed URL)로만 허용합니다. 회원이 리뷰에 첨부한 사진은 상품 페이지에 공개 게시되는 사진으로 공개 버킷(review-photos)에 저장되며, 업로드·삭제는 본인 폴더만 가능하고 회원 탈퇴·리뷰 삭제 시 함께 파기됩니다.</li>
             <li>방화벽·보안: Cloudflare 보안·DDoS 방어를 거쳐 서비스하며, 주문 서버는 127.0.0.1 내부 포트에만 열고 리버스 프록시(HTTPS)로만 노출합니다.</li>
             <li>접속 기록: 접속 로그와 결제 이벤트 기록을 보관·점검하여 부정 이용과 침해 사고에 대비합니다.</li>
           </ul>
@@ -1213,6 +1244,7 @@
             <li>전 상품 기본 무료배송입니다. 다만 제주·도서산간은 일부 상품은 배송이 불가하며, 나머지도 상품에 따라 추가배송비가 발생하고 해당 상품 상세에 금액을 표시합니다. 주문서에 받는 분 우편번호·주소를 입력하면 해당 지역 기준으로 상품별 추가배송비가 자동 계산되어 '추가배송비(제주/도서산간)' 항목으로 결제 금액에 포함됩니다. 배송 불가 상품이 포함된 주문은 결제할 수 없습니다.</li>
             <li>주소·연락처 오류로 반송된 경우 재배송 비용은 주문자 부담입니다.</li>
             <li><strong>출고 지연 보상 쿠폰</strong>: 결제 완료 후 주말·법정공휴일을 제외한 <strong>영업일 기준 3일 이상</strong> 지나도록 출고(송장 등록)되지 않은 주문에는 결제 금액 구간별 보상 쿠폰이 <strong>주문당 1장</strong> 자동 발급됩니다. 30,000원 미만 결제는 1,000원(15,000원 이상 주문 시 사용), 30,000원 이상~50,000원 미만 결제는 2,000원(25,000원 이상 주문 시 사용), 50,000원 이상 결제는 3,000원(35,000원 이상 주문 시 사용)이며, 발급일로부터 30일 유효합니다.</li>
+            <li><strong>리뷰 할인 쿠폰</strong>: 결제 완료·배송완료된 본인 주문 상품의 리뷰를 작성하면 <strong>상품당 1회</strong> 할인 쿠폰이 지급될 수 있습니다. 사진을 첨부한 포토 리뷰(1~4장)는 2,000원(25,000원 이상 주문 시 사용), 사진이 없는 일반 리뷰는 1,000원(15,000원 이상 주문 시 사용)이며, 발급일로부터 30일 유효하고 1주문당 1장만 사용할 수 있습니다.</li>
           </ul>
           <h3>2. CS 접수 기한 — 배송 완료 후 24시간</h3>
           <ul>

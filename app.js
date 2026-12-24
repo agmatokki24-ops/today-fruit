@@ -63,6 +63,16 @@
   var COUPON_MIN_ORDER = 15000;
   // 출고 지연 보상 쿠폰(영업일 기준 3일 이상 미출고 시 주문당 1장 자동 발급) — 할인액별 최소 주문 금액
   var DELAY_COUPON_MIN_ORDER = { 1000: 15000, 2000: 25000, 3000: 35000 };
+  // 리뷰 쿠폰(포토 리뷰 2,000원·일반 리뷰 1,000원, 상품당 1회) — migration_review_event.sql · 주문 서버(main.py)와 같은 값
+  var REVIEW_COUPON_MIN_ORDER = { 1000: 15000, 2000: 25000 };
+  var REVIEW_COUPON_PHOTO_DISCOUNT = 2000;
+  var REVIEW_COUPON_TEXT_DISCOUNT = 1000;
+  var REVIEW_MAX_PHOTOS = 4;
+  var REVIEW_MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+  var REVIEW_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
+  var REVIEW_PHOTO_BUCKET = "review-photos";
+  // 리뷰 작성·쿠폰 발급 자격 상태 — 실제 결제 완료·배송완료(paid · vendor_ordered · delivered)된 본인 주문
+  var REVIEW_ELIGIBLE_STATUSES = ["paid", "vendor_ordered", "delivered"];
 
   // 고객 화면에 보이는 주문 상태 표기. DB status 코드(pending_payment·paid·vendor_ordered·
   // ordered·shipped·delivered·cancelled·refunded·failed)는 서버·송장 동기화 호환을 위해 그대로 둔다.
@@ -178,6 +188,7 @@
     coupons: [],
     checkoutCouponChoice: "",
     orders: [],
+    ordersLoaded: false,
     orderDetailNo: "",
     authMode: "login",
     afterAuth: "",
@@ -206,6 +217,9 @@
     reviewStatsByProduct: {},
     reviewRating: 0,
     reviewBusy: false,
+    reviewOrderNo: "",
+    reviewPreferredOrderNo: "",
+    reviewPhotos: [],
     // 결제
     paymentKey: (PAY_MODE ? PAY_OPTIONS_PG[0].key : PAY_OPTIONS_DEPOSIT[0].key),
     paymentBusy: false
@@ -969,10 +983,168 @@
     Array.prototype.forEach.call(radios, function (el) { el.checked = false; });
   }
 
+  /* --- 리뷰 사진 (포토 리뷰) ------------------------------------------ */
+
+  // 공개 버킷 review-photos 의 객체 경로 → 공개 URL. 이미 http(s) 주소면 그대로 쓴다.
+  function reviewPhotoUrl(path) {
+    var p = String(path || "").trim();
+    if (!p) return "";
+    if (/^https?:\/\//i.test(p)) return p;
+    var base = String(CONFIG.supabaseUrl || "").replace(/\/+$/, "");
+    if (!base) return "";
+    return base + "/storage/v1/object/public/" + REVIEW_PHOTO_BUCKET + "/" +
+      p.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+  }
+
+  function reviewPhotoPaths(review) {
+    var list = review && review.photo_urls;
+    if (!Array.isArray(list)) return [];
+    return list.map(function (p) { return String(p || "").trim(); }).filter(Boolean);
+  }
+
+  function reviewPhotoTypeOk(file) {
+    var type = String((file && file.type) || "").toLowerCase();
+    if (REVIEW_PHOTO_TYPES.indexOf(type) >= 0) return true;
+    if (type) return false;
+    // 일부 모바일 브라우저는 HEIC 의 type 을 비워 보낸다 — 확장자로 판단한다.
+    return /\.(jpe?g|png|webp|heic)$/i.test(String((file && file.name) || ""));
+  }
+
+  function resetReviewPhotos() {
+    state.reviewPhotos = [];
+    if (els.reviewPhotosInput) els.reviewPhotosInput.value = "";
+    renderReviewPhotoPreview();
+  }
+
+  function renderReviewPhotoPreview() {
+    var files = state.reviewPhotos || [];
+    if (els.reviewPhotoCount) els.reviewPhotoCount.textContent = files.length + " / " + REVIEW_MAX_PHOTOS + "장";
+    if (!els.reviewPhotosPreview) return;
+    els.reviewPhotosPreview.innerHTML = files.map(function (file, index) {
+      var preview = csPreviewUrl(file);
+      var name = String((file && file.name) || ("사진 " + (index + 1)));
+      return (
+        '<li class="review-photo-item">' +
+          (preview
+            ? '<img class="review-photo-thumb-img" src="' + escapeHtml(preview) + '" alt="' + escapeHtml(name) + ' 미리보기">'
+            : '<span class="review-photo-thumb-empty">' + escapeHtml(name) + "</span>") +
+          '<button type="button" class="review-photo-remove" data-review-photo-remove="' + index + '"' +
+            ' aria-label="' + escapeHtml(name) + ' 삭제">×</button>' +
+        "</li>"
+      );
+    }).join("");
+  }
+
+  function onReviewPhotosChange(event) {
+    var input = event && event.target;
+    if (!input || !input.files) return;
+    var picked = Array.prototype.slice.call(input.files);
+    if (!picked.length) return;
+    setFieldError("reviewError", "");
+    var current = (state.reviewPhotos || []).slice();
+    var error = "";
+    for (var i = 0; i < picked.length; i++) {
+      var file = picked[i];
+      if (!reviewPhotoTypeOk(file)) {
+        error = "사진은 JPG·PNG·WEBP·HEIC 형식만 올릴 수 있습니다.";
+        break;
+      }
+      if (Number((file && file.size) || 0) > REVIEW_MAX_PHOTO_BYTES) {
+        error = "사진 한 장은 5MB까지 올릴 수 있습니다.";
+        break;
+      }
+      if (current.length >= REVIEW_MAX_PHOTOS) {
+        error = "사진은 최대 " + REVIEW_MAX_PHOTOS + "장까지 첨부할 수 있습니다.";
+        break;
+      }
+      current.push(file);
+    }
+    state.reviewPhotos = current;
+    if (input) input.value = "";
+    renderReviewPhotoPreview();
+    if (error) showReviewError(error);
+  }
+
+  function onReviewPhotoRemoveClick(event) {
+    var btn = event && event.target && typeof event.target.closest === "function"
+      ? event.target.closest("[data-review-photo-remove]") : null;
+    if (!btn) return;
+    var index = parseInt(btn.getAttribute("data-review-photo-remove"), 10);
+    if (isNaN(index) || index < 0) return;
+    state.reviewPhotos.splice(index, 1);
+    renderReviewPhotoPreview();
+  }
+
+  function uploadReviewPhoto(file) {
+    var ext = csPhotoExt(file && file.name);
+    var path = state.user.id + "/" + Date.now().toString(36) + "-" + randomCode().toLowerCase() + "." + ext;
+    var bucket = csStorage().from(REVIEW_PHOTO_BUCKET);
+    return bucket.upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: String((file && file.type) || "image/jpeg")
+    }).then(function (res) {
+      if (res && res.error) throw res.error;
+      // 공개 버킷 — 화면에는 공개 URL 로 표시한다.
+      return path;
+    });
+  }
+
+  function openReviewPhoto(url) {
+    var src = String(url || "").trim();
+    if (!src) return;
+    if (els.reviewPhotoModalImg) {
+      els.reviewPhotoModalImg.src = src;
+      els.reviewPhotoModalImg.alt = "리뷰 사진 확대 보기";
+    }
+    if (els.reviewPhotoModal) openModal(els.reviewPhotoModal);
+  }
+
+  /* --- 리뷰 구매 자격 (실구매자 검증) ---------------------------------
+     실제 결제 완료·배송완료(paid · vendor_ordered · delivered)된 본인 주문 중
+     이 상품(product_id)을 포함한 주문이 있을 때만 리뷰 작성·쿠폰 발급 대상입니다.
+     DB 의 트리거(validate_review_row)도 같은 조건을 다시 검증한다. */
+  function reviewOrderHasProduct(order, productId) {
+    var target = String(productId || "");
+    if (!target) return false;
+    var items = order && Array.isArray(order.items) ? order.items : [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i] || {};
+      if (String(it.productId || it.product_id || "") === target) return true;
+    }
+    return false;
+  }
+
+  function eligibleReviewOrders(productId) {
+    return (state.orders || []).filter(function (order) {
+      return order
+        && REVIEW_ELIGIBLE_STATUSES.indexOf(String(order.status || "")) >= 0
+        && reviewOrderHasProduct(order, productId);
+    });
+  }
+
+  function pickReviewOrder(productId, preferredNo) {
+    var list = eligibleReviewOrders(productId);
+    if (!list.length) return null;
+    if (preferredNo) {
+      for (var i = 0; i < list.length; i++) {
+        if (String(list[i].user_order_number || "") === String(preferredNo)) return list[i];
+      }
+    }
+    return list[0];
+  }
+
+  // 주문 내역이 새로 불러와지면 열려 있는 상품의 리뷰 폼 표시를 다시 맞춘다.
+  function refreshReviewFormState() {
+    if (!state.activeProductId) return;
+    setReviewFormState();
+  }
+
   function resetReviewUi() {
     state.reviews = [];
     state.reviewRating = 0;
     clearReviewStars();
+    resetReviewPhotos();
     if (els.reviewList) els.reviewList.innerHTML = "";
     if (els.reviewEmpty) {
       els.reviewEmpty.hidden = false;
@@ -987,16 +1159,25 @@
 
   function setReviewFormState() {
     var signedIn = !!(state.user && state.user.id);
-    var canWrite = MEMBER_MODE && signedIn;
+    var eligible = signedIn ? pickReviewOrder(state.activeProductId, state.reviewPreferredOrderNo) : null;
+    state.reviewOrderNo = eligible ? String(eligible.user_order_number || "") : "";
+    var canWrite = MEMBER_MODE && signedIn && !!eligible;
     if (els.reviewForm) els.reviewForm.hidden = !canWrite;
     if (els.reviewPrompt) els.reviewPrompt.hidden = canWrite;
 
     if (!MEMBER_MODE) {
       if (els.reviewPromptText) els.reviewPromptText.textContent = "리뷰는 회원 로그인 후 작성할 수 있습니다. (지금은 미리보기 모드예요)";
-      if (els.reviewLoginBtn) els.reviewLoginBtn.textContent = "회원 기능 안내";
+      if (els.reviewLoginBtn) { els.reviewLoginBtn.textContent = "회원 기능 안내"; els.reviewLoginBtn.hidden = false; }
     } else if (!signedIn) {
       if (els.reviewPromptText) els.reviewPromptText.textContent = "로그인 후 리뷰를 남길 수 있어요.";
-      if (els.reviewLoginBtn) els.reviewLoginBtn.textContent = "로그인";
+      if (els.reviewLoginBtn) { els.reviewLoginBtn.textContent = "로그인"; els.reviewLoginBtn.hidden = false; }
+    } else {
+      if (els.reviewLoginBtn) els.reviewLoginBtn.hidden = true;
+      if (!eligible && els.reviewPromptText) {
+        els.reviewPromptText.textContent = state.ordersLoaded
+          ? "결제 완료·배송완료된 본인 주문 상품만 리뷰를 작성할 수 있어요. 리뷰를 작성하면 포토 리뷰 2,000원 · 일반 리뷰 1,000원 할인 쿠폰이 지급될 수 있습니다."
+          : "주문 내역을 확인하고 있어요. 잠시만 기다려 주세요.";
+      }
     }
     updateReviewNicknameHint();
   }
@@ -1025,7 +1206,7 @@
       return;
     }
     sb.from("reviews")
-      .select("id, product_id, user_id, author_name, rating, content, created_at")
+      .select("id, product_id, user_id, author_name, rating, content, photo_urls, created_at")
       .eq("product_id", productId)
       .order("created_at", { ascending: false })
       .limit(30)
@@ -1070,14 +1251,28 @@
       els.reviewList.innerHTML = list
         .map(function (r) {
           var mine = !!(state.user && r.user_id === state.user.id);
+          var photos = reviewPhotoPaths(r);
+          var badges = photos.length ? '<span class="review-photo-badge">📷 포토 리뷰</span>' : "";
+          var photoHtml = photos.length
+            ? '<div class="review-item-photos">' + photos.map(function (path, index) {
+                var url = reviewPhotoUrl(path);
+                if (!url) return "";
+                return '<button type="button" class="review-photo-thumb" data-review-photo="' + escapeHtml(url) + '"' +
+                  ' aria-label="' + escapeHtml((r.author_name || "회원") + " 리뷰 사진 " + (index + 1) + " 확대 보기") + '">' +
+                  '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml("리뷰 사진 " + (index + 1)) + '" loading="lazy" decoding="async">' +
+                "</button>";
+              }).join("") + "</div>"
+            : "";
           return (
             '<li class="review-item">' +
               '<div class="review-item-head">' +
                 '<span class="review-stars" aria-label="별점 ' + Number(r.rating) + '점">' + starsMarkup(r.rating) + "</span>" +
                 '<span class="review-item-author">' + escapeHtml(maskNickname(r.author_name)) + (mine ? " (내 리뷰)" : "") + "</span>" +
+                badges +
                 '<span class="review-item-date">' + escapeHtml(formatDate(r.created_at)) + "</span>" +
               "</div>" +
               '<p class="review-item-content">' + escapeHtml(r.content || "") + "</p>" +
+              photoHtml +
             "</li>"
           );
         })
@@ -1097,42 +1292,91 @@
     if (rating < 1 || rating > 5) { showReviewError("별점을 선택해 주세요."); return; }
     if (content.length < 5) { showReviewError("리뷰 내용을 5자 이상 적어 주세요."); return; }
 
+    // 실구매자 검증 — 결제 완료·배송완료된 본인 주문 중 이 상품을 포함한 주문이 있어야 한다.
+    var orderNo = state.reviewOrderNo || "";
+    if (!orderNo) {
+      var eligible = pickReviewOrder(state.activeProductId, state.reviewPreferredOrderNo);
+      orderNo = eligible ? String(eligible.user_order_number || "") : "";
+    }
+    if (!orderNo) {
+      setReviewFormState();
+      showReviewError("결제 완료·배송완료된 본인 주문 상품만 리뷰를 작성할 수 있습니다.");
+      return;
+    }
+
+    var photos = (state.reviewPhotos || []).slice();
+    if (photos.length > REVIEW_MAX_PHOTOS) {
+      showReviewError("사진은 최대 " + REVIEW_MAX_PHOTOS + "장까지 첨부할 수 있습니다.");
+      return;
+    }
+
     state.reviewBusy = true;
     if (els.reviewSubmitBtn) { els.reviewSubmitBtn.disabled = true; els.reviewSubmitBtn.textContent = "등록 중…"; }
 
     // 리뷰에는 닉네임을 가운데만 가려서 남긴다(공개 select 로 원문이 새지 않도록).
     var authorName = maskNickname(currentNickname());
-    var payload = {
-      product_id: state.activeProductId,
-      user_id: state.user.id,
-      author_name: authorName,
-      rating: rating,
-      content: content
-    };
 
-    sb.from("reviews").insert(payload).select().then(function (res) {
+    var resetSubmitButton = function () {
       state.reviewBusy = false;
       if (els.reviewSubmitBtn) { els.reviewSubmitBtn.disabled = false; els.reviewSubmitBtn.textContent = "리뷰 등록"; }
-      if (res && res.error) {
-        var msg = String(res.error.message || "");
-        if (/duplicate|unique/i.test(msg)) {
-          showReviewError("이미 이 상품에 리뷰를 남기셨어요. 한 상품에 리뷰는 1개까지 쓸 수 있습니다.");
-        } else if (res.error.code === "42501" || /row-level security|permission/i.test(msg)) {
-          showReviewError("로그인 정보가 만료되었습니다. 다시 로그인해 주세요.");
-        } else {
-          showReviewError("리뷰를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    };
+
+    var save = function (photoPaths) {
+      var payload = {
+        product_id: state.activeProductId,
+        user_id: state.user.id,
+        author_name: authorName,
+        rating: rating,
+        content: content,
+        order_id: orderNo,
+        photo_urls: photoPaths
+      };
+
+      sb.from("reviews").insert(payload).select().then(function (res) {
+        resetSubmitButton();
+        if (res && res.error) {
+          var msg = String(res.error.message || "");
+          if (/REVIEW_PURCHASE_REQUIRED/.test(msg)) {
+            showReviewError("결제 완료·배송완료된 본인 주문 상품만 리뷰를 작성할 수 있습니다.");
+          } else if (/REVIEW_PHOTO_LIMIT|REVIEW_PHOTO_PATH/.test(msg)) {
+            showReviewError("사진 첨부 정보가 올바르지 않습니다. 사진을 다시 첨부해 주세요.");
+          } else if (/duplicate|unique/i.test(msg)) {
+            showReviewError("이미 이 상품에 리뷰를 남기셨어요. 한 상품에 리뷰는 1개까지 쓸 수 있습니다.");
+          } else if (res.error.code === "42501" || /row-level security|permission/i.test(msg)) {
+            showReviewError("로그인 정보가 만료되었습니다. 다시 로그인해 주세요.");
+          } else {
+            showReviewError("리뷰를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+          }
+          return;
         }
-        return;
-      }
-      state.reviewRating = 0;
-      clearReviewStars();
-      if (els.reviewContent) els.reviewContent.value = "";
-      if (els.reviewCountNote) els.reviewCountNote.textContent = "0 / 500";
-      if (els.reviewError) els.reviewError.textContent = "";
-      toast("리뷰를 등록했습니다. 감사합니다!");
-      loadReviews(state.activeProductId);
-      loadReviewStats();   // 목록 카드의 별점·리뷰 수도 새로고침 없이 갱신
-    });
+        state.reviewRating = 0;
+        clearReviewStars();
+        if (els.reviewContent) els.reviewContent.value = "";
+        if (els.reviewCountNote) els.reviewCountNote.textContent = "0 / 500";
+        if (els.reviewError) els.reviewError.textContent = "";
+        resetReviewPhotos();
+        toast("리뷰를 등록했습니다. 감사합니다!");
+        loadReviews(state.activeProductId);
+        loadReviewStats();   // 목록 카드의 별점·리뷰 수도 새로고침 없이 갱신
+        loadCoupons();       // 리뷰 쿠폰 발급 결과를 쿠폰함에 바로 반영
+      });
+    };
+
+    var failUpload = function (err) {
+      resetSubmitButton();
+      showReviewError("사진을 올리지 못했습니다. " + ((err && err.message) || "잠시 후 다시 시도해 주세요."));
+    };
+
+    var paths = [];
+    var next = function (index) {
+      if (index >= photos.length) { save(paths); return; }
+      if (!csStorage()) { failUpload({ message: "사진 저장소를 사용할 수 없습니다." }); return; }
+      uploadReviewPhoto(photos[index]).then(function (path) {
+        paths.push(path);
+        next(index + 1);
+      }, failUpload);
+    };
+    next(0);
   }
 
   function showReviewError(message) {
@@ -1813,6 +2057,8 @@
     syncAuthUi();
     setReviewFormState();
     if (state.user) {
+      state.orders = [];
+      state.ordersLoaded = false;
       loadProfile();
       loadAddresses();
       loadOrderHistory();
@@ -1872,6 +2118,7 @@
       state.coupons = [];
       state.checkoutCouponChoice = "";
       state.orders = [];
+      state.ordersLoaded = false;
       renderMyCoupons();
       renderMyReferralCode();
       if (els.myMarketingAgreed) els.myMarketingAgreed.checked = false;
@@ -1932,6 +2179,7 @@
     state.coupons = [];
     state.checkoutCouponChoice = "";
     state.orders = [];
+    state.ordersLoaded = false;
     state.csInquiries = [];
     state.orderCancelling = "";
     renderMyCoupons();
@@ -1999,21 +2247,25 @@
     var finished = false;
     var finish = function () { if (!finished) { finished = true; done(); } };
     if (!csStorage() || !state.user) { finish(); return; }
-    try {
-      var uid = String(state.user.id);
-      var bucket = csStorage().from("cs-photos");
-      if (!bucket || typeof bucket.list !== "function" || typeof bucket.remove !== "function") { finish(); return; }
-      var listing = bucket.list(uid, { limit: 100 });
-      if (!listing || typeof listing.then !== "function") { finish(); return; }
-      listing.then(function (res) {
-        var files = (res && !res.error && res.data) ? res.data : [];
-        var paths = files.filter(function (f) { return f && f.name; }).map(function (f) { return uid + "/" + f.name; });
-        if (!paths.length) { finish(); return; }
-        bucket.remove(paths).then(finish, finish);
-      }, finish);
-    } catch (err) {
-      finish();
-    }
+    var uid = String(state.user.id);
+    var purgeBucket = function (bucketId, next) {
+      var bucket = csStorage().from(bucketId);
+      if (!bucket || typeof bucket.list !== "function" || typeof bucket.remove !== "function") { next(); return; }
+      try {
+        var listing = bucket.list(uid, { limit: 100 });
+        if (!listing || typeof listing.then !== "function") { next(); return; }
+        listing.then(function (res) {
+          var files = (res && !res.error && res.data) ? res.data : [];
+          var paths = files.filter(function (f) { return f && f.name; }).map(function (f) { return uid + "/" + f.name; });
+          if (!paths.length) { next(); return; }
+          bucket.remove(paths).then(next, next);
+        }, next);
+      } catch (err) { next(); }
+    };
+    // 비공개 CS 사진(cs-photos) → 리뷰 사진(review-photos) 본인 폴더 순서로 파기한다.
+    purgeBucket("cs-photos", function () {
+      purgeBucket(REVIEW_PHOTO_BUCKET, finish);
+    });
   }
 
   function restoreSession() {
@@ -2030,7 +2282,7 @@
     if (sb.auth.onAuthStateChange) {
       sb.auth.onAuthStateChange(function (event, session) {
         if (event === "SIGNED_OUT") {
-          state.user = null; state.profile = null; state.addresses = []; state.orders = [];
+          state.user = null; state.profile = null; state.addresses = []; state.orders = []; state.ordersLoaded = false;
           state.checkoutAddressChoice = "manual";
           resetAdminCsState();
           clearAdmin2faToken();
@@ -2121,7 +2373,7 @@
       var badge = available ? "사용 가능" : (coupon.status === "used" ? "사용 완료" : "기간 만료");
       var discount = Number(coupon.discount_amount) || COUPON_DISCOUNT;
       var minOrder = Number(coupon.min_order_amount) || COUPON_MIN_ORDER;
-      var title = coupon.title || (coupon.kind === "delay_compensation" ? ("출고 지연 보상 " + won(discount) + " 할인 쿠폰") : "1,000원 할인 쿠폰");
+      var title = coupon.title || (coupon.kind === "delay_compensation" ? ("출고 지연 보상 " + won(discount) + " 할인 쿠폰") : (coupon.kind === "review_reward" ? ("리뷰 감사 " + won(discount) + " 할인 쿠폰") : "1,000원 할인 쿠폰"));
       return (
         '<li class="coupon-card' + (available ? "" : " is-inactive") + '" data-coupon-id="' + escapeHtml(coupon.id) + '">' +
           '<div class="coupon-card-head">' +
@@ -2523,7 +2775,9 @@
         if (els.myOrdersLoading) els.myOrdersLoading.hidden = true;
         var rows = (res && !res.error && res.data) ? res.data : [];
         state.orders = rows;
+        state.ordersLoaded = true;
         renderOrderHistory(rows);
+        refreshReviewFormState();   // 주문 내역이 늦게 도착해도 열린 상품의 리뷰 폼 자격을 다시 맞춘다
       });
   }
 
@@ -2632,7 +2886,7 @@
     }
   }
 
-  function openReviewWrite(productId, productName) {
+  function openReviewWrite(productId, productName, orderNo) {
     var id = String(productId || "").trim();
     var product = id ? findProduct(id) : null;
     if (!product) {
@@ -2640,6 +2894,8 @@
       toast((label ? "'" + label + "' 상품은 " : "") + "지금 판매 중이지 않아 리뷰를 바로 쓸 수 없어요. 상품이 다시 올라오면 작성할 수 있습니다.");
       return;
     }
+    // 주문 카드의 '리뷰 쓰기' 로 들어오면 그 주문을 우선 사용한다(같은 상품 주문이 여러 개일 때).
+    state.reviewPreferredOrderNo = String(orderNo || "").trim();
     // 주문 상세·마이페이지 모달이 열린 채로 상품 상세를 열면 같은 z-index·DOM 순서 때문에
     // 상품 상세가 뒤에 가려지므로, 열려 있는 모달을 먼저 닫고 상품 상세를 연다.
     if (els.orderDetailModal && !els.orderDetailModal.hidden) {
@@ -3097,7 +3353,7 @@
 
     if (/^(안녕|하이|hello|hi|반가)/i.test(q)) {
       return {
-        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·출고 지연 보상을 안내해 드립니다.\n" + CS_HOURS_TEXT,
+        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·리뷰 쿠폰·출고 지연 보상을 안내해 드립니다.\n" + CS_HOURS_TEXT,
         actions: []
       };
     }
@@ -3195,7 +3451,7 @@
 
     if (/(쿠폰|지연\s*보상|출고\s*지연|할인\s*쿠폰|보상\s*쿠폰)/.test(q)) {
       return {
-        text: "할인 쿠폰 · 출고 지연 보상 안내\n· 회원가입 시 첫 가입 1,000원 할인 쿠폰(15,000원 이상 주문 시 사용)이 자동 발급됩니다.\n· 친구가 내 추천인 코드로 가입하고 첫 결제를 마치면 추천 감사 1,000원 할인 쿠폰(15,000원 이상 주문 시 사용)이 발급됩니다.\n· 결제 완료 후 주말·법정공휴일을 제외한 영업일 기준 3일이 지나도 송장이 등록되지 않는 등 출고가 늦어지면 결제 금액 구간별 보상 쿠폰이 주문당 1장 자동 발급됩니다.\n  - 30,000원 미만 결제: 1,000원 할인 (15,000원 이상 주문 시 사용)\n  - 30,000원 이상 ~ 50,000원 미만 결제: 2,000원 할인 (25,000원 이상 주문 시 사용)\n  - 50,000원 이상 결제: 3,000원 할인 (35,000원 이상 주문 시 사용)\n· 모든 쿠폰은 발급일로부터 30일 유효하며 1주문당 1장만 사용할 수 있습니다.\n· 보유 쿠폰은 마이페이지 > 보유 쿠폰에서 확인하고, 주문서의 '할인 쿠폰'에서 적용할 수 있습니다.",
+        text: "할인 쿠폰 · 리뷰 쿠폰 · 출고 지연 보상 안내\n· 회원가입 시 첫 가입 1,000원 할인 쿠폰(15,000원 이상 주문 시 사용)이 자동 발급됩니다.\n· 친구가 내 추천인 코드로 가입하고 첫 결제를 마치면 추천 감사 1,000원 할인 쿠폰(15,000원 이상 주문 시 사용)이 발급됩니다.\n· 결제 완료·배송완료된 본인 주문 상품에 리뷰를 작성하면 상품당 1회 리뷰 쿠폰이 자동 지급됩니다.\n  - 포토 리뷰(사진 1~4장 첨부): 2,000원 할인 (25,000원 이상 주문 시 사용)\n  - 일반 리뷰(사진 없음): 1,000원 할인 (15,000원 이상 주문 시 사용)\n· 결제 완료 후 주말·법정공휴일을 제외한 영업일 기준 3일이 지나도 송장이 등록되지 않는 등 출고가 늦어지면 결제 금액 구간별 보상 쿠폰이 주문당 1장 자동 발급됩니다.\n  - 30,000원 미만 결제: 1,000원 할인 (15,000원 이상 주문 시 사용)\n  - 30,000원 이상 ~ 50,000원 미만 결제: 2,000원 할인 (25,000원 이상 주문 시 사용)\n  - 50,000원 이상 결제: 3,000원 할인 (35,000원 이상 주문 시 사용)\n· 모든 쿠폰은 발급일로부터 30일 유효하며 1주문당 1장만 사용할 수 있습니다.\n· 보유 쿠폰은 마이페이지 > 보유 쿠폰에서 확인하고, 주문서의 '할인 쿠폰'에서 적용할 수 있습니다.",
         actions: [
           { label: "마이페이지 열기", action: "mypage" },
           { label: "1:1 문의로 연결", action: "form", category: "other", orderId: orderNo }
@@ -3249,7 +3505,7 @@
     }
 
     return {
-      text: "질문을 정확히 이해하지 못했습니다. 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·출고 지연 보상에 대해 물어보시거나 '1:1 문의 남기기'로 담당자에게 남겨 주세요.\n" + CS_HOURS_TEXT,
+      text: "질문을 정확히 이해하지 못했습니다. 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·리뷰 쿠폰·출고 지연 보상에 대해 물어보시거나 '1:1 문의 남기기'로 담당자에게 남겨 주세요.\n" + CS_HOURS_TEXT,
       actions: [{ label: "1:1 문의 접수하기", action: "form", category: "other", orderId: orderNo }]
     };
   }
@@ -4225,6 +4481,12 @@
       if (!required) return null;
       return Math.max(Number(coupon.min_order_amount) || 0, required);
     }
+    if (coupon.kind === "review_reward") {
+      // 리뷰 쿠폰 — 포토 리뷰 2,000원(25,000원 이상) · 일반 리뷰 1,000원(15,000원 이상)
+      var reviewRequired = REVIEW_COUPON_MIN_ORDER[discount];
+      if (!reviewRequired) return null;
+      return Math.max(Number(coupon.min_order_amount) || 0, reviewRequired);
+    }
     if (discount !== COUPON_DISCOUNT) return null;
     return Math.max(Number(coupon.min_order_amount) || COUPON_MIN_ORDER, COUPON_MIN_ORDER);
   }
@@ -4269,7 +4531,7 @@
       } else if (usable.length) {
         els.checkoutCouponNote.textContent = "1주문당 쿠폰 1장만 사용할 수 있습니다. 쿠폰을 고르면 선택한 쿠폰의 할인 금액이 바로 차감됩니다.";
       } else if (!(state.coupons || []).length) {
-        els.checkoutCouponNote.textContent = "사용 가능한 쿠폰이 없습니다. 회원가입 시 첫 가입 1,000원 쿠폰이 자동 발급되며, 출고가 영업일 기준 3일 이상 늦어지면 보상 쿠폰이 자동 지급됩니다.";
+        els.checkoutCouponNote.textContent = "사용 가능한 쿠폰이 없습니다. 회원가입 시 첫 가입 1,000원 쿠폰이 자동 발급되며, 출고가 영업일 기준 3일 이상 늦어지면 보상 쿠폰, 구매 후 리뷰를 쓰면 리뷰 쿠폰이 자동 지급됩니다.";
       } else {
         els.checkoutCouponNote.textContent = "지금 사용할 수 있는 쿠폰이 없습니다. 쿠폰별 최소 주문 금액을 확인해 주세요.";
       }
@@ -5488,7 +5750,8 @@
       if (reviewBtn) {
         openReviewWrite(
           reviewBtn.getAttribute("data-review-product") || "",
-          reviewBtn.getAttribute("data-review-name") || ""
+          reviewBtn.getAttribute("data-review-name") || "",
+          reviewBtn.getAttribute("data-review-write") || ""
         );
         return;
       }
@@ -5508,6 +5771,7 @@
       else if (which === "admincs") closeModal(els.adminCsModal);
       else if (which === "admin2fa") closeModal(els.admin2faModal);
       else if (which === "resetpw") closeModal(els.resetPasswordModal);
+      else if (which === "reviewphoto") closeModal(els.reviewPhotoModal);
       else if (which === "notice") {
         closeModal(els.noticeModal);
         state.visibleNoticeIds = [];
@@ -5866,6 +6130,16 @@
         if (els.reviewCountNote) els.reviewCountNote.textContent = len + " / 500";
       });
     }
+    if (els.reviewPhotosInput) els.reviewPhotosInput.addEventListener("change", onReviewPhotosChange);
+    if (els.reviewPhotosPreview) els.reviewPhotosPreview.addEventListener("click", onReviewPhotoRemoveClick);
+    if (els.reviewList) {
+      els.reviewList.addEventListener("click", function (event) {
+        var thumb = event && event.target && typeof event.target.closest === "function"
+          ? event.target.closest("[data-review-photo]") : null;
+        if (!thumb) return;
+        openReviewPhoto(thumb.getAttribute("data-review-photo") || "");
+      });
+    }
     if (els.reviewSection) {
       els.reviewSection.addEventListener("change", function (event) {
         var input = event.target;
@@ -5996,8 +6270,10 @@
       "productPrice", "shipNotice", "optionCountLabel", "optionList", "qtyMinus", "qtyPlus", "qtyValue",
       "productTotal", "addToCartBtn", "buyNowBtn", "productDetailSection", "productDetailImages",
       "reviewSection", "reviewScore", "reviewAverage", "reviewStars", "reviewCount", "reviewEmpty",
+      "reviewEventBox", "reviewEventNotice", "reviewEventTerms", "reviewFormEvent",
       "reviewList", "reviewForm", "reviewContent", "reviewSubmitBtn", "reviewCountNote", "reviewError",
-      "reviewNicknameHint",
+      "reviewNicknameHint", "reviewPhotosInput", "reviewPhotoCount", "reviewPhotoHint", "reviewPhotosPreview",
+      "reviewPhotoModal", "reviewPhotoModalTitle", "reviewPhotoModalImg",
       "reviewPrompt", "reviewPromptText", "reviewLoginBtn",
       "cartDrawer", "cartBody", "cartSubtotal", "cartTotal", "checkoutBtn",
       "checkoutModal", "checkoutStep", "checkoutTitle", "orderForm", "checkoutItems", "checkoutSubtotal",
