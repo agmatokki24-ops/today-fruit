@@ -970,6 +970,11 @@ a { color: inherit; }
     max-height: 100%;
     border-radius: 0;
   }
+  .photo-modal-panel {
+    height: auto;
+    max-height: 90%;
+    border-radius: var(--radius);
+  }
   .drawer-panel {
     height: 100%;
   }
