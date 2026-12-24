@@ -2032,3 +2032,29 @@ a { color: inherit; }
   body.has-keyboard .review-form { margin-bottom: 24px; }
 }
 
+
+/* ---------- 비회원 주문(게스트 체크아웃) · 비회원 주문조회 ---------- */
+.guest-lookup-button { font-weight: 800; white-space: nowrap; }
+.guest-lookup-label-short { display: none; }
+.checkout-guest-bar {
+  display: grid; gap: 10px; margin: 0 0 16px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--orange-soft); color: var(--ink);
+}
+.checkout-guest-lead { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+.checkout-guest-lead strong { color: var(--ink); font-weight: 800; }
+.checkout-guest-bar .btn { justify-self: start; }
+.guest-section .guest-notice { margin-bottom: 10px; }
+.guest-agree { margin-top: 6px; }
+.auth-guest-lookup { margin: 0 0 12px; text-align: right; font-size: 12.5px; }
+.guest-lookup-panel { max-width: 520px; width: 100%; }
+.guest-lookup-panel h2 { font-size: 20px; font-weight: 800; padding-right: 40px; }
+.guest-lookup-desc { margin: 8px 0 16px; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+.guest-lookup-order { margin-top: 14px; display: grid; gap: 12px; }
+.guest-lookup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.guest-lookup-actions .btn { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 859px) {
+  .guest-lookup-label-full { display: none; }
+  .guest-lookup-label-short { display: inline; }
+  .guest-lookup-button { padding: 0 8px; font-size: 11.5px; }
+}
