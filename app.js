@@ -2114,7 +2114,6 @@
       els.accountButton.classList.toggle("is-member", !!state.user);
       els.accountButton.setAttribute("aria-label", state.user ? "마이페이지 열기" : "로그인");
     }
-    if (els.guestLookupButton) els.guestLookupButton.hidden = !(MEMBER_MODE && PAY_MODE);
     syncAdminUi();
   }
 
@@ -3218,77 +3217,100 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* 비회원 주문조회 (주문번호 + 연락처 + 주문조회 비밀번호)              */
+  /* 비회원 주문조회 — AI 고객센터 채팅 카드                              */
+  /* (주문번호 + 연락처(휴대폰/이메일) + 주문조회 비밀번호)                 */
   /* ------------------------------------------------------------------ */
 
   function setGuestLookupError(message) {
-    if (els.guestLookupError) els.guestLookupError.textContent = message || "";
+    if (els.aiGuestError) els.aiGuestError.textContent = message || "";
   }
 
   function resetGuestLookupCancelButton() {
-    if (!els.guestLookupCancelBtn) return;
-    els.guestLookupCancelBtn.hidden = true;
-    els.guestLookupCancelBtn.disabled = false;
-    els.guestLookupCancelBtn.textContent = "결제 취소하기";
+    if (!els.aiGuestCancelBtn) return;
+    els.aiGuestCancelBtn.hidden = true;
+    els.aiGuestCancelBtn.disabled = false;
+    els.aiGuestCancelBtn.textContent = "결제 취소하기";
   }
 
-  function openGuestLookup(prefillOrderNo) {
-    if (!els.guestLookupModal) return;
-    setGuestLookupError("");
+  function resetGuestLookupChat() {
     state.guestLookupOrder = null;
     state.guestLookupCreds = null;
-    if (els.guestLookupForm) els.guestLookupForm.hidden = false;
-    if (els.guestLookupResult) els.guestLookupResult.hidden = true;
-    if (els.guestLookupBody) els.guestLookupBody.innerHTML = "";
+    state.guestLookupBusy = false;
+    state.guestCancelling = false;
+    setGuestLookupError("");
+    if (els.csAiGuestForm) els.csAiGuestForm.hidden = false;
+    if (els.aiGuestResult) els.aiGuestResult.hidden = true;
+    if (els.aiGuestBody) els.aiGuestBody.innerHTML = "";
     resetGuestLookupCancelButton();
-    if (els.guestLookupCancelNote) els.guestLookupCancelNote.hidden = true;
-    if (prefillOrderNo && els.lookupOrderNo) els.lookupOrderNo.value = String(prefillOrderNo);
-    if (els.lookupGuestPassword) els.lookupGuestPassword.value = "";
-    openModal(els.guestLookupModal);
-    var first = (els.lookupOrderNo && !els.lookupOrderNo.value) ? els.lookupOrderNo : els.lookupGuestPassword;
+    if (els.aiGuestCancelNote) els.aiGuestCancelNote.hidden = true;
+    if (els.csAiGuestCard) els.csAiGuestCard.hidden = true;
+  }
+
+  // AI 고객센터 채팅 안에 비회원 주문조회 입력 카드를 띄운다(비로그인 포함).
+  function openGuestLookupStep(prefillOrderNo) {
+    state.guestLookupOrder = null;
+    state.guestLookupCreds = null;
+    setGuestLookupError("");
+    if (els.csAiGuestCard) els.csAiGuestCard.hidden = false;
+    if (els.csAiGuestForm) els.csAiGuestForm.hidden = false;
+    if (els.aiGuestResult) els.aiGuestResult.hidden = true;
+    if (els.aiGuestBody) els.aiGuestBody.innerHTML = "";
+    resetGuestLookupCancelButton();
+    if (els.aiGuestCancelNote) els.aiGuestCancelNote.hidden = true;
+    if (prefillOrderNo && els.aiGuestOrderNo) els.aiGuestOrderNo.value = String(prefillOrderNo);
+    if (els.aiGuestPassword) els.aiGuestPassword.value = "";
+    if (els.csAiGuestCard && typeof els.csAiGuestCard.scrollIntoView === "function") {
+      try { els.csAiGuestCard.scrollIntoView({ block: "nearest" }); } catch (err) { /* 무시 */ }
+    }
+    var first = (els.aiGuestOrderNo && !els.aiGuestOrderNo.value) ? els.aiGuestOrderNo : els.aiGuestPassword;
     if (first && first.focus) first.focus({ preventScroll: true });
   }
 
   function resetGuestLookupForm() {
-    if (els.guestLookupForm) els.guestLookupForm.hidden = false;
-    if (els.guestLookupResult) els.guestLookupResult.hidden = true;
-    if (els.guestLookupBody) els.guestLookupBody.innerHTML = "";
+    if (els.csAiGuestCard) els.csAiGuestCard.hidden = false;
+    if (els.csAiGuestForm) els.csAiGuestForm.hidden = false;
+    if (els.aiGuestResult) els.aiGuestResult.hidden = true;
+    if (els.aiGuestBody) els.aiGuestBody.innerHTML = "";
     setGuestLookupError("");
-    if (els.lookupGuestPassword) els.lookupGuestPassword.value = "";
+    if (els.aiGuestPassword) els.aiGuestPassword.value = "";
     resetGuestLookupCancelButton();
-    if (els.guestLookupCancelNote) els.guestLookupCancelNote.hidden = true;
-    if (els.lookupGuestPassword && els.lookupGuestPassword.focus) els.lookupGuestPassword.focus({ preventScroll: true });
+    if (els.aiGuestCancelNote) els.aiGuestCancelNote.hidden = true;
+    if (els.aiGuestPassword && els.aiGuestPassword.focus) els.aiGuestPassword.focus({ preventScroll: true });
   }
 
   function renderGuestLookupOrder(order) {
     if (!order) return;
     state.guestLookupOrder = order;
     setGuestLookupError("");
-    if (els.guestLookupForm) els.guestLookupForm.hidden = true;
-    if (els.guestLookupResult) els.guestLookupResult.hidden = false;
-    if (els.guestLookupBody) els.guestLookupBody.innerHTML = orderDetailBodyHtml(order);
+    if (els.csAiGuestCard) els.csAiGuestCard.hidden = false;
+    if (els.csAiGuestForm) els.csAiGuestForm.hidden = true;
+    if (els.aiGuestResult) els.aiGuestResult.hidden = false;
+    if (els.aiGuestBody) els.aiGuestBody.innerHTML = orderDetailBodyHtml(order);
     var canCancel = String(order.status || "") === "paid";
-    if (els.guestLookupCancelBtn) {
-      els.guestLookupCancelBtn.hidden = !canCancel;
-      els.guestLookupCancelBtn.disabled = false;
-      els.guestLookupCancelBtn.textContent = "결제 취소하기";
+    if (els.aiGuestCancelBtn) {
+      els.aiGuestCancelBtn.hidden = !canCancel;
+      els.aiGuestCancelBtn.disabled = false;
+      els.aiGuestCancelBtn.textContent = "결제 취소하기";
     }
-    if (els.guestLookupCancelNote) els.guestLookupCancelNote.hidden = !canCancel;
-    var focusTarget = canCancel ? els.guestLookupCancelBtn : els.guestLookupAgainBtn;
+    if (els.aiGuestCancelNote) els.aiGuestCancelNote.hidden = !canCancel;
+    if (els.csAiGuestCard && typeof els.csAiGuestCard.scrollIntoView === "function") {
+      try { els.csAiGuestCard.scrollIntoView({ block: "nearest" }); } catch (err) { /* 무시 */ }
+    }
+    var focusTarget = canCancel ? els.aiGuestCancelBtn : els.aiGuestAgainBtn;
     if (focusTarget && focusTarget.focus) focusTarget.focus({ preventScroll: true });
   }
 
   function submitGuestLookup(event) {
     if (event) event.preventDefault();
     if (state.guestLookupBusy) return;
-    var orderNo = String(els.lookupOrderNo && els.lookupOrderNo.value || "").trim().toUpperCase();
-    var phone = String(els.lookupGuestPhone && els.lookupGuestPhone.value || "").trim();
-    var email = String(els.lookupGuestEmail && els.lookupGuestEmail.value || "").trim();
-    var password = String(els.lookupGuestPassword && els.lookupGuestPassword.value || "");
+    var orderNo = String(els.aiGuestOrderNo && els.aiGuestOrderNo.value || "").trim().toUpperCase();
+    var phone = String(els.aiGuestPhone && els.aiGuestPhone.value || "").trim();
+    var email = String(els.aiGuestEmail && els.aiGuestEmail.value || "").trim();
+    var password = String(els.aiGuestPassword && els.aiGuestPassword.value || "");
     setGuestLookupError("");
     if (!orderNo) {
       setGuestLookupError("주문번호를 입력해 주세요.");
-      if (els.lookupOrderNo) els.lookupOrderNo.focus();
+      if (els.aiGuestOrderNo) els.aiGuestOrderNo.focus();
       return;
     }
     if (!phone && !email) { setGuestLookupError("주문자 휴대폰 또는 이메일을 입력해 주세요."); return; }
@@ -3302,16 +3324,16 @@
     }
     if (!password) {
       setGuestLookupError("주문조회 비밀번호를 입력해 주세요.");
-      if (els.lookupGuestPassword) els.lookupGuestPassword.focus();
+      if (els.aiGuestPassword) els.aiGuestPassword.focus();
       return;
     }
     if (!PAY_MODE) { setGuestLookupError("비회원 주문조회를 사용할 수 없습니다."); return; }
 
     state.guestLookupBusy = true;
-    if (els.guestLookupSubmitBtn) { els.guestLookupSubmitBtn.disabled = true; els.guestLookupSubmitBtn.textContent = "조회 중…"; }
+    if (els.aiGuestSubmitBtn) { els.aiGuestSubmitBtn.disabled = true; els.aiGuestSubmitBtn.textContent = "조회 중…"; }
     var finish = function () {
       state.guestLookupBusy = false;
-      if (els.guestLookupSubmitBtn) { els.guestLookupSubmitBtn.disabled = false; els.guestLookupSubmitBtn.textContent = "주문 조회"; }
+      if (els.aiGuestSubmitBtn) { els.aiGuestSubmitBtn.disabled = false; els.aiGuestSubmitBtn.textContent = "주문 조회"; }
     };
     fetch(apiUrl("/api/guest/orders/lookup"), {
       method: "POST",
@@ -3350,10 +3372,10 @@
     if (!no || String(order.status || "") !== "paid") return;
     if (window.confirm && !window.confirm("주문 " + no + "을(를) 취소할까요?\n결제가 취소(환불)되며 되돌릴 수 없습니다.")) return;
     state.guestCancelling = true;
-    if (els.guestLookupCancelBtn) { els.guestLookupCancelBtn.disabled = true; els.guestLookupCancelBtn.textContent = "취소 처리 중…"; }
+    if (els.aiGuestCancelBtn) { els.aiGuestCancelBtn.disabled = true; els.aiGuestCancelBtn.textContent = "취소 처리 중…"; }
     var finish = function () {
       state.guestCancelling = false;
-      if (els.guestLookupCancelBtn) { els.guestLookupCancelBtn.disabled = false; els.guestLookupCancelBtn.textContent = "결제 취소하기"; }
+      if (els.aiGuestCancelBtn) { els.aiGuestCancelBtn.disabled = false; els.aiGuestCancelBtn.textContent = "결제 취소하기"; }
     };
     fetch(apiUrl("/api/guest/orders/" + encodeURIComponent(no) + "/cancel"), {
       method: "POST",
@@ -3483,6 +3505,10 @@
     if (next === "ai") ensureCsAiGreeting();
   }
 
+  function csMemberLoggedIn() {
+    return !!(MODE_HAS_AUTH() && state.user);
+  }
+
   // data-cs-open 버튼(푸터·안내 카드·마이페이지·주문 카드·AI FAB)에서 모두 들어온다.
   function openCs(options) {
     var opts = options || {};
@@ -3497,16 +3523,34 @@
     else if (opts.resume && (state.csTab === "ai" || state.csTab === "history" || state.csTab === "form")) nextTab = state.csTab;
     state.csTab = nextTab;
 
-    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login", "cs"); return; }
+    // AI 고객센터는 비로그인(비회원)도 바로 연다. 1:1 문의 접수·내 문의 내역은 로그인 후 이용한다.
+    var loggedIn = csMemberLoggedIn();
+    if (!loggedIn && nextTab !== "ai") { openAuth("login", "cs"); return; }
 
     if (els.csCategorySelect) els.csCategorySelect.value = state.csCategory;
-    renderCsOrderOptions();
+    if (loggedIn) renderCsOrderOptions();
     syncCsCategoryUi();
     setCsTab(nextTab);
     setCsError("");
     openModal(els.csModal);
-    if (!state.orders.length) loadOrderHistory();
-    loadCsHistory();
+    if (opts.guestLookup) openGuestLookupStep(opts.prefillOrderNo || "");
+    if (loggedIn) {
+      if (!state.orders.length) loadOrderHistory();
+      loadCsHistory();
+    }
+  }
+
+  // AI 고객센터 채팅으로 바로 들어가는 진입점
+  // (로그인 모달 '비회원 주문조회', 결제 완료 화면 '주문조회' 액션).
+  function openCsChat(options) {
+    var opts = options || {};
+    openCs({
+      tab: "ai",
+      orderId: opts.orderId || "",
+      category: opts.category || "",
+      guestLookup: !!opts.guestLookup,
+      prefillOrderNo: opts.prefillOrderNo || ""
+    });
   }
 
   /* --- AI 고객센터 상담 도우미 -------------------------------------- */
@@ -3534,15 +3578,16 @@
     var order = latestOrderInfo();
     var orderNo = order ? String(order.user_order_number || "") : "";
     var status = order ? String(order.status || "") : "";
+    var loggedIn = csMemberLoggedIn();
 
     if (!q) {
-      return { text: "궁금한 내용을 입력해 주세요. 예: \"내 주문 언제 와?\", \"교환 사진 몇 장 필요해?\"", actions: [] };
+      return { text: "궁금한 내용을 입력해 주세요. 예: \"비회원 주문조회\", \"내 주문 언제 와?\", \"교환 사진 몇 장 필요해?\"", actions: [] };
     }
 
     if (/^(안녕|하이|hello|hi|반가)/i.test(q)) {
       return {
-        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·리뷰 쿠폰·출고 지연 보상을 안내해 드립니다.\n" + CS_HOURS_TEXT,
-        actions: []
+        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·리뷰 쿠폰·출고 지연 보상을 안내해 드립니다.\n비회원 주문은 '비회원 주문조회'에서 주문번호·연락처·주문조회 비밀번호로 배송 상태·송장 확인과 결제 취소를 바로 할 수 있습니다.\n" + CS_HOURS_TEXT,
+        actions: [{ label: "비회원 주문조회", action: "guest" }]
       };
     }
 
@@ -3575,6 +3620,33 @@
       return {
         text: "제주·도서산간 배송 안내\n· 전 상품 기본 무료배송이 원칙이지만, 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 상품에 따라 추가배송비가 발생할 수 있으며 해당 상품 상세 화면에 금액을 표시합니다.\n· 배송은 일반 지역보다 1일 이상 늦어질 수 있습니다.\n· 제주·도서산간 지역의 배송 지연으로 생긴 품질 문제는 교환·환불이 어렵습니다.\n정확한 추가배송비와 배송 가능 여부는 상품 상세에서 확인해 주세요.",
         actions: [{ label: "1:1 문의로 연결", action: "form", category: "delivery", orderId: orderNo }]
+      };
+    }
+
+    // 비회원 주문조회 — AI 고객센터 채팅 안의 비회원 주문조회 카드로 안내한다.
+    var guestWord = /(비회원|게스트|guest)/i.test(q);
+    var guestLookupWords = /(주문\s*조회|주문조회|배송\s*조회|배송조회|송장|택배|배송\s*상태|주문\s*상태|주문\s*번호|언제\s*와|도착|취소)/.test(q);
+    if (guestWord && (guestLookupWords || /비회원\s*주문|게스트\s*주문|비회원\s*조회/.test(q))) {
+      return {
+        text: "비회원 주문조회\n· 주문번호와 주문자 휴대폰(또는 이메일), 주문조회 비밀번호로 주문 상태·상품·배송지·송장을 확인할 수 있습니다.\n· 송장이 등록된 주문은 배송조회(네이버 배송조회) 링크로 바로 이동할 수 있습니다.\n· 결제완료 상태의 주문은 조회 결과에서 '결제 취소하기'로 바로 취소할 수 있습니다.\n· 아래 비회원 주문조회 카드에 입력해 주세요.",
+        actions: [],
+        guestLookup: true
+      };
+    }
+
+    // 비로그인 상태에서 주문·배송 조회나 주문 취소를 물으면 비회원 주문조회 카드를 띄운다.
+    if (!loggedIn && guestLookupWords) {
+      if (/취소/.test(q)) {
+        return {
+          text: "비회원 주문 취소 안내\n· 결제완료 상태(출고 전)의 주문은 조회 후 '결제 취소하기' 버튼으로 바로 결제를 취소할 수 있습니다. 카드사 정책에 따라 3~5영업일 안에 청구가 취소됩니다.\n· 이미 출고되어 배송 중이거나 배송완료된 주문은 취소할 수 없습니다. 상품 문제는 배송 완료 후 24시간 이내 1:1 문의로 접수해 주세요.\n· 가상계좌 주문은 입금 기한이 지나면 자동 취소됩니다.\n· 비회원 주문은 마이페이지 주문 내역이 없어, 아래 카드에서 주문을 조회해야 합니다.\n· 아래 비회원 주문조회 카드에 주문번호·연락처·주문조회 비밀번호를 입력해 주세요.",
+          actions: [],
+          guestLookup: true
+        };
+      }
+      return {
+        text: "비회원 주문·배송 조회\n· 평일 오전 9시 이전 결제 완료 건은 당일 산지 출고를 원칙으로 하며, 출고 후 보통 1~2일 안에 도착합니다.\n· 전 상품 기본 무료배송입니다. 제주·도서산간은 일부 상품은 배송이 불가하고, 나머지도 상품에 따라 추가배송비가 발생할 수 있습니다.\n· 비회원 주문은 마이페이지 주문 내역이 없어, 아래 카드에서 주문 상태·송장·배송조회 링크를 확인해 주세요.\n· 아래 비회원 주문조회 카드에 주문번호·연락처·주문조회 비밀번호를 입력해 주세요.",
+        actions: [],
+        guestLookup: true
       };
     }
 
@@ -3618,16 +3690,17 @@
         } else {
           issueText += "\n→ 배송 완료 후 24시간 이내에 교환·반품 신청을 접수해 주세요.";
         }
+      } else if (!loggedIn) {
+        issueText += "\n\n비회원 주문은 주문 상태·송장을 '비회원 주문조회'에서 확인할 수 있으며, 교환·환불 접수는 회원가입·로그인 후 1:1 문의로 남겨 주세요.";
       } else {
         issueText += "\n\n로그인된 계정의 최근 주문 내역을 찾지 못했습니다.";
       }
-      return {
-        text: issueText,
-        actions: [
-          { label: "3종 사진 교환·환불 접수하기", action: "form", category: "product_issue", orderId: orderNo },
-          { label: "1:1 문의로 연결", action: "form", category: "delivery", orderId: orderNo }
-        ]
-      };
+      var issueActions = [
+        { label: "3종 사진 교환·환불 접수하기", action: "form", category: "product_issue", orderId: orderNo },
+        { label: "1:1 문의로 연결", action: "form", category: "delivery", orderId: orderNo }
+      ];
+      if (!loggedIn) issueActions.unshift({ label: "비회원 주문조회", action: "guest" });
+      return { text: issueText, actions: issueActions };
     }
 
     if (/(맛|냄새|식감|경결점|포장\s*방법|크기|모양|단순\s*변심)/.test(q)) {
@@ -3669,13 +3742,14 @@
         } else {
           trackText += "\n→ 아직 송장이 등록되지 않았습니다. 출고 작업이 진행 중일 수 있으니 조금만 기다려 주세요.";
         }
+      } else if (!loggedIn) {
+        trackText += "\n\n비회원 주문은 마이페이지 주문 내역이 없어, 아래 '비회원 주문조회'에서 주문번호·연락처·주문조회 비밀번호로 확인해 주세요.";
       } else {
         trackText += "\n\n로그인된 계정의 최근 주문 내역을 찾지 못했습니다. 마이페이지 > 주문 내역에서 확인하시거나 1:1 문의로 알려 주세요.";
       }
-      return {
-        text: trackText,
-        actions: [{ label: "1:1 배송 문의 접수", action: "form", category: "delivery", orderId: orderNo }]
-      };
+      var trackActions = [{ label: "1:1 배송 문의 접수", action: "form", category: "delivery", orderId: orderNo }];
+      if (!loggedIn) trackActions.unshift({ label: "비회원 주문조회", action: "guest" });
+      return { text: trackText, actions: trackActions };
     }
 
     if (/(결제|카드|가상\s*계좌|무통장|토스|입금|영수증|현금영수증|세금계산서|승인)/.test(q)) {
@@ -3692,9 +3766,11 @@
       };
     }
 
+    var fallbackActions = [{ label: "1:1 문의 접수하기", action: "form", category: "other", orderId: orderNo }];
+    if (!loggedIn) fallbackActions.unshift({ label: "비회원 주문조회", action: "guest" });
     return {
       text: "질문을 정확히 이해하지 못했습니다. 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·리뷰 쿠폰·출고 지연 보상에 대해 물어보시거나 '1:1 문의 남기기'로 담당자에게 남겨 주세요.\n" + CS_HOURS_TEXT,
-      actions: [{ label: "1:1 문의 접수하기", action: "form", category: "other", orderId: orderNo }]
+      actions: fallbackActions
     };
   }
 
@@ -3729,8 +3805,8 @@
     if (!state.csAiMessages || !state.csAiMessages.length) {
       state.csAiMessages = [{
         role: "bot",
-        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송을 24시간 안내해 드립니다.\n궁금한 점을 입력하시거나 아래 빠른 질문을 눌러 주세요.",
-        actions: []
+        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송을 24시간 안내해 드립니다.\n비회원 주문은 '비회원 주문조회'에서 주문번호·연락처·주문조회 비밀번호로 배송 상태·송장 확인과 결제 취소를 바로 할 수 있습니다.\n궁금한 점을 입력하시거나 아래 빠른 질문을 눌러 주세요.",
+        actions: [{ label: "비회원 주문조회", action: "guest" }]
       }];
     }
     renderCsAiMessages();
@@ -3744,6 +3820,8 @@
     var reply = buildCsAiReply(q);
     state.csAiMessages.push({ role: "bot", text: reply.text || "", actions: reply.actions || [] });
     renderCsAiMessages();
+    // 비회원 주문조회 의도면 AI 고객센터 채팅 안에 입력 카드를 바로 띄운다.
+    if (reply.guestLookup) openGuestLookupStep(reply.prefillOrderNo || "");
   }
 
   function submitCsAi(event) {
@@ -3760,6 +3838,13 @@
   function aiConnectToForm(orderId, category) {
     if (orderId) state.csOrderId = String(orderId);
     if (category && CS_CATEGORY_LABELS[category]) state.csCategory = category;
+    if (!csMemberLoggedIn()) {
+      // 1:1 문의 접수는 로그인 후 이용 — 로그인하면 접수 탭에서 이어서 작성한다.
+      state.csTab = "form";
+      if (els.csCategorySelect) els.csCategorySelect.value = state.csCategory;
+      openAuth("login", "cs");
+      return;
+    }
     if (els.csCategorySelect) els.csCategorySelect.value = state.csCategory;
     renderCsOrderOptions();
     syncCsCategoryUi();
@@ -4130,6 +4215,7 @@
     if (els.csHistoryEmpty) els.csHistoryEmpty.hidden = false;
     if (els.csAiMessages) els.csAiMessages.innerHTML = "";
     if (els.csAiInput) els.csAiInput.value = "";
+    resetGuestLookupChat();
     clearCsPhotos();
     setCsError("");
   }
@@ -5531,7 +5617,7 @@
         els.confirmVendor.textContent = vendor.dryRun
           ? "결제 테스트(dryRun)가 정상 처리되었습니다."
           : (order.isGuest
-            ? "결제가 완료되었습니다. 출고되면 입력하신 이메일로 안내드리며, '비회원 주문조회'에서 주문번호·연락처·비밀번호로 배송 상태·송장을 확인할 수 있습니다."
+            ? "결제가 완료되었습니다. 출고되면 입력하신 이메일로 안내드리며, AI 고객센터의 '비회원 주문조회'에서 주문번호·연락처·비밀번호로 배송 상태·송장 확인과 결제 취소를 할 수 있습니다."
             : "결제가 완료되었습니다. 상품 준비가 끝나 출고되면 출고 안내 메일을 보내드리며, 마이페이지 주문 내역의 송장을 누르면 배송조회로 연결됩니다.");
       } else if (vendor && vendor.ok === false) {
         els.confirmVendor.hidden = false;
@@ -6095,11 +6181,6 @@
       else if (which === "admin2fa") closeModal(els.admin2faModal);
       else if (which === "resetpw") closeModal(els.resetPasswordModal);
       else if (which === "reviewphoto") closeModal(els.reviewPhotoModal);
-      else if (which === "guestlookup") {
-        closeModal(els.guestLookupModal);
-        state.guestLookupOrder = null;
-        state.guestLookupCreds = null;
-      }
       else if (which === "notice") {
         closeModal(els.noticeModal);
         state.visibleNoticeIds = [];
@@ -6279,30 +6360,27 @@
         else els.guestPhone.value = digits;
       });
     }
-    if (els.guestLookupButton) {
-      els.guestLookupButton.addEventListener("click", function () { openGuestLookup(); });
-    }
     if (els.authGuestLookupBtn) {
       els.authGuestLookupBtn.addEventListener("click", function () {
         closeModal(els.authModal, true);
-        openGuestLookup();
+        openCsChat({ guestLookup: true });
       });
     }
     if (els.confirmGuestLookupBtn) {
       els.confirmGuestLookupBtn.addEventListener("click", function () {
         var no = (state.lastOrder && state.lastOrder.userOrderNumber) || "";
-        openGuestLookup(no);
+        openCsChat({ guestLookup: true, prefillOrderNo: no });
       });
     }
-    if (els.guestLookupForm) els.guestLookupForm.addEventListener("submit", submitGuestLookup);
-    if (els.guestLookupCancelBtn) els.guestLookupCancelBtn.addEventListener("click", cancelGuestOrder);
-    if (els.guestLookupAgainBtn) els.guestLookupAgainBtn.addEventListener("click", resetGuestLookupForm);
-    if (els.lookupGuestPhone) {
-      els.lookupGuestPhone.addEventListener("input", function () {
-        var digits = els.lookupGuestPhone.value.replace(/[^0-9]/g, "").slice(0, 11);
-        if (digits.length > 7) els.lookupGuestPhone.value = digits.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3");
-        else if (digits.length > 3) els.lookupGuestPhone.value = digits.replace(/(\d{2,3})(\d{3,4})/, "$1-$2");
-        else els.lookupGuestPhone.value = digits;
+    if (els.csAiGuestForm) els.csAiGuestForm.addEventListener("submit", submitGuestLookup);
+    if (els.aiGuestCancelBtn) els.aiGuestCancelBtn.addEventListener("click", cancelGuestOrder);
+    if (els.aiGuestAgainBtn) els.aiGuestAgainBtn.addEventListener("click", resetGuestLookupForm);
+    if (els.aiGuestPhone) {
+      els.aiGuestPhone.addEventListener("input", function () {
+        var digits = els.aiGuestPhone.value.replace(/[^0-9]/g, "").slice(0, 11);
+        if (digits.length > 7) els.aiGuestPhone.value = digits.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3");
+        else if (digits.length > 3) els.aiGuestPhone.value = digits.replace(/(\d{2,3})(\d{3,4})/, "$1-$2");
+        else els.aiGuestPhone.value = digits;
       });
     }
     els.authTabLogin.addEventListener("click", function () { setAuthMode("login"); });
@@ -6419,9 +6497,16 @@
     // AI 고객센터 · 1:1 고객문의
     if (els.csForm) els.csForm.addEventListener("submit", submitCs);
     if (els.csTabAi) els.csTabAi.addEventListener("click", function () { setCsTab("ai"); });
-    if (els.csTabForm) els.csTabForm.addEventListener("click", function () { setCsTab("form"); });
+    if (els.csTabForm) {
+      els.csTabForm.addEventListener("click", function () {
+        // 1:1 문의 접수는 로그인 후 이용 — 로그인하면 접수 탭에서 이어서 작성한다.
+        if (!csMemberLoggedIn()) { state.csTab = "form"; openAuth("login", "cs"); return; }
+        setCsTab("form");
+      });
+    }
     if (els.csTabHistory) {
       els.csTabHistory.addEventListener("click", function () {
+        if (!csMemberLoggedIn()) { state.csTab = "history"; openAuth("login", "cs"); return; }
         setCsTab("history");
         loadCsHistory();
       });
@@ -6439,6 +6524,10 @@
         var actionBtn = event.target.closest("[data-ai-action]");
         if (!actionBtn) return;
         var action = actionBtn.getAttribute("data-ai-action") || "form";
+        if (action === "guest") {
+          askCsAi("비회원 주문조회");
+          return;
+        }
         if (action === "mypage") {
           closeModal(els.csModal);
           openMyPage();
@@ -6636,7 +6725,7 @@
       "searchInput", "searchClear", "cartButton", "cartBadge", "cartBar", "cartBarCount", "cartBarTotal",
       "categoryScroll", "productGrid", "emptyState", "resultCount", "loadingState", "loadError", "loadErrorHint",
       "retryLoad", "resetFilters", "catalogSub", "heroEyebrow", "setupBanner", "setupBannerText",
-      "accountButton", "accountLabel", "guestLookupButton", "authGuestLookupBtn",
+      "accountButton", "accountLabel", "authGuestLookupBtn",
       "productModal", "productModalTitle", "productBadges", "productOrigin", "galleryMain", "galleryImage",
       "galleryFallback", "galleryPrev", "galleryNext", "galleryCounter", "galleryThumbs",
       "productPrice", "shipNotice", "optionCountLabel", "optionList", "qtyMinus", "qtyPlus", "qtyValue",
@@ -6654,9 +6743,6 @@
       "checkoutGuestBar", "guestLoginCta", "guestCheckoutSection", "guestCheckoutNotice", "guestCheckoutError",
       "guestName", "guestPhone", "guestEmail", "guestPassword", "guestAgreeTerms", "guestAgreePrivacy",
       "confirmGuestLookupBtn",
-      "guestLookupModal", "guestLookupForm", "lookupOrderNo", "lookupGuestPhone", "lookupGuestEmail",
-      "lookupGuestPassword", "guestLookupError", "guestLookupSubmitBtn", "guestLookupResult", "guestLookupBody",
-      "guestLookupCancelNote", "guestLookupCancelBtn", "guestLookupAgainBtn",
       "postcodeBtn", "postcodeNote", "paymentMethods", "paymentNote", "depositorField",
       "depositorName", "depositBox", "payBank", "payAccount", "payHolder", "payAmount", "copyAccountBtn",
       "payInfoBox", "agreePolicy", "formFootNote",
@@ -6692,6 +6778,9 @@
       "legalModal", "legalTitle", "termsContent", "privacyContent", "policyContent", "marketingContent",
       "csModal", "csTitle", "csSubtitle", "csTabAi", "csTabForm", "csTabHistory", "csAiPane", "csFormPane", "csHistoryPane",
       "csAiMessages", "csAiChips", "csAiForm", "csAiInput", "csAiSendBtn",
+      "csAiGuestCard", "csAiGuestForm", "aiGuestOrderNo", "aiGuestPhone", "aiGuestEmail", "aiGuestPassword",
+      "aiGuestError", "aiGuestSubmitBtn", "aiGuestResult", "aiGuestBody",
+      "aiGuestCancelNote", "aiGuestCancelBtn", "aiGuestAgainBtn",
       "csForm", "csOrderSelect", "csCategorySelect", "csRuleNotice", "csPhotoFields",
       "csPhotoWaybill", "csPhotoWaybillPreview", "csPhotoAll", "csPhotoAllPreview",
       "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csAgreePrivacy", "csFormError", "csSubmitBtn",

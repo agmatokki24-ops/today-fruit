@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612241745">
+  <link rel="stylesheet" href="styles.css?v=202612241800">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612241745" defer></script>
-  <script src="app.js?v=202612241745" defer></script>
+  <script src="config.js?v=202612241800" defer></script>
+  <script src="app.js?v=202612241800" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -76,7 +76,6 @@
       </div>
 
       <div class="header-actions">
-        <button type="button" class="btn btn-outline btn-compact guest-lookup-button" id="guestLookupButton" hidden aria-label="비회원 주문조회"><span class="guest-lookup-label-full">비회원 주문조회</span><span class="guest-lookup-label-short">주문조회</span></button>
         <button type="button" class="btn btn-outline btn-compact admin-cs-button" id="adminCsButton" hidden>관리자 CS</button>
         <button type="button" class="account-button" id="accountButton" aria-label="로그인 또는 마이페이지">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 9c4.1 0 7.5 2.2 8.4 5.2.2.7-.4 1.3-1.1 1.3H4.7c-.7 0-1.3-.6-1.1-1.3C4.5 16.2 7.9 14 12 14Zm0 2c-2.6 0-4.9 1.2-6 3h12c-1.1-1.8-3.4-3-6-3Z"/></svg>
@@ -999,7 +998,44 @@
           <p>오늘의과일 교환·환불·배송·취소·쿠폰 정책을 기준으로 AI 고객센터가 24시간 답변합니다.</p>
         </div>
         <div class="cs-ai-messages" id="csAiMessages" aria-live="polite"></div>
+        <div class="cs-ai-guest" id="csAiGuestCard" role="region" aria-label="비회원 주문조회" hidden>
+          <span class="cs-ai-avatar" aria-hidden="true">🍊</span>
+          <div class="cs-ai-bubble cs-ai-guest-bubble">
+            <form id="csAiGuestForm" class="cs-ai-guest-form" novalidate>
+              <p class="cs-ai-guest-title">비회원 주문조회</p>
+              <p class="cs-ai-guest-desc">주문번호와 주문자 휴대폰(또는 이메일), 주문조회 비밀번호로 배송 상태·송장을 확인하고 결제완료 주문을 취소할 수 있습니다.</p>
+              <div class="field">
+                <label for="aiGuestOrderNo">주문번호 <span class="req" aria-hidden="true">*</span></label>
+                <input id="aiGuestOrderNo" name="aiGuestOrderNo" type="text" autocomplete="off" placeholder="OF-20261224-AB12" maxlength="30" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="aiGuestPhone">주문자 휴대폰</label>
+                <input id="aiGuestPhone" name="aiGuestPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
+              </div>
+              <div class="field">
+                <label for="aiGuestEmail">주문자 이메일</label>
+                <input id="aiGuestEmail" name="aiGuestEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254">
+                <p class="field-hint">휴대폰 또는 이메일 중 주문 시 입력한 연락처 한 가지를 입력해 주세요.</p>
+              </div>
+              <div class="field">
+                <label for="aiGuestPassword">주문조회 비밀번호 <span class="req" aria-hidden="true">*</span></label>
+                <input id="aiGuestPassword" name="aiGuestPassword" type="password" autocomplete="current-password" placeholder="주문 시 입력한 비밀번호" maxlength="72">
+              </div>
+              <p class="field-error" id="aiGuestError" role="alert"></p>
+              <button type="submit" class="btn btn-primary btn-block" id="aiGuestSubmitBtn">주문 조회</button>
+            </form>
+            <div class="cs-ai-guest-result" id="aiGuestResult" hidden>
+              <div class="guest-lookup-order" id="aiGuestBody"></div>
+              <p class="inline-note" id="aiGuestCancelNote" hidden>결제완료 상태의 주문은 아래 '결제 취소하기'로 바로 취소할 수 있습니다. 배송이 시작된 주문은 취소할 수 없습니다.</p>
+              <div class="guest-lookup-actions">
+                <button type="button" class="btn btn-danger-outline" id="aiGuestCancelBtn" hidden>결제 취소하기</button>
+                <button type="button" class="btn btn-outline" id="aiGuestAgainBtn">다른 주문 조회</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="cs-ai-chips" id="csAiChips" role="group" aria-label="빠른 질문">
+          <button type="button" class="cs-ai-chip" data-ai-quick="비회원 주문조회">비회원 주문조회</button>
           <button type="button" class="cs-ai-chip" data-ai-quick="주문·배송 조회">주문·배송 조회</button>
           <button type="button" class="cs-ai-chip" data-ai-quick="교환·반품 기준">교환·반품 기준</button>
           <button type="button" class="cs-ai-chip" data-ai-quick="주문 취소 방법">주문 취소 방법</button>
@@ -1010,10 +1046,10 @@
         </div>
         <form class="cs-ai-form" id="csAiForm" novalidate>
           <label class="sr-only" for="csAiInput">AI 고객센터에 질문 입력</label>
-          <input id="csAiInput" type="text" maxlength="300" autocomplete="off" placeholder="예: 내 주문 언제 와? / 반품 사진 뭐 필요해?">
+          <input id="csAiInput" type="text" maxlength="300" autocomplete="off" placeholder="예: 비회원 주문조회 / 내 주문 언제 와? / 반품 사진 뭐 필요해?">
           <button type="submit" class="btn btn-primary btn-compact" id="csAiSendBtn">질문하기</button>
         </form>
-        <p class="cs-ai-note">AI 답변은 오늘의과일 정책을 기준으로 안내합니다. 환불·취소 확정 같은 개별 처리는 1:1 문의 접수 후 담당자가 확인합니다.</p>
+        <p class="cs-ai-note">AI 답변은 오늘의과일 정책을 기준으로 안내합니다. 비회원 주문의 조회·결제 취소는 AI 고객센터의 비회원 주문조회에서 바로 처리되며, 그 밖의 환불·교환 확정은 1:1 문의 접수 후 담당자가 확인합니다.</p>
       </div>
 
       <div id="csFormPane" role="tabpanel" aria-labelledby="csTabForm">
@@ -1376,48 +1412,6 @@
       <h2 id="orderDetailTitle">주문 상세 내역</h2>
       <div class="order-detail-body" id="orderDetailBody"></div>
       <div class="order-detail-actions" id="orderDetailActions"></div>
-    </div>
-  </div>
-
-  <!-- 비회원 주문조회 -->
-  <div class="modal" id="guestLookupModal" role="dialog" aria-modal="true" aria-labelledby="guestLookupTitle" hidden>
-    <div class="modal-backdrop" data-close="guestlookup"></div>
-    <div class="modal-panel guest-lookup-panel" role="document">
-      <button type="button" class="modal-close" data-close="guestlookup" aria-label="비회원 주문조회 닫기">×</button>
-      <h2 id="guestLookupTitle">비회원 주문조회</h2>
-      <p class="muted guest-lookup-desc">주문번호와 주문자 휴대폰(또는 이메일), 주문조회 비밀번호로 배송 상태·송장을 확인하고 결제완료 주문을 취소할 수 있습니다.</p>
-
-      <form id="guestLookupForm" novalidate>
-        <div class="field">
-          <label for="lookupOrderNo">주문번호 <span class="req" aria-hidden="true">*</span></label>
-          <input id="lookupOrderNo" name="lookupOrderNo" type="text" autocomplete="off" placeholder="OF-20261224-AB12" maxlength="30" spellcheck="false">
-        </div>
-        <div class="field">
-          <label for="lookupGuestPhone">주문자 휴대폰</label>
-          <input id="lookupGuestPhone" name="lookupGuestPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13">
-        </div>
-        <div class="field">
-          <label for="lookupGuestEmail">주문자 이메일</label>
-          <input id="lookupGuestEmail" name="lookupGuestEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="254">
-          <p class="field-hint">휴대폰 또는 이메일 중 주문 시 입력한 연락처 한 가지를 입력해 주세요.</p>
-        </div>
-        <div class="field">
-          <label for="lookupGuestPassword">주문조회 비밀번호 <span class="req" aria-hidden="true">*</span></label>
-          <input id="lookupGuestPassword" name="lookupGuestPassword" type="password" autocomplete="current-password" placeholder="주문 시 입력한 비밀번호" maxlength="72">
-        </div>
-        <p class="field-error" id="guestLookupError" role="alert"></p>
-        <button type="submit" class="btn btn-primary btn-lg btn-block" id="guestLookupSubmitBtn">주문 조회</button>
-      </form>
-
-      <div class="guest-lookup-result" id="guestLookupResult" hidden>
-        <div class="guest-lookup-order" id="guestLookupBody"></div>
-        <p class="inline-note" id="guestLookupCancelNote" hidden>결제완료 상태의 주문은 아래 '결제 취소하기'로 바로 취소할 수 있습니다. 배송이 시작된 주문은 고객문의로 요청해 주세요.</p>
-        <div class="guest-lookup-actions">
-          <button type="button" class="btn btn-danger-outline" id="guestLookupCancelBtn" data-guest-cancel hidden>결제 취소하기</button>
-          <button type="button" class="btn btn-outline" id="guestLookupAgainBtn">다른 주문 조회</button>
-          <button type="button" class="btn btn-ghost" data-close="guestlookup">닫기</button>
-        </div>
-      </div>
     </div>
   </div>
 

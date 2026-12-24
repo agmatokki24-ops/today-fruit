@@ -1804,6 +1804,21 @@ a { color: inherit; }
   box-shadow: 0 0 0 3px rgba(244, 113, 43, 0.13);
 }
 .cs-ai-note { margin-top: 10px; font-size: 11.5px; line-height: 1.55; color: var(--ink-mute); }
+/* AI 고객센터 안 비회원 주문조회 카드(봇 말풍선) */
+.cs-ai-guest { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
+.cs-ai-guest[hidden] { display: none; }
+.cs-ai-guest-bubble { max-width: 100%; flex: 1; min-width: 0; }
+.cs-ai-guest-title { margin: 0 0 4px; font-size: 13px; font-weight: 800; color: var(--ink); }
+.cs-ai-guest-desc { margin: 0 0 10px; font-size: 12px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
+.cs-ai-guest-form .field { margin-bottom: 9px; }
+.cs-ai-guest-form .field label { font-size: 12px; font-weight: 700; }
+.cs-ai-guest-form .field input { width: 100%; box-sizing: border-box; }
+.cs-ai-guest-form .field-hint { font-size: 11.5px; }
+.cs-ai-guest-form .btn-block { width: 100%; }
+.cs-ai-guest-result[hidden] { display: none; }
+.cs-ai-guest-result .guest-lookup-order { margin-top: 0; }
+.cs-ai-guest-result .order-detail-section { padding: 12px; }
+.cs-ai-guest-result .order-detail-order-no { font-size: 15px; }
 
 /* 플로팅 AI 고객센터 버튼 */
 .cs-fab {
@@ -2034,8 +2049,6 @@ a { color: inherit; }
 
 
 /* ---------- 비회원 주문(게스트 체크아웃) · 비회원 주문조회 ---------- */
-.guest-lookup-button { font-weight: 800; white-space: nowrap; }
-.guest-lookup-label-short { display: none; }
 .checkout-guest-bar {
   display: grid; gap: 10px; margin: 0 0 16px; padding: 12px 14px;
   border: 1px solid var(--line); border-radius: var(--radius-sm);
@@ -2047,14 +2060,6 @@ a { color: inherit; }
 .guest-section .guest-notice { margin-bottom: 10px; }
 .guest-agree { margin-top: 6px; }
 .auth-guest-lookup { margin: 0 0 12px; text-align: right; font-size: 12.5px; }
-.guest-lookup-panel { max-width: 520px; width: 100%; }
-.guest-lookup-panel h2 { font-size: 20px; font-weight: 800; padding-right: 40px; }
-.guest-lookup-desc { margin: 8px 0 16px; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); word-break: keep-all; }
 .guest-lookup-order { margin-top: 14px; display: grid; gap: 12px; }
 .guest-lookup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .guest-lookup-actions .btn { flex: 1 1 auto; min-width: 0; }
-@media (max-width: 859px) {
-  .guest-lookup-label-full { display: none; }
-  .guest-lookup-label-short { display: inline; }
-  .guest-lookup-button { padding: 0 8px; font-size: 11.5px; }
-}
