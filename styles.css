@@ -971,6 +971,7 @@ a { color: inherit; }
     border-radius: 0;
   }
   .photo-modal-panel {
+    align-self: center;
     height: auto;
     max-height: 90%;
     border-radius: var(--radius);
