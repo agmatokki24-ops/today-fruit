@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612241155">
+  <link rel="stylesheet" href="styles.css?v=202612241420">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612241155" defer></script>
-  <script src="app.js?v=202612241155" defer></script>
+  <script src="config.js?v=202612241420" defer></script>
+  <script src="app.js?v=202612241420" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -197,6 +197,12 @@
         <span aria-hidden="true">·</span>
         <button type="button" class="link-button" data-legal="policy">교환·환불·배송 정책</button>
       </nav>
+
+      <p class="footer-escrow">
+        <span class="escrow-badge">에스크로 가입</span>
+        <span class="escrow-text">구매안전서비스(에스크로) · 토스페이먼츠 주식회사 결제대금예치 가입 · 서비스 등록번호 <strong class="escrow-num">A08-261218-0001</strong> · 이용기간 <span class="escrow-term">2026-12-18~2027-12-17(1년 자동갱신)</span></span>
+        <a class="footer-link escrow-link" href="https://pgweb.tosspayments.com/ms/escrow/s_escrowYn.do?mertid=q_todayfcbj0" target="_blank" rel="noopener noreferrer">가입 사실 확인</a>
+      </p>
 
       <p class="footer-note">통신판매업 신고 완료 사업자 · 결제대행: 토스페이먼츠 · <a class="footer-link" href="LICENSES.txt" target="_blank" rel="noopener">폰트 라이선스</a></p>
       <p class="footer-copy">© 2026 오늘의과일. All rights reserved.</p>

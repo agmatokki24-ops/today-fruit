@@ -440,6 +440,28 @@ a { color: inherit; }
 .biz-info dd { color: var(--ink-soft); }
 .biz-info a { text-decoration: none; border-bottom: 1px solid rgba(111, 95, 78, 0.3); }
 .biz-info .biz-verify-link { margin-left: 6px; white-space: nowrap; font-weight: 600; }
+.footer-escrow {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  margin-top: 12px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px; line-height: 1.5; color: var(--ink-soft);
+}
+.footer-escrow .escrow-badge {
+  flex: none; display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 999px;
+  background: var(--leaf-soft); color: var(--leaf);
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+}
+.footer-escrow .escrow-text { flex: 1 1 240px; min-width: 0; }
+.footer-escrow .escrow-text strong { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.footer-escrow .escrow-term { white-space: nowrap; }
+.footer-escrow .escrow-link { flex: none; font-weight: 700; white-space: nowrap; }
+@media (max-width: 559px) {
+  .footer-escrow .escrow-badge { order: 1; }
+  .footer-escrow .escrow-link { order: 2; margin-left: auto; }
+  .footer-escrow .escrow-text { order: 3; flex-basis: 100%; }
+}
 .footer-note { margin-top: 12px; font-size: 12px; color: var(--ink-mute); }
 .footer-copy { margin-top: 6px; font-size: 11.5px; color: var(--ink-mute); }
 
@@ -1799,6 +1821,8 @@ a { color: inherit; }
 @media (max-width: 859px) {
   .cs-fab { bottom: calc(76px + env(safe-area-inset-bottom)); padding: 10px 13px; }
   .cs-tab { font-size: 12.5px; }
+  /* 하단 고정 AI 고객센터 버튼이 푸터(에스크로 표기·사업자 정보)를 가리지 않도록 여유 확보 */
+  .footer-inner { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
 }
 
 /* ---------- 첫 가입 · 추천인 1,000원 할인 쿠폰 ---------- */
