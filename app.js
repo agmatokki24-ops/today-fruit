@@ -372,6 +372,149 @@
     return base + path;
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 익명 방문 행동 추적 — 체류 시간·상품 클릭·장바구니·결제 시도          */
+  /*   * sessionStorage 의 익명 세션 ID(랜덤 UUID) 하나만 쓴다. 탭을 닫으면 */
+  /*     사라지고, IP·이메일·이름 같은 개인정보는 보내지 않는다.             */
+  /*   * 추적 실패가 사이트 동작·결제 흐름에 영향을 주지 않도록 모든 경로를   */
+  /*     try/catch 로 감싼다.                                            */
+  /* ------------------------------------------------------------------ */
+  var TRACK_SESSION_KEY = "today-fruit.trackSession.v1";
+  var TRACK_PATH = "/api/public/track";
+  var TRACK_MAX_DURATION = 3600;
+  var trackState = { sessionId: "", enteredAt: 0, leaveSent: false, device: "" };
+
+  function trackEnabled() { return !!CONFIG.apiBaseUrl; }
+
+  function trackUuid() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    } catch (err) { /* ignore */ }
+    var hex = "";
+    try {
+      if (window.crypto && window.crypto.getRandomValues && typeof Uint8Array === "function") {
+        var bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        for (var i = 0; i < 16; i++) {
+          var b = Number(bytes[i]);
+          if (!(b >= 0 && b <= 255)) throw new Error("bad random");
+          hex += (b < 16 ? "0" : "") + b.toString(16);
+        }
+      }
+    } catch (err) { hex = ""; }
+    if (hex.length !== 32) {
+      hex = "";
+      for (var j = 0; j < 32; j++) hex += Math.floor(Math.random() * 16).toString(16);
+    }
+    return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20, 32);
+  }
+
+  function trackSessionId() {
+    if (trackState.sessionId) return trackState.sessionId;
+    var sid = sessionGet(TRACK_SESSION_KEY) || "";
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(sid)) {
+      sid = trackUuid();
+      sessionSet(TRACK_SESSION_KEY, sid);
+    }
+    trackState.sessionId = sid;
+    return sid;
+  }
+
+  function trackDeviceType() {
+    if (trackState.device) return trackState.device;
+    var ua = "";
+    try { ua = String((navigator && navigator.userAgent) || ""); } catch (err) { ua = ""; }
+    var type = "desktop";
+    if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) type = "tablet";
+    else if (/Mobi|iPhone|iPod|Android|Windows Phone|IEMobile|Opera Mini/i.test(ua)) type = "mobile";
+    trackState.device = type;
+    return type;
+  }
+
+  function trackReferrerHost() {
+    try {
+      var ref = String((document && document.referrer) || "");
+      if (!ref) return null;
+      var m = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#]+)/i.exec(ref);
+      if (!m) return null;
+      var host = m[1].toLowerCase().replace(/^[^@]*@/, "").replace(/:\d+$/, "");
+      if (!/^[a-z0-9][a-z0-9.-]{0,98}[a-z0-9]$/.test(host)) return null;
+      if (/(^|\.)todayfruit\.co\.kr$/.test(host)) return null;
+      return host.slice(0, 100);
+    } catch (err) { return null; }
+  }
+
+  function trackPayload(eventType, extra) {
+    var payload = {
+      session_id: trackSessionId(),
+      event_type: eventType,
+      referrer_host: trackReferrerHost(),
+      device_type: trackDeviceType()
+    };
+    if (extra) {
+      if (extra.product_id) payload.product_id = String(extra.product_id);
+      if (extra.product_name) payload.product_name = String(extra.product_name);
+      if (extra.duration_sec != null) payload.duration_sec = extra.duration_sec;
+    }
+    return payload;
+  }
+
+  function trackSend(eventType, extra, useBeacon) {
+    try {
+      if (!trackEnabled()) return;
+      var body = JSON.stringify(trackPayload(eventType, extra));
+      var url = apiUrl(TRACK_PATH);
+      if (useBeacon && navigator && typeof navigator.sendBeacon === "function") {
+        try {
+          var blob = new Blob([body], { type: "text/plain;charset=UTF-8" });
+          if (navigator.sendBeacon(url, blob)) return;
+        } catch (err) { /* Blob 불가·전송 거부 시 fetch 로 넘어간다 */ }
+      }
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: body,
+        keepalive: true,
+        credentials: "omit"
+      }).catch(function () { /* 추적 실패는 무시 */ });
+    } catch (err) { /* 추적 실패는 무시 */ }
+  }
+
+  function trackPageView() {
+    try {
+      if (!trackEnabled()) return;
+      trackState.enteredAt = Date.now();
+      trackState.leaveSent = false;
+      trackSessionId();
+      trackSend("page_view", null, false);
+    } catch (err) { /* ignore */ }
+  }
+
+  // 페이지를 떠날 때 한 번만(page load 당 1회) 체류 초를 보낸다 — 중복 폭주 방지.
+  function trackPageLeave() {
+    try {
+      if (!trackEnabled() || !trackState.enteredAt || trackState.leaveSent) return;
+      var elapsed = Math.round((Date.now() - trackState.enteredAt) / 1000);
+      if (!(elapsed >= 0)) elapsed = 0;
+      if (elapsed > TRACK_MAX_DURATION) elapsed = TRACK_MAX_DURATION;
+      trackState.leaveSent = true;
+      trackSend("page_leave", { duration_sec: elapsed }, true);
+    } catch (err) { /* ignore */ }
+  }
+
+  function setupPageTracking() {
+    try {
+      if (!trackEnabled()) return;
+      trackPageView();
+      document.addEventListener("visibilitychange", function () {
+        try {
+          if (document.visibilityState === "hidden") trackPageLeave();
+        } catch (err) { /* ignore */ }
+      });
+      window.addEventListener("pagehide", function () { trackPageLeave(); });
+    } catch (err) { /* ignore */ }
+  }
+
   function digitsOnly(text) { return String(text || "").replace(/[^0-9]/g, ""); }
 
   // 비회원 주문(게스트 체크아웃) — 회원가입·로그인 없이 주문(쿠폰 적용 불가)
@@ -785,6 +928,10 @@
   function openProduct(productId) {
     var product = findProduct(productId);
     if (!product) return;
+
+    try {
+      trackSend("product_click", { product_id: product.id, product_name: product.name }, false);
+    } catch (err) { /* 추적 실패는 무시 */ }
 
     state.activeProductId = productId;
     state.galleryIndex = 0;
@@ -1451,6 +1598,9 @@
     }
     persistCart();
     updateCartUi();
+    try {
+      trackSend("add_to_cart", { product_id: product.id, product_name: product.name }, false);
+    } catch (err) { /* 추적 실패는 무시 */ }
     return true;
   }
 
@@ -4931,6 +5081,9 @@
 
     closeModal(els.productModal, true);
     closeModal(els.cartDrawer, true);
+    try {
+      trackSend("checkout_start", null, false);
+    } catch (err) { /* 추적 실패는 무시 */ }
     openModal(els.checkoutModal);
     var first = state.checkoutGuest ? els.guestName : els.customerName;
     if (first) first.focus({ preventScroll: true });
@@ -6802,6 +6955,7 @@
     sb = initSupabase();
     bindImageFallback();
     bindEvents();
+    setupPageTracking();
     setupVisualViewportKeyboardSupport();
     updateHero();
     els.payAccount.textContent = CONFIG.bank.account;
