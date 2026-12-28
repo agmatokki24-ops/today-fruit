@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-28T11:22:23+09:00",
+ "generatedAt": "2026-12-28T13:00:26+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -56,21 +56,24 @@
  "productCount": 31,
  "products": [
   {
-   "id": "01M9HFT6MNRHGX4KGKTC2RV0Q6",
-   "name": "천혜향 선물세트",
-   "prefixName": "🎁",
+   "id": "01M9HFKQK19RPQT7PAQS24ZF59",
+   "name": "천혜향",
+   "prefixName": "🍊",
    "origin": "제주도",
    "category": "citrus",
    "categoryLabel": "감귤·만감류",
-   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01MA3NXZHCTKC3J0V3D14AWYZH.webp",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M9J52MNP67B5QJ2NFJRGDC7E.webp",
    "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569335829-sec-s1_hero-649e51.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569337034-sec-s2_intro-88c469.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569338527-sec-s5_points-4b1280.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569342577-sec-s4_packaging-f8cfcd.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569344235-sec-s6_appearance-d83e57.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569345258-sec-s7_storage-a42d06.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569346469-sec-s8_notice-d4cbdf.jpg"
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979745105-sec-s1_hero-4a38a5.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979747440-sec-s2_intro-49c56f.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979749754-sec-s3_cross_section-19ddfa.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979751420-sec-s5_points-784af8.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979753768-sec-s6_steps-f2d541.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979756428-sec-s7_packaging-641f1f.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979757471-sec-s8_appearance-32e5a7.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979758313-sec-s9_storage-4c488d.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979759037-sec-s10_faq-906a81.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979759698-sec-s11_notice-b97fab.jpg"
    ],
    "orderCutoffTime": "09:00",
    "allowsDesiredShippingDate": false,
@@ -80,57 +83,105 @@
    "remoteExtraShippingFee": 7000,
    "options": [
     {
-     "id": "01M9HFT6NECQGSCH3W8T932WBK",
-     "name": "3kg 중대",
-     "prefixName": "(14과 내외)",
-     "price": 25400
+     "id": "01M9HFKQKZB5758S22QXKTMKE4",
+     "name": "2kg 중소과",
+     "prefixName": "(13과 내외)",
+     "price": 13600
     },
     {
-     "id": "01M9HFT6NEK4MCNSN9THTTJ38Q",
-     "name": "3kg 특대",
+     "id": "01M9HFKQKZG4M5N8DZ5AK34DCH",
+     "name": "2kg 로얄과",
      "prefixName": "(9과 내외)",
-     "price": 27200
+     "price": 13900
     },
     {
-     "id": "01M9HFT6NEF1MZ8Z3HEC7S9H8F",
-     "name": "3kg 중대(선물가방 포함)",
-     "prefixName": "(14과 내외)",
-     "price": 27800
+     "id": "01M9HFKQKZZEBMESR4DFM5MB3J",
+     "name": "2kg 중대과",
+     "prefixName": "(7과 내외)",
+     "price": 14500
     },
     {
-     "id": "01M9HFT6NEQ4PGZZEMRTGRYGZ4",
-     "name": "3kg 특대(선물가방 포함)",
+     "id": "01M9HFKQKZ7XRJETRCXYKNEYE4",
+     "name": "2kg 특대과",
+     "prefixName": "(6과 내외)",
+     "price": 15500
+    },
+    {
+     "id": "01M9HFKQKZMG0JVV94CDH9AWK5",
+     "name": "3kg 중소과",
+     "prefixName": "(22과 내외)",
+     "price": 19100
+    },
+    {
+     "id": "01M9HFKQKZ9YQQXS16Z58TP9P2",
+     "name": "3kg 로얄과",
+     "prefixName": "(16과 내외)",
+     "price": 19700
+    },
+    {
+     "id": "01M9HFKQKZTA73M061PSRBJDEY",
+     "name": "3kg 중대과",
+     "prefixName": "(12과 내외)",
+     "price": 20600
+    },
+    {
+     "id": "01M9HFKQM04PH4J8MTZMV43N1P",
+     "name": "3kg 특대과",
      "prefixName": "(9과 내외)",
-     "price": 29600
+     "price": 22400
     },
     {
-     "id": "01M9HFT6NERQQSS3Q0BFWWTRCY",
-     "name": "5kg 중대",
-     "prefixName": "(24과 내외)",
-     "price": 40300
+     "id": "01M9HFKQM06R9PN8HCPCC5JCTB",
+     "name": "5kg 중소과",
+     "prefixName": "(38과 내외)",
+     "price": 30700
     },
     {
-     "id": "01M9HFT6NEWW7ZKB5GZYC153KA",
-     "name": "5kg 중대(선물가방 포함)",
-     "prefixName": "(24과 내외)",
-     "price": 42500
+     "id": "01M9HFKQM0X50R3FS5P1YPTMVV",
+     "name": "5kg 로얄과",
+     "prefixName": "(28과 내외)",
+     "price": 31800
     },
     {
-     "id": "01M9HFT6NFD8YJRNT47KEJQ5BD",
-     "name": "5kg 특대",
+     "id": "01M9HFKQM0DR5DRAMB3H6PYQZE",
+     "name": "5kg 중대과",
+     "prefixName": "(21과 내외)",
+     "price": 33500
+    },
+    {
+     "id": "01M9HFKQM0JY6M659SYQ3SMR6V",
+     "name": "5kg 특대과",
      "prefixName": "(17과 내외)",
-     "price": 42500
+     "price": 36500
     },
     {
-     "id": "01M9HFT6NF5SA303BNE1JX714Q",
-     "name": "5kg 특대(선물가방 포함)",
-     "prefixName": "(17과 내외)",
-     "price": 44900
+     "id": "01M9HFKQM002FYETRH7866J4QE",
+     "name": "10kg 중소과",
+     "prefixName": "(80과 내외)",
+     "price": 56700
+    },
+    {
+     "id": "01M9HFKQM0FM6E4EA87ZSGX23M",
+     "name": "10kg 로얄과",
+     "prefixName": "(55과 내외)",
+     "price": 59000
+    },
+    {
+     "id": "01M9HFKQM0G762Z2M2E6ECPTJE",
+     "name": "10kg 중대과",
+     "prefixName": "(40과 내외)",
+     "price": 62500
+    },
+    {
+     "id": "01M9HFKQM0XG7J744MKPG9K1Y5",
+     "name": "10kg 특대과",
+     "prefixName": "(32과 내외)",
+     "price": 68300
     }
    ],
-   "minPrice": 25400,
-   "maxPrice": 44900,
-   "optionCount": 8
+   "minPrice": 13600,
+   "maxPrice": 68300,
+   "optionCount": 16
   },
   {
    "id": "01MAKTRTA0XF3X56BKPXFTN790",
@@ -252,53 +303,53 @@
      "id": "01MA40V4GFFCVFHRA82FPWD1QM",
      "name": "3kg 중",
      "prefixName": "(15과 내외)",
-     "price": 23400
+     "price": 21400
     },
     {
      "id": "01MA40V4GF1FR2E2W5N2DT7Z1Q",
      "name": "3kg 대",
      "prefixName": "(11과 내외)",
-     "price": 25300
+     "price": 23400
     },
     {
      "id": "01MA40V4GFEA7GCEQ8CE8FXGTP",
      "name": "3kg 중 (+선물가방)",
      "prefixName": "(15과 내외)",
-     "price": 25800
+     "price": 24000
     },
     {
      "id": "01MA40V4GF4CN0TCVVQAXJ4JQR",
      "name": "3kg 대 (+선물가방)",
      "prefixName": "(11과 내외)",
-     "price": 27600
+     "price": 25800
     },
     {
      "id": "01MA40V4GG352W677NZJYFJDWE",
      "name": "5kg 중",
      "prefixName": "(26과 내외)",
-     "price": 35900
+     "price": 32200
     },
     {
      "id": "01MA40V4GG8XZ1YN0S8RERTT55",
      "name": "5kg 중 (+선물가방)",
      "prefixName": "(26과 내외)",
-     "price": 38200
+     "price": 34600
     },
     {
      "id": "01MA40V4GGZ960R7NEMQNCRAN5",
      "name": "5kg 대",
      "prefixName": "(21과 내외)",
-     "price": 38900
+     "price": 35300
     },
     {
      "id": "01MA40V4GG4FY005XH45YQS6SF",
      "name": "5kg 대 (+선물가방)",
      "prefixName": "(21과 내외)",
-     "price": 41200
+     "price": 37900
     }
    ],
-   "minPrice": 23400,
-   "maxPrice": 41200,
+   "minPrice": 21400,
+   "maxPrice": 37900,
    "optionCount": 8
   },
   {
@@ -331,77 +382,77 @@
      "id": "01MA0QNWNF01ES5FWT6KME0ZXD",
      "name": "2kg 중소과",
      "prefixName": "(13과 내외)",
-     "price": 13000
+     "price": 11600
     },
     {
      "id": "01MA0QNWNFQ1EYMBWK7CMFHVKV",
      "name": "2kg 혼합과",
      "prefixName": "",
-     "price": 13300
+     "price": 11800
     },
     {
      "id": "01MA0QNWNFMTDV3H5A96QRF69Z",
      "name": "2kg 중대과",
      "prefixName": "(7과 내외)",
-     "price": 13900
+     "price": 12000
     },
     {
      "id": "01MA0QNWNF933JX8MEPTENQ70Q",
      "name": "3kg 중소과",
      "prefixName": "(22과 내외)",
-     "price": 18100
+     "price": 15700
     },
     {
      "id": "01MA0QNWNG8KJ5RAHQKQW0PMCQ",
      "name": "3kg 혼합과",
      "prefixName": "",
-     "price": 18800
+     "price": 15900
     },
     {
      "id": "01MA0QNWNFVC1HXNVMGR10W9G2",
      "name": "3kg 중대과",
      "prefixName": "(11과 내외)",
-     "price": 19700
+     "price": 16200
     },
     {
      "id": "01MA0QNWNG6BTEZ3QQNDK3GD73",
      "name": "5kg 중소과",
      "prefixName": "(40과 내외)",
-     "price": 28700
+     "price": 24200
     },
     {
      "id": "01MA0QNWNGEVW7RFHP97RN6VSV",
      "name": "5kg 혼합과",
      "prefixName": "",
-     "price": 29900
+     "price": 24700
     },
     {
      "id": "01MA0QNWNGRTGX6E6ZH916WWNW",
      "name": "5kg 중대과",
      "prefixName": "(21과 내외)",
-     "price": 31700
+     "price": 25300
     },
     {
      "id": "01MA0QNWNGH2N4BKKEWFAAAR82",
      "name": "10kg 중소과",
      "prefixName": "(78과 내외)",
-     "price": 53000
+     "price": 42700
     },
     {
      "id": "01MA0QNWNGT26N4MPCB7N91XQM",
      "name": "10kg 혼합과",
      "prefixName": "",
-     "price": 55300
+     "price": 43700
     },
     {
      "id": "01MA0QNWNGRD94KA6N1P1X0BBB",
      "name": "10kg 중대과",
      "prefixName": "(40과 내외)",
-     "price": 58800
+     "price": 44900
     }
    ],
-   "minPrice": 13000,
-   "maxPrice": 58800,
+   "minPrice": 11600,
+   "maxPrice": 44900,
    "optionCount": 12
   },
   {
@@ -659,24 +710,21 @@
    "optionCount": 16
   },
   {
-   "id": "01M9HFKQK19RPQT7PAQS24ZF59",
-   "name": "천혜향",
-   "prefixName": "🍊",
+   "id": "01M9HFT6MNRHGX4KGKTC2RV0Q6",
+   "name": "천혜향 선물세트",
+   "prefixName": "🎁",
    "origin": "제주도",
    "category": "citrus",
    "categoryLabel": "감귤·만감류",
-   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M9J52MNP67B5QJ2NFJRGDC7E.webp",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01MA3NXZHCTKC3J0V3D14AWYZH.webp",
    "detailImageUrls": [
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979745105-sec-s1_hero-4a38a5.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979747440-sec-s2_intro-49c56f.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979749754-sec-s3_cross_section-19ddfa.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979751420-sec-s5_points-784af8.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979753768-sec-s6_steps-f2d541.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979756428-sec-s7_packaging-641f1f.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979757471-sec-s8_appearance-32e5a7.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979758313-sec-s9_storage-4c488d.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979759037-sec-s10_faq-906a81.jpg",
-    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFKQK19RPQT7PAQS24ZF59/published/1796979759698-sec-s11_notice-b97fab.jpg"
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569335829-sec-s1_hero-649e51.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569337034-sec-s2_intro-88c469.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569338527-sec-s5_points-4b1280.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569342577-sec-s4_packaging-f8cfcd.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569344235-sec-s6_appearance-d83e57.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569345258-sec-s7_storage-a42d06.jpg",
+    "https://d1zf6qsumocvao.cloudfront.net/product-studio/01M9HFT6MNRHGX4KGKTC2RV0Q6/published/1797569346469-sec-s8_notice-d4cbdf.jpg"
    ],
    "orderCutoffTime": "09:00",
    "allowsDesiredShippingDate": false,
@@ -686,105 +734,57 @@
    "remoteExtraShippingFee": 7000,
    "options": [
     {
-     "id": "01M9HFKQKZB5758S22QXKTMKE4",
-     "name": "2kg 중소과",
-     "prefixName": "(13과 내외)",
-     "price": 13600
+     "id": "01M9HFT6NECQGSCH3W8T932WBK",
+     "name": "3kg 중대",
+     "prefixName": "(14과 내외)",
+     "price": 25400
     },
     {
-     "id": "01M9HFKQKZG4M5N8DZ5AK34DCH",
-     "name": "2kg 로얄과",
+     "id": "01M9HFT6NEK4MCNSN9THTTJ38Q",
+     "name": "3kg 특대",
      "prefixName": "(9과 내외)",
-     "price": 13900
+     "price": 27200
     },
     {
-     "id": "01M9HFKQKZZEBMESR4DFM5MB3J",
-     "name": "2kg 중대과",
-     "prefixName": "(7과 내외)",
-     "price": 14500
+     "id": "01M9HFT6NEF1MZ8Z3HEC7S9H8F",
+     "name": "3kg 중대(선물가방 포함)",
+     "prefixName": "(14과 내외)",
+     "price": 27800
     },
     {
-     "id": "01M9HFKQKZ7XRJETRCXYKNEYE4",
-     "name": "2kg 특대과",
-     "prefixName": "(6과 내외)",
-     "price": 15500
-    },
-    {
-     "id": "01M9HFKQKZMG0JVV94CDH9AWK5",
-     "name": "3kg 중소과",
-     "prefixName": "(22과 내외)",
-     "price": 19100
-    },
-    {
-     "id": "01M9HFKQKZ9YQQXS16Z58TP9P2",
-     "name": "3kg 로얄과",
-     "prefixName": "(16과 내외)",
-     "price": 19700
-    },
-    {
-     "id": "01M9HFKQKZTA73M061PSRBJDEY",
-     "name": "3kg 중대과",
-     "prefixName": "(12과 내외)",
-     "price": 20600
-    },
-    {
-     "id": "01M9HFKQM04PH4J8MTZMV43N1P",
-     "name": "3kg 특대과",
+     "id": "01M9HFT6NEQ4PGZZEMRTGRYGZ4",
+     "name": "3kg 특대(선물가방 포함)",
      "prefixName": "(9과 내외)",
-     "price": 22400
+     "price": 29600
     },
     {
-     "id": "01M9HFKQM06R9PN8HCPCC5JCTB",
-     "name": "5kg 중소과",
-     "prefixName": "(38과 내외)",
-     "price": 30700
+     "id": "01M9HFT6NERQQSS3Q0BFWWTRCY",
+     "name": "5kg 중대",
+     "prefixName": "(24과 내외)",
+     "price": 40300
     },
     {
-     "id": "01M9HFKQM0X50R3FS5P1YPTMVV",
-     "name": "5kg 로얄과",
-     "prefixName": "(28과 내외)",
-     "price": 31800
+     "id": "01M9HFT6NEWW7ZKB5GZYC153KA",
+     "name": "5kg 중대(선물가방 포함)",
+     "prefixName": "(24과 내외)",
+     "price": 42500
     },
     {
-     "id": "01M9HFKQM0DR5DRAMB3H6PYQZE",
-     "name": "5kg 중대과",
-     "prefixName": "(21과 내외)",
-     "price": 33500
-    },
-    {
-     "id": "01M9HFKQM0JY6M659SYQ3SMR6V",
-     "name": "5kg 특대과",
+     "id": "01M9HFT6NFD8YJRNT47KEJQ5BD",
+     "name": "5kg 특대",
      "prefixName": "(17과 내외)",
-     "price": 36500
+     "price": 42500
     },
     {
-     "id": "01M9HFKQM002FYETRH7866J4QE",
-     "name": "10kg 중소과",
-     "prefixName": "(80과 내외)",
-     "price": 56700
-    },
-    {
-     "id": "01M9HFKQM0FM6E4EA87ZSGX23M",
-     "name": "10kg 로얄과",
-     "prefixName": "(55과 내외)",
-     "price": 59000
-    },
-    {
-     "id": "01M9HFKQM0G762Z2M2E6ECPTJE",
-     "name": "10kg 중대과",
-     "prefixName": "(40과 내외)",
-     "price": 62500
-    },
-    {
-     "id": "01M9HFKQM0XG7J744MKPG9K1Y5",
-     "name": "10kg 특대과",
-     "prefixName": "(32과 내외)",
-     "price": 68300
+     "id": "01M9HFT6NF5SA303BNE1JX714Q",
+     "name": "5kg 특대(선물가방 포함)",
+     "prefixName": "(17과 내외)",
+     "price": 44900
     }
    ],
-   "minPrice": 13600,
-   "maxPrice": 68300,
-   "optionCount": 16
+   "minPrice": 25400,
+   "maxPrice": 44900,
+   "optionCount": 8
   },
   {
    "id": "01M9HF88CRZE6JFB9F3QTYP4BH",
@@ -1457,17 +1457,17 @@
      "id": "01M4WHTVVVYQJWT4E90A281R4C",
      "name": "3kg (4-6입)",
      "prefixName": "",
-     "price": 15100
+     "price": 14000
     },
     {
      "id": "01M4WHTVVVS3W4YWT8RH3FRRV6",
      "name": "6kg (8-12입)",
      "prefixName": "",
-     "price": 23500
+     "price": 21600
     }
    ],
-   "minPrice": 15100,
-   "maxPrice": 23500,
+   "minPrice": 14000,
+   "maxPrice": 21600,
    "optionCount": 2
   },
   {
@@ -1553,29 +1553,29 @@
      "id": "01M9CJ3X1CFE5HCECWFRFTX75D",
      "name": "480g 상 1팩",
      "prefixName": "(28입 내외)",
-     "price": 19400
+     "price": 20300
     },
     {
      "id": "01M9CJ3X1CXZ902RYY1DKK6WQ1",
      "name": "480g 특 1팩",
      "prefixName": "(20입 내외)",
-     "price": 21400
+     "price": 22600
     },
     {
      "id": "01M9CJ3X1CBVY8D8SFPFTSHQTX",
      "name": "480g 상 2팩",
      "prefixName": "(팩당 28입내외)",
-     "price": 34700
+     "price": 37000
     },
     {
      "id": "01M9CJ3X1CRFVD7J970XAD25S3",
      "name": "480g 특 2팩",
      "prefixName": "(팩당 20입내외)",
-     "price": 39100
+     "price": 41100
     }
    ],
-   "minPrice": 19400,
-   "maxPrice": 39100,
+   "minPrice": 20300,
+   "maxPrice": 41100,
    "optionCount": 4
   },
   {
@@ -1611,17 +1611,17 @@
      "id": "01M8TZQVE6NWDDDVN27DNY067N",
      "name": "500g 특 1팩",
      "prefixName": "",
-     "price": 19700
+     "price": 21400
     },
     {
      "id": "01M8TZQVE64TDT0TP3C4696RRA",
      "name": "500g 특 2팩",
      "prefixName": "",
-     "price": 35300
+     "price": 39400
     }
    ],
-   "minPrice": 19700,
-   "maxPrice": 35300,
+   "minPrice": 21400,
+   "maxPrice": 39400,
    "optionCount": 2
   },
   {
@@ -1657,29 +1657,29 @@
      "id": "01M86GXNGSJRQTWM4VX8SXSK3R",
      "name": "500g 상 1팩",
      "prefixName": "(팩당 27-32구)",
-     "price": 14500
+     "price": 16200
     },
     {
      "id": "01M86GXNGS2ZRV0YH2ZCMYCNBN",
      "name": "500g 특 1팩",
      "prefixName": "(팩당 12-20구)",
-     "price": 16600
+     "price": 18000
     },
     {
      "id": "01M86GXNGS45748FA52703KH39",
      "name": "500g 상 2팩",
      "prefixName": "(팩당 27-32구)",
-     "price": 25500
+     "price": 28400
     },
     {
      "id": "01M86GXNGSFRAJ9NZYWDHAGKK0",
      "name": "500g 특 2팩",
      "prefixName": "(팩당 12-20구)",
-     "price": 29000
+     "price": 32400
     }
    ],
-   "minPrice": 14500,
-   "maxPrice": 29000,
+   "minPrice": 16200,
+   "maxPrice": 32400,
    "optionCount": 4
   },
   {
