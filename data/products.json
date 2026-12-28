@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-28T13:00:26+09:00",
+ "generatedAt": "2026-12-28T16:00:48+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -1180,27 +1180,15 @@
      "price": 13600
     },
     {
-     "id": "01M4QT7ZHGJP0E28EQ0P4ZFW98",
-     "name": "로얄과 (2S-M) 3kg",
-     "prefixName": "",
-     "price": 13900
-    },
-    {
      "id": "01M4QT7ZHGBEE0MY0VW0HKQKVF",
      "name": "대과 (L-2L) 4.5kg",
-     "prefixName": "",
-     "price": 18500
-    },
-    {
-     "id": "01M4QT7ZHGP6Q3KQWZZM1ZBG8A",
-     "name": "로얄과 (2S-M) 4.5kg",
      "prefixName": "",
      "price": 18500
     }
    ],
    "minPrice": 13600,
    "maxPrice": 18500,
-   "optionCount": 4
+   "optionCount": 2
   },
   {
    "id": "01M3VB0TYNHTXD5NWPNDVS1WYM",
