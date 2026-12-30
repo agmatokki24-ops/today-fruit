@@ -2207,3 +2207,160 @@ a { color: inherit; }
   #productModal .product-detail-section { padding: 22px 0 32px; }
   #productModal .review-section { padding: 22px 16px 32px; }
 }
+
+/* ==========================================================================
+   전환율·속도 개선 (2026-12-30)
+   공지 띠배너 · 영상 속 오늘의 과일 · 하단 고정 구매 바 · 동적 출고 예정
+   안내 · 선물세트 강조 · 이미지 스켈레톤(CLS 방지)
+   ========================================================================== */
+
+/* ---------- 공지 띠배너 ---------- */
+.notice-banner {
+  background: var(--brand);
+  color: #F7F3E8;
+}
+.notice-banner[hidden] { display: none; }
+.notice-banner-link {
+  width: 100%; max-width: 1180px; margin: 0 auto;
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 16px;
+  background: transparent; border: 0; color: inherit;
+  font-size: 12.5px; font-weight: 600; text-align: left;
+}
+.notice-banner-badge {
+  flex: none;
+  background: #F1E3BF; color: #143326;
+  font-size: 10.5px; font-weight: 800; line-height: 1.2;
+  padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+}
+.notice-banner-text {
+  flex: 1; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.notice-banner-arrow { flex: none; font-size: 16px; line-height: 1; opacity: 0.85; }
+
+/* ---------- 영상 속 오늘의 과일 ---------- */
+.featured { max-width: 1180px; margin: 0 auto; padding: 22px 18px 0; }
+.featured[hidden] { display: none; }
+.featured-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 10px; margin-bottom: 12px;
+}
+.featured-eyebrow { font-size: 11.5px; font-weight: 700; color: var(--orange-deep); letter-spacing: 0.01em; }
+.featured-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; margin-top: 2px; }
+.featured-hint { font-size: 11.5px; color: var(--ink-mute); white-space: nowrap; }
+.featured-scroll {
+  display: flex; gap: 12px;
+  overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 2px 2px 12px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.featured-scroll::-webkit-scrollbar { display: none; }
+.featured-card { flex: 0 0 164px; scroll-snap-align: start; }
+.featured-tag {
+  position: absolute; top: 8px; left: 8px; z-index: 2;
+  background: rgba(27, 67, 50, 0.92); color: #F7F3E8;
+  font-size: 10.5px; font-weight: 800; line-height: 1;
+  padding: 5px 8px; border-radius: 999px;
+}
+
+/* ---------- 이미지 스켈레톤 (로딩 전 자리 잡기 · CLS 방지) ---------- */
+.card-thumb { background: linear-gradient(100deg, #F1EBE0 30%, #F8F4ED 50%, #F1EBE0 70%); }
+.skeleton-card { pointer-events: none; }
+.skeleton-thumb { background: linear-gradient(100deg, #F1EBE0 30%, #F9F5EE 50%, #F1EBE0 70%); }
+.skeleton-line {
+  display: block; height: 12px; margin-top: 8px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, #EFE9DE 30%, #F7F2E9 50%, #EFE9DE 70%);
+}
+.skeleton-line.short { width: 55%; }
+
+.detail-image-frame {
+  display: block; width: 100%;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #F1EBE0 30%, #F8F4ED 50%, #F1EBE0 70%);
+  overflow: hidden;
+}
+.detail-image-frame:not(.has-ratio) { min-height: 300px; }
+.detail-image-frame img {
+  display: block; width: 100%; height: auto; max-width: 100%;
+  border-radius: 12px;
+  background: transparent;
+}
+
+/* ---------- 상세: 동적 출고 예정 안내 ---------- */
+.ship-eta {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: #FBF3E3; border: 1px solid #EADCC2;
+}
+.ship-eta[hidden] { display: none; }
+.ship-eta-icon { display: inline-flex; width: 20px; height: 20px; color: var(--orange-deep); flex: none; }
+.ship-eta-icon-svg { width: 20px; height: 20px; }
+.ship-eta-text { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.ship-eta-head { font-size: 13px; font-weight: 800; line-height: 1.45; color: var(--ink); word-break: keep-all; }
+.ship-eta-detail { font-size: 11.5px; line-height: 1.5; color: var(--ink-soft); word-break: keep-all; }
+
+/* ---------- 상세: 선물세트 · 선물가방 강조 ---------- */
+.gift-chip {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-tint); border: 1px solid #D2E1D8;
+  font-size: 12.5px; line-height: 1.45; color: var(--ink);
+  word-break: keep-all;
+}
+.gift-chip[hidden] { display: none; }
+.gift-chip-icon { flex: none; display: inline-flex; width: 20px; height: 20px; color: var(--brand); }
+.gift-chip-icon svg { width: 20px; height: 20px; }
+.gift-chip-text strong { font-weight: 800; color: var(--brand-hover); }
+.gift-chip-text em { font-style: normal; font-weight: 700; color: var(--brand-hover); }
+.option-item--giftbag label { border-color: #D2E1D8; background: #F8FBF9; }
+.option-item--giftbag input:checked + label { border-color: var(--orange); background: var(--orange-soft); }
+
+/* ---------- 상세: 하단 고정 구매 바 ---------- */
+.product-sticky-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
+  background: rgba(255, 253, 249, 0.97);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -10px 30px -18px rgba(16, 26, 21, 0.45);
+  backdrop-filter: saturate(140%) blur(10px);
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+}
+.product-sticky-bar[hidden] { display: none; }
+.product-sticky-inner {
+  max-width: 1000px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.product-sticky-trust {
+  margin: 0; text-align: center;
+  font-size: 11px; font-weight: 600; line-height: 1.35; color: var(--ink-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.product-sticky-row { display: flex; align-items: center; gap: 8px; }
+.product-sticky-info { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.product-sticky-option {
+  font-size: 11.5px; color: var(--ink-mute);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.product-sticky-price { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
+.product-sticky-actions { flex: none; display: flex; gap: 6px; }
+.product-sticky-actions .btn { padding: 12px 13px; font-size: 13.5px; border-radius: 12px; white-space: nowrap; }
+.product-sticky-actions .btn-primary { box-shadow: none; }
+body.has-keyboard .product-sticky-bar { display: none; }
+
+/* 고정 바에 내용이 가리지 않도록 상세 페이지 하단 여백 확보 */
+#productModal .product-page { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
+
+@media (min-width: 860px) {
+  .featured-card { flex: 1 1 0; min-width: 0; }
+  .product-sticky-row { gap: 14px; }
+  .product-sticky-actions .btn { padding: 12px 22px; }
+  #productModal .product-page { padding-bottom: 122px; }
+}
+@media (max-width: 859px) {
+  .featured { padding: 18px 14px 0; }
+  .featured-hint { display: none; }
+  #productModal .product-page { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+}

@@ -193,8 +193,11 @@
     orderDetailNo: "",
     authMode: "login",
     afterAuth: "",
-    // 공지 팝업
+    // 상세 이미지 원본 비율(가로/세로) — data/image-sizes.json 에서 불러와 로딩 전 자리를 잡는다(CLS 방지)
+    imageSizes: {},
+    // 공지 띠배너 · 상세 모달
     visibleNoticeIds: [],
+    dueNotices: [],
     // 고객문의(1:1 CS)
     csOrderId: "",
     csCategory: "product_issue",
@@ -371,9 +374,13 @@
     else toast("복사가 차단되었습니다. 내용을 길게 눌러 직접 복사해 주세요.");
   }
 
-  function thumbMarkup(url, iconName, alt) {
+  // 사진 지연 로딩 — 첫 화면에 바로 보이는 카드(초기 4~6개)만 eager 로 불러오고
+  // 나머지는 loading="lazy"·decoding="async" 로 초기 LCP·대역폭을 줄인다.
+  function thumbMarkup(url, iconName, alt, eager, highPriority) {
+    var loading = eager ? ' loading="eager"' : ' loading="lazy"';
+    var priority = highPriority ? ' fetchpriority="high"' : "";
     return (
-      '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt || "") + '" loading="lazy" decoding="async">' +
+      '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt || "") + '"' + loading + ' decoding="async"' + priority + ">" +
       '<span class="img-fallback" aria-hidden="true">' + iconSvg(iconName) + "</span>"
     );
   }
@@ -768,7 +775,8 @@
   function loadProducts() {
     els.loadingState.hidden = false;
     els.loadError.hidden = true;
-    els.productGrid.innerHTML = "";
+    // 상품을 불러오는 동안 스켈레톤 카드로 그리드 자리를 잡아 두어 레이아웃 밀림(CLS)을 줄인다.
+    els.productGrid.innerHTML = renderGridSkeleton();
 
     fetch("data/products.json", { cache: "no-cache" })
       .then(function (res) {
@@ -784,6 +792,7 @@
         restoreCart();
         renderCategories();
         renderGrid();
+        renderFeatured();
         updateCartUi();
         if (!state.products.length) {
           els.emptyState.hidden = false;
@@ -797,6 +806,7 @@
       })
       .catch(function (err) {
         els.loadingState.hidden = true;
+        els.productGrid.innerHTML = "";
         els.loadError.hidden = false;
         els.catalogSub.textContent = "상품 정보를 불러오지 못했습니다.";
         if (window.location && window.location.protocol === "file:") {
@@ -874,18 +884,56 @@
     }).join("");
   }
 
+  function noticeSummaryText(due) {
+    var lead = due && due[0] ? due[0] : null;
+    if (!lead) return "";
+    var summary = String(lead.title || "").trim();
+    if (due.length > 1) summary += " 외 " + (due.length - 1) + "건";
+    return summary;
+  }
+
+  /* 활성 공지 띠배너 — 페이지를 막는 팝업 대신 상단 띠에 요약만 보여 준다.
+     띠를 누르면 openNoticeDetail() 이 #noticeModal 로 상세를 연다. */
+  function renderNoticeBanner(due) {
+    if (!els.noticeBanner) return;
+    if (!due || !due.length) {
+      els.noticeBanner.hidden = true;
+      if (els.noticeBannerBadge) els.noticeBannerBadge.textContent = "공지";
+      if (els.noticeBannerText) els.noticeBannerText.textContent = "";
+      if (els.noticeBannerBtn) els.noticeBannerBtn.setAttribute("aria-label", "공지 자세히 보기");
+      return;
+    }
+    var lead = due[0];
+    var summary = noticeSummaryText(due);
+    if (els.noticeBannerBadge) els.noticeBannerBadge.textContent = String(lead.badge || "공지").trim() || "공지";
+    if (els.noticeBannerText) els.noticeBannerText.textContent = summary;
+    if (els.noticeBannerBtn) els.noticeBannerBtn.setAttribute("aria-label", "공지 자세히 보기: " + summary);
+    els.noticeBanner.hidden = false;
+  }
+
   function showDueNotices(data) {
-    if (!els.noticeModal || modalStack.length) return;
     var now = Date.now();
     var due = dueNotices(data, now);
-    if (!due.length) return;
+    state.dueNotices = due;
+    if (!due.length) {
+      state.visibleNoticeIds = [];
+      if (els.noticeModal && !els.noticeModal.hidden) closeModal(els.noticeModal);
+    }
+    renderNoticeBanner(due);
+  }
+
+  /* 띠배너 클릭 → 공지 상세 모달. 다른 모달(상세·주문서 등)이 이미 열려 있으면 겹쳐 띄우지 않는다. */
+  function openNoticeDetail() {
+    if (!els.noticeModal) return;
+    var due = state.dueNotices || [];
+    if (!due.length || modalStack.length) return;
     renderNoticeList(due);
     state.visibleNoticeIds = due.map(function (notice) { return String(notice.id).trim(); });
     openModal(els.noticeModal);
   }
 
   function loadNotices(redirectContext) {
-    if (redirectContext || !els.noticeModal) return;
+    if (redirectContext || !els.noticeBanner) return;
     fetch("data/notices.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -899,19 +947,93 @@
       });
   }
 
-  /* 모달의 '오늘 하루 보지 않기' — 지금 표시 중인 공지 ID 를 24시간 동안 숨긴다. */
+  /* 모달의 '오늘 하루 보지 않기' — 지금 표시 중인 공지 ID 를 24시간 동안 숨기고 띠배너도 내린다. */
   function hideNoticesToday() {
     var until = Date.now() + NOTICE_HIDE_MS;
     (state.visibleNoticeIds || []).forEach(function (id) {
       try { localStorage.setItem(NOTICE_HIDE_PREFIX + id, String(until)); } catch (err) { /* 저장 불가 환경 무시 */ }
     });
     state.visibleNoticeIds = [];
+    state.dueNotices = [];
+    renderNoticeBanner([]);
     closeModal(els.noticeModal);
   }
 
   /* ------------------------------------------------------------------ */
   /* 목록 렌더                                                           */
   /* ------------------------------------------------------------------ */
+
+  /* ------------------------------------------------------------------ */
+  /* 영상 속 오늘의 과일 — 최근 릴스·스레드에서 소개한 상품을 맨 위에     */
+  /* ------------------------------------------------------------------ */
+
+  // 최근 숏폼(릴스·스레드)에서 소개한 상품 ID. products.json에 없는 상품(품절 등)은 자동으로 건너뛴다.
+  var FEATURED_PRODUCT_IDS = [
+    "01M9T1N23P4Z793G87S11PR2VH", // GAP인증 한라봉
+    "01M88SVZE2K6VP0B44HRACTTG1", // 특등급 부사 사과
+    "01M9CJ3X08REFKQ705DCRNY6SZ", // 무농약인증 금실 딸기
+    "01MA0QNWMFX79PNQGN385B9MTD", // 윈터프린스
+    "01MA48YWQV4MWQ6EJSW5TETQ8D"  // 착한 과일 선물세트
+  ];
+  var GRID_EAGER_COUNT = 6;      // 카탈로그 카드: 초기 6개만 eager, 나머지 lazy
+  var FEATURED_EAGER_COUNT = 4;  // 영상 속 오늘의 과일: 초기 4개만 eager
+  var GRID_SKELETON_COUNT = 8;   // 상품 불러오는 동안 자리 잡기용 스켈레톤 카드
+
+  function featuredProducts() {
+    var out = [];
+    FEATURED_PRODUCT_IDS.forEach(function (id) {
+      var product = findProduct(id);
+      if (product) out.push(product);
+    });
+    return out;
+  }
+
+  function syncFeaturedVisibility(hasFeatured) {
+    if (!els.featuredSection) return;
+    var unfiltered = state.category === "all" && !String(state.query || "").trim();
+    els.featuredSection.hidden = !(hasFeatured && unfiltered);
+  }
+
+  function renderFeatured() {
+    if (!els.featuredSection || !els.featuredGrid) return;
+    var list = featuredProducts();
+    els.featuredGrid.innerHTML = list.map(function (p, index) {
+      return (
+        '<button type="button" class="product-card featured-card" role="listitem" data-product-id="' + escapeHtml(p.id) + '">' +
+          '<span class="card-thumb">' +
+            '<span class="featured-tag">릴스 소개</span>' +
+            thumbMarkup(p.thumbnailUrl, iconFor(p), p.name, index < FEATURED_EAGER_COUNT, false) +
+          "</span>" +
+          '<span class="card-body">' +
+            '<span class="card-title">' +
+              '<span class="card-origin">' + escapeHtml(p.origin || "국내산") + '</span>' +
+              '<span class="card-sep" aria-hidden="true"> · </span>' +
+              '<span class="card-name" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + "</span>" +
+            "</span>" +
+            cardWeightMarkup(p) +
+            cardRatingMarkup(p.id) +
+            '<span class="card-price"><strong>' + won(p.minPrice) + "</strong><span>부터</span></span>" +
+          "</span>" +
+        "</button>"
+      );
+    }).join("");
+    syncFeaturedVisibility(list.length > 0);
+  }
+
+  function renderGridSkeleton() {
+    var html = "";
+    for (var i = 0; i < GRID_SKELETON_COUNT; i += 1) {
+      html +=
+        '<div class="product-card skeleton-card" aria-hidden="true">' +
+          '<span class="card-thumb skeleton-thumb"></span>' +
+          '<span class="card-body">' +
+            '<span class="skeleton-line"></span>' +
+            '<span class="skeleton-line short"></span>' +
+          "</span>" +
+        "</div>";
+    }
+    return html;
+  }
 
   function renderCategories() {
     var total = state.products.length;
@@ -942,11 +1064,12 @@
     var list = filteredProducts();
     var html = "";
 
-    list.forEach(function (p) {
+    list.forEach(function (p, index) {
+      var eager = index < GRID_EAGER_COUNT;
       html +=
         '<button type="button" class="product-card" data-product-id="' + escapeHtml(p.id) + '">' +
           '<span class="card-thumb">' +
-            thumbMarkup(p.thumbnailUrl, iconFor(p), p.name) +
+            thumbMarkup(p.thumbnailUrl, iconFor(p), p.name, eager, index === 0) +
           "</span>" +
           '<span class="card-body">' +
             '<span class="card-title">' +
@@ -964,6 +1087,7 @@
     els.productGrid.innerHTML = html;
     els.emptyState.hidden = list.length > 0;
     els.resultCount.innerHTML = "<strong>" + list.length + "</strong>개 상품";
+    syncFeaturedVisibility(featuredProducts().length > 0);
   }
 
   function setCategory(key) {
@@ -1033,14 +1157,19 @@
     }
     els.shipNotice.innerHTML = notice.join("");
 
+    // 동적 출고 예정 안내 · 선물세트/선물가방 옵션 강조
+    renderShipEta(product);
+    renderGiftChip(product);
+
     // 옵션 (4개 이상이면 선택 피로를 줄이기 위한 추천 옵션 1개에 배지를 붙인다)
     var recommendedId = recommendedOptionId(product);
     els.optionCountLabel.textContent = "총 " + product.options.length + "개";
     els.optionList.classList.toggle("is-scroll", product.options.length > 8);
     els.optionList.innerHTML = product.options
       .map(function (opt) {
+        var isGiftBagOpt = optionHasGiftBag(opt.name);
         return (
-          '<div class="option-item">' +
+          '<div class="option-item' + (isGiftBagOpt ? " option-item--giftbag" : "") + '">' +
             '<input type="radio" name="productOption" id="opt-' + escapeHtml(opt.id) + '" value="' + escapeHtml(opt.id) + '">' +
             '<label for="opt-' + escapeHtml(opt.id) + '">' +
               '<span class="option-name">' + escapeHtml(opt.name || "기본 옵션") +
@@ -1066,6 +1195,9 @@
     resetReviewUi();
     loadReviews(product.id);
     syncGuestBuyHint();
+    // 하단 고정 구매 바 — 이 상품의 선택 옵션 금액·정책 기반 안심 문구
+    syncStickyTrustLine();
+    if (els.productStickyBar) els.productStickyBar.hidden = false;
 
     openModal(els.productModal);
     var panel = els.productModal.querySelector(".modal-panel");
@@ -1082,14 +1214,41 @@
       els.productDetailSection.hidden = true;
       return;
     }
-    // 원본 해상도가 달라도 같은 폭으로 정렬되도록 컨테이너 폭을 100%로 두고
+    // 원본 해상도가 달라도 같은 폭으로 정렬되도록 컨테이너 폭을 100%으로 두고
     // 이미지는 width:100%; height:auto 로만 흘려보낸다(CSS .detail-image-stack).
+    // 로딩 전 레이아웃 밀림(CLS)을 막기 위해 원본 비율(a)을 프레임에 미리 잡는다.
     els.productDetailImages.innerHTML = urls
       .map(function (url, i) {
-        return '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(product.name + " 상세 이미지 " + (i + 1)) + '" loading="lazy" decoding="async" onerror="this.remove()">';
+        var dims = state.imageSizes && state.imageSizes[url];
+        var hasRatio = dims && dims.length === 2 && Number(dims[0]) > 0 && Number(dims[1]) > 0;
+        var frameOpen = hasRatio
+          ? '<div class="detail-image-frame has-ratio" style="aspect-ratio: ' + Number(dims[0]) + " / " + Number(dims[1]) + '">'
+          : '<div class="detail-image-frame">';
+        return frameOpen +
+          '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(product.name + " 상세 이미지 " + (i + 1)) + '" loading="lazy" decoding="async" onerror="this.remove()">' +
+          "</div>";
       })
       .join("");
     els.productDetailSection.hidden = false;
+  }
+
+  function loadImageSizes() {
+    fetch("data/image-sizes.json")
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        state.imageSizes = (data && data.images) || {};
+        // 이미 상세를 열어 둔 상태라면 비율을 반영해 다시 그린다.
+        if (state.activeProductId) {
+          var product = findProduct(state.activeProductId);
+          if (product) renderDetailImages(product);
+        }
+      })
+      .catch(function (err) {
+        if (window.console) console.warn("[오늘의과일] 이미지 비율 정보 로드 실패:", err);
+      });
   }
 
   function renderGallery(product) {
@@ -1145,12 +1304,175 @@
     if (!product) return;
     var option = findOption(product, state.activeOptionId) || product.options[0];
     var unit = option ? option.price : 0;
+    var total = unit * state.qty;
 
     els.productPrice.textContent = option ? won(unit) : "-";
     els.qtyValue.textContent = String(state.qty);
-    els.productTotal.textContent = won(unit * state.qty);
+    els.productTotal.textContent = won(total);
     els.qtyMinus.disabled = state.qty <= 1;
     els.qtyPlus.disabled = state.qty >= 99;
+
+    // 하단 고정 구매 바에도 선택 옵션·금액을 그대로 반영한다.
+    if (els.stickyTotal) els.stickyTotal.textContent = won(total);
+    if (els.stickyOptionName) {
+      els.stickyOptionName.textContent = option
+        ? String(option.name || "기본 옵션") + (state.qty > 1 ? " · " + state.qty + "개" : "")
+        : "옵션을 선택해 주세요";
+    }
+  }
+
+  /* --- 하단 고정 구매 바 (모바일·데스크톱) ------------------------------- */
+
+  // 실제 정책 기준 한 줄: 비회원 바로구매(가능할 때만) · 결제수단 · 파손·품질 책임 보상
+  function stickyTrustText() {
+    var parts = [];
+    if (guestCheckoutAvailable()) parts.push("비회원 바로구매");
+    parts.push(PAY_MODE ? "토스페이먼츠 안전결제" : "무통장입금 주문");
+    parts.push("파손·품질 문제 시 책임 보상");
+    return parts.join(" · ");
+  }
+
+  function syncStickyTrustLine() {
+    if (els.stickyTrustLine) els.stickyTrustLine.textContent = stickyTrustText();
+  }
+
+  function stickyAddToCart() {
+    if (!state.activeProductId || !state.activeOptionId) return;
+    if (addToCart(state.activeProductId, state.activeOptionId, state.qty)) {
+      toast("장바구니에 담았습니다.");
+    }
+  }
+
+  function stickyBuyNow() {
+    if (!state.activeProductId || !state.activeOptionId) return;
+    if (addToCart(state.activeProductId, state.activeOptionId, state.qty)) {
+      openCheckout();
+    }
+  }
+
+  /* --- 상세 상단 동적 출고 예정 안내 ------------------------------------ */
+
+  var KST_OFFSET_MS = 9 * 3600000;
+  var WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"];
+
+  function kstDateInfo(now) {
+    var d = now instanceof Date ? now : new Date();
+    var kst = new Date(d.getTime() + KST_OFFSET_MS);
+    return {
+      key: kst.getUTCFullYear() * 10000 + (kst.getUTCMonth() + 1) * 100 + kst.getUTCDate(),
+      y: kst.getUTCFullYear(), m: kst.getUTCMonth() + 1, d: kst.getUTCDate(),
+      dow: kst.getUTCDay(), hh: kst.getUTCHours(), mm: kst.getUTCMinutes()
+    };
+  }
+
+  function kstDateLabel(y, m, d) {
+    var dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    return m + "/" + d + "(" + WEEKDAY_KO[dow] + ")";
+  }
+
+  function kstNowLabel(p) {
+    return kstDateLabel(p.y, p.m, p.d) + " " + pad2(p.hh) + ":" + pad2(p.mm);
+  }
+
+  /* 공지된 사실 기준 출고 예정 안내(2026-12-30 연말연시 공지).
+     · 12/31(목) · 1/3(일): 일부 상품만 출고(제주·도서산간 제외)
+     · 1/1(금)~1/2(토): 산지·택배 휴무 → 1/4(월)부터 순차 출고
+     · 평일 09:00 이전 결제 시 당일 산지 출고(원칙), 상품·산지 사정에 따라 달라질 수 있음 */
+  function shipEtaInfo(product, now) {
+    var cutoff = String((product && product.orderCutoffTime) || CONFIG.cutoffTime || "09:00");
+    var cm = /^(\d{1,2}):(\d{2})$/.exec(cutoff);
+    var cutoffMin = cm ? Number(cm[1]) * 60 + Number(cm[2]) : 540;
+    var p = kstDateInfo(now);
+    var nowLabel = kstNowLabel(p);
+    var afterCutoff = p.hh * 60 + p.mm >= cutoffMin;
+    var key = p.key;
+    var caution = "상품·산지 사정에 따라 달라질 수 있습니다";
+    var out = { headline: "", detail: "" };
+
+    if (key === 20261230) {
+      if (!afterCutoff) {
+        out.headline = "오늘 " + kstDateLabel(2026, 12, 30) + " " + cutoff + " 이전 결제 시 당일 산지 출고(원칙)";
+        out.detail = "지금 " + nowLabel + " 기준 · 오늘 " + cutoff + " 주문 마감 · 이후 결제 시 12/31(목) 일부 상품만 출고(제주·도서산간 제외), 그 외는 1/1(금)~1/2(토) 휴무 후 1/4(월)부터 순차 출고 · " + caution;
+      } else {
+        out.headline = "12/31(목) 일부 상품만 출고 · 그 외 1/4(월)부터 순차 출고";
+        out.detail = "지금 " + nowLabel + " 기준 · 12/30(수) " + cutoff + " 주문 마감 지남 · 12/31(목) 일부 상품만 출고(제주·도서산간 제외) · 1/1(금)~1/2(토) 산지·택배 휴무 · 1/4(월)부터 순차 출고 · " + caution;
+      }
+    } else if (key === 20261231) {
+      if (!afterCutoff) {
+        out.headline = "오늘 12/31(목) 일부 상품만 출고(제주·도서산간 제외)";
+        out.detail = "지금 " + nowLabel + " 기준 · 12/31(목) 일부 상품만 출고 · 그 외는 1/1(금)~1/2(토) 산지·택배 휴무 후 1/4(월)부터 순차 출고 · " + caution;
+      } else {
+        out.headline = "1/1(금)~1/2(토) 휴무 후 1/3(일) 일부 출고 · 그 외 1/4(월)부터 순차 출고";
+        out.detail = "지금 " + nowLabel + " 기준 · 12/31(목) " + cutoff + " 주문 마감 지남 · 1/1(금)~1/2(토) 산지·택배 휴무 · 1/3(일) 일부 상품만 출고(제주·도서산간 제외) · 1/4(월)부터 순차 출고 · " + caution;
+      }
+    } else if (key === 20270101 || key === 20270102) {
+      out.headline = "1/4(월)부터 순차 출고 예정";
+      out.detail = "지금 " + nowLabel + " 기준 · 1/1(금)~1/2(토) 산지·택배 휴무 · 1/3(일) 일부 상품만 출고(제주·도서산간 제외) · 1/4(월)부터 순차 출고 · " + caution;
+    } else if (key === 20270103) {
+      out.headline = "오늘 1/3(일) 일부 상품만 출고 · 그 외 1/4(월)부터 순차 출고";
+      out.detail = "지금 " + nowLabel + " 기준 · 1/3(일) 일부 상품만 출고(제주·도서산간 제외) · 1/4(월)부터 순차 출고 · " + caution;
+    } else if (key === 20270104) {
+      out.headline = "오늘 1/4(월)부터 순차 출고 재개";
+      out.detail = "지금 " + nowLabel + " 기준 · 연말연시 휴무 후 1/4(월)부터 순차 출고 · 평일 " + cutoff + " 이전 결제 시 당일 산지 출고(원칙), 이후 결제 시 다음 출고일 순차 출고 · " + caution;
+    } else if (key >= 20261224 && key < 20261230) {
+      out.headline = "연말연시 배송 일정 적용 중";
+      out.detail = "지금 " + nowLabel + " 기준 · 평일 " + cutoff + " 이전 결제 시 당일 산지 출고(원칙) · 12/24(목)·12/27(일) 일부 상품만 출고, 12/25(금)~12/26(토) 휴무 후 순차 출고 · " + caution;
+    } else if (p.dow === 0 || p.dow === 6) {
+      out.headline = "다음 출고일부터 순차 출고 예정";
+      out.detail = "지금 " + nowLabel + " 기준 · 주말 주문은 다음 출고일부터 순차 출고 · 평일 " + cutoff + " 이전 결제 시 당일 산지 출고(원칙) · " + caution;
+    } else if (!afterCutoff) {
+      out.headline = "오늘 결제 시 당일 산지 출고(원칙)";
+      out.detail = "지금 " + nowLabel + " 기준 · 평일 " + cutoff + " 이전 결제 시 당일 산지 출고(원칙) · " + caution;
+    } else {
+      out.headline = "다음 출고일부터 순차 출고 예정";
+      out.detail = "지금 " + nowLabel + " 기준 · 평일 " + cutoff + " 주문 마감 지남 · 다음 출고일부터 순차 출고 · " + caution;
+    }
+    return out;
+  }
+
+  function renderShipEta(product) {
+    if (!els.shipEta) return;
+    var info = shipEtaInfo(product, new Date());
+    if (!info || !info.headline) {
+      els.shipEta.hidden = true;
+      els.shipEta.innerHTML = "";
+      return;
+    }
+    els.shipEta.innerHTML =
+      '<span class="ship-eta-icon" aria-hidden="true"><svg class="ship-eta-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h10.5v9.5H3z"/><path d="M13.5 9.5h3.5l3 3.1V16h-6.5"/><circle cx="7.2" cy="17.6" r="1.6"/><circle cx="16.8" cy="17.6" r="1.6"/></svg></span>' +
+      '<p class="ship-eta-text"><strong class="ship-eta-head">' + escapeHtml(info.headline) + "</strong>" +
+      '<span class="ship-eta-detail">' + escapeHtml(info.detail) + "</span></p>";
+    els.shipEta.hidden = false;
+  }
+
+  /* --- 선물세트 · 선물가방 옵션 강조 ------------------------------------ */
+
+  function optionHasGiftBag(name) {
+    return String(name || "").indexOf("선물가방") >= 0;
+  }
+
+  /* 이름에 '선물세트'가 있거나 선물가방 옵션이 있는 상품만 강조한다.
+     선물가방 옵션이 실제로 없는 상품에는 '선물가방 포함' 문구를 쓰지 않는다(허위 안내 금지). */
+  function renderGiftChip(product) {
+    if (!els.giftChip) return;
+    var options = (product && product.options) || [];
+    var hasGiftBag = options.some(function (opt) { return optionHasGiftBag(opt.name); });
+    var isGiftSet = String((product && product.name) || "").indexOf("선물세트") >= 0 || hasGiftBag;
+    if (!isGiftSet) {
+      els.giftChip.hidden = true;
+      els.giftChip.innerHTML = "";
+      return;
+    }
+    if (hasGiftBag) {
+      els.giftChip.innerHTML =
+        '<span class="gift-chip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M3.5 12h17"/><path d="M12 8v12"/><path d="M12 8c-1.2-3-5.5-3-5.5 0S12 8 12 8Zm0 0c1.2-3 5.5-3 5.5 0S12 8 12 8Z"/></svg></span>' +
+        '<span class="gift-chip-text"><strong>선물가방 포함 옵션 선택 가능</strong> — 옵션명에 <em>선물가방</em>이 표시된 구성을 선택하시면 선물가방과 함께 보내드립니다.</span>';
+    } else {
+      els.giftChip.innerHTML =
+        '<span class="gift-chip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M3.5 12h17"/><path d="M12 8v12"/><path d="M12 8c-1.2-3-5.5-3-5.5 0S12 8 12 8Zm0 0c1.2-3 5.5-3 5.5 0S12 8 12 8Z"/></svg></span>' +
+        '<span class="gift-chip-text"><strong>선물세트 상품</strong> — 아래 옵션에서 구성(과일 조합·중량)을 확인해 선택하세요.</span>';
+    }
+    els.giftChip.hidden = false;
   }
 
   /* ------------------------------------------------------------------ */
@@ -1196,6 +1518,7 @@
         }
         state.reviewStatsByProduct = aggregateReviewStats((res && res.data) || []);
         renderGrid();
+        renderFeatured();
       });
   }
 
@@ -6151,7 +6474,7 @@
   /* ------------------------------------------------------------------ */
 
   var MODAL_FOCUSABLE = 'a[href], button:not([disabled]):not([hidden]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-  var MODAL_BACKGROUND_SELECTOR = ".site-header, main, .site-footer, #cartBar, #csFab, .skip-link";
+  var MODAL_BACKGROUND_SELECTOR = ".site-header, .notice-banner, main, .site-footer, #cartBar, #csFab, .skip-link";
 
   function modalFocusable(container) {
     if (!container || typeof container.querySelectorAll !== "function") return [];
@@ -6208,7 +6531,10 @@
       }
     }
     if (!el.hidden) el.hidden = true;
-    if (el === els.productModal) setProductQueryParam("");
+    if (el === els.productModal) {
+      setProductQueryParam("");
+      if (els.productStickyBar) els.productStickyBar.hidden = true;
+    }
     if (!modalStack.length) {
       document.body.classList.remove("is-locked");
       setModalBackgroundInert(false);
@@ -6461,7 +6787,16 @@
       if (card) openProduct(card.getAttribute("data-product-id"));
     });
 
+    // 영상 속 오늘의 과일 (위임) — 클릭 시 같은 상세 뷰·product_click 추적
+    if (els.featuredGrid) {
+      els.featuredGrid.addEventListener("click", function (event) {
+        var card = event.target.closest(".product-card");
+        if (card) openProduct(card.getAttribute("data-product-id"));
+      });
+    }
+
     if (els.noticeHideTodayBtn) els.noticeHideTodayBtn.addEventListener("click", hideNoticesToday);
+    if (els.noticeBannerBtn) els.noticeBannerBtn.addEventListener("click", openNoticeDetail);
 
     // 닫기 (data-close) · 약관 열기 (data-legal)
     document.addEventListener("click", function (event) {
@@ -6557,6 +6892,9 @@
         openCheckout();
       }
     });
+    // 하단 고정 구매 바 버튼 — 기존 담기·바로 주문과 같은 동작을 한다.
+    if (els.stickyAddCartBtn) els.stickyAddCartBtn.addEventListener("click", stickyAddToCart);
+    if (els.stickyBuyNowBtn) els.stickyBuyNowBtn.addEventListener("click", stickyBuyNow);
 
     // 장바구니
     els.cartButton.addEventListener("click", openCart);
@@ -7114,6 +7452,9 @@
       "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
       "admin2faModal", "admin2faForm", "admin2faCode", "admin2faError", "admin2faStatus", "admin2faVerifyBtn", "admin2faResendBtn",
       "noticeModal", "noticeTitle", "noticeList", "noticeHideTodayBtn", "noticeCloseBtn",
+      "noticeBanner", "noticeBannerBtn", "noticeBannerBadge", "noticeBannerText",
+      "featuredSection", "featuredGrid", "shipEta", "giftChip",
+      "productStickyBar", "stickyTrustLine", "stickyOptionName", "stickyTotal", "stickyAddCartBtn", "stickyBuyNowBtn",
       "bizName", "bizOwner", "bizNumber", "bizEcomNumber", "bizAddress", "bizEmail", "bizPhone", "bizPhoneClosed", "bizHours"
     ].forEach(function (id) { els[id] = $(id); });
   }
@@ -7139,6 +7480,7 @@
     restoreSession();
     handlePasswordRecoveryReturn();
     loadProducts();
+    loadImageSizes();
     loadReviewStats();
     handlePaymentReturn();
     loadNotices(redirectContext);
