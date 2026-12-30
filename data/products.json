@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-29T17:59:48+09:00",
+ "generatedAt": "2026-12-30T12:59:47+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -1645,7 +1645,7 @@
      "id": "01M86GXNGSJRQTWM4VX8SXSK3R",
      "name": "500g 상 1팩",
      "prefixName": "(팩당 27-32구)",
-     "price": 16200
+     "price": 15100
     },
     {
      "id": "01M86GXNGS2ZRV0YH2ZCMYCNBN",
@@ -1657,7 +1657,7 @@
      "id": "01M86GXNGS45748FA52703KH39",
      "name": "500g 상 2팩",
      "prefixName": "(팩당 27-32구)",
-     "price": 28400
+     "price": 26100
     },
     {
      "id": "01M86GXNGSFRAJ9NZYWDHAGKK0",
@@ -1666,7 +1666,7 @@
      "price": 32400
     }
    ],
-   "minPrice": 16200,
+   "minPrice": 15100,
    "maxPrice": 32400,
    "optionCount": 4
   },
