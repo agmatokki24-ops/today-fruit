@@ -357,6 +357,14 @@ a { color: inherit; }
   font-size: 13.5px; font-weight: 700; line-height: 1.35;
   letter-spacing: -0.02em; color: var(--ink);
 }
+/* 상품 카드 대표 중량(옵션 중량 범위) */
+.card-weight {
+  display: inline-flex; align-items: center; align-self: flex-start;
+  max-width: 100%; padding: 2px 7px; border-radius: 999px;
+  background: var(--leaf-soft); color: var(--leaf);
+  font-size: 11px; font-weight: 800; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 /* 목록 카드 리뷰 요약 — 리뷰가 있는 상품에만 표시(별점 · 리뷰 N개). 좁은 2열 카드에서도 한 줄 유지 */
 .card-rating {
   display: inline-flex; align-items: center; gap: 3px;
@@ -420,6 +428,23 @@ a { color: inherit; }
 .guide-icon { font-size: 20px; }
 .guide-card h3 { font-size: 14.5px; font-weight: 800; margin: 8px 0 6px; }
 .guide-card p { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
+.guide-details {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 0 18px;
+}
+.guide-summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 16px 0; font-size: 14.5px; font-weight: 800; color: var(--ink);
+}
+.guide-summary::-webkit-details-marker { display: none; }
+.guide-summary::after {
+  content: "＋"; flex: none; font-size: 15px; font-weight: 700; color: var(--orange-deep);
+}
+.guide-details[open] .guide-summary { border-bottom: 1px solid var(--line-soft); }
+.guide-details[open] .guide-summary::after { content: "－"; }
+.guide-heading { margin-top: 16px; }
+.guide-details .guide-grid { padding-bottom: 18px; }
 
 /* ---------- Footer ---------- */
 
@@ -632,6 +657,12 @@ a { color: inherit; }
 }
 .option-item input:focus-visible + label { outline: 3px solid rgba(244, 113, 43, 0.35); outline-offset: 1px; }
 .option-name { font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+.option-badge {
+  display: inline-block; margin-left: 6px; padding: 2px 6px;
+  border-radius: 999px; background: var(--orange-soft); color: var(--orange-text);
+  font-size: 10.5px; font-weight: 800; line-height: 1.3; vertical-align: 1px;
+  white-space: nowrap;
+}
 .option-sub { display: block; font-size: 11.5px; color: var(--ink-mute); font-weight: 500; margin-top: 2px; }
 .option-price { font-size: 14px; font-weight: 800; white-space: nowrap; }
 
@@ -661,6 +692,29 @@ a { color: inherit; }
 .product-total strong { font-size: 21px; font-weight: 800; color: var(--ink); letter-spacing: -0.03em; }
 
 .product-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* 상품 상세 — 산지 직송 안심 보상 배너 · 비회원 바로구매 안내 */
+.trust-banner {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px; border-radius: var(--radius-sm);
+  background: var(--leaf-soft); border: 1px solid #cde6db;
+}
+.trust-banner-icon { font-size: 18px; line-height: 1.2; flex: none; }
+.trust-banner-text { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--ink); word-break: keep-all; }
+.trust-banner-text strong { display: block; margin-bottom: 2px; font-weight: 800; color: #0c5c48; }
+.trust-banner-sub { display: block; margin-top: 3px; font-size: 11.5px; color: var(--ink-soft); }
+.guest-buy-hint {
+  margin: 0; padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--orange-soft); border: 1px solid #f6d5ba;
+  font-size: 12.5px; font-weight: 600; line-height: 1.5; color: var(--ink);
+  word-break: keep-all;
+}
+.guest-buy-badge {
+  display: inline-block; margin-right: 6px; padding: 2px 8px;
+  border-radius: 999px; background: var(--orange-btn); color: #fff;
+  font-size: 11px; font-weight: 800; line-height: 1.4; vertical-align: 1px;
+  white-space: nowrap;
+}
 
 /* ---------- Drawer (cart) ---------- */
 

@@ -359,6 +359,33 @@
     return "";
   }
 
+  /* 개별 상품 직링크(?product=<id>) — 상세 모달을 열 때 URL에 반영하고 닫을 때 제거한다. */
+  function productPageUrl(search) {
+    var path = String((window.location && window.location.pathname) || "/");
+    var hash = String((window.location && window.location.hash) || "");
+    return path + (search ? "?" + search : "") + hash;
+  }
+
+  function setProductQueryParam(productId) {
+    try {
+      if (!window.history || typeof window.history.replaceState !== "function") return;
+      var search = String((window.location && window.location.search) || "");
+      if (search.charAt(0) === "?") search = search.slice(1);
+      var parts = search ? search.split("&") : [];
+      var kept = [];
+      for (var i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        var rawKey = parts[i].split("=")[0] || "";
+        var key = rawKey;
+        try { key = decodeURIComponent(rawKey); } catch (err) { key = rawKey; }
+        if (key === "product") continue;
+        kept.push(parts[i]);
+      }
+      if (productId) kept.unshift("product=" + encodeURIComponent(productId));
+      window.history.replaceState(null, "", productPageUrl(kept.join("&")));
+    } catch (err) { /* URL 갱신 실패는 무시 */ }
+  }
+
   function siteOrigin() {
     if (CONFIG.siteUrl) return String(CONFIG.siteUrl).replace(/\/+$/, "");
     if (window.location && window.location.origin) {
@@ -519,6 +546,15 @@
 
   // 비회원 주문(게스트 체크아웃) — 회원가입·로그인 없이 주문(쿠폰 적용 불가)
   function guestCheckoutAvailable() { return !!(MEMBER_MODE && PAY_MODE); }
+
+  // 비회원(로그인 전) + 결제 서버가 켜져 있을 때만 비회원 바로구매 안내를 노출한다.
+  function isGuestBuyer() {
+    return guestCheckoutAvailable() && !(state.user && state.user.id);
+  }
+
+  function syncGuestBuyHint() {
+    if (els.guestBuyHint) els.guestBuyHint.hidden = !isGuestBuyer();
+  }
 
   function guestCustomerKey() {
     var key = safeRead(GUEST_KEY, "");
@@ -722,6 +758,12 @@
         if (!state.products.length) {
           els.emptyState.hidden = false;
         }
+        // 개별 상품 직링크(?product=<id>) — 존재하는 상품이면 상세 모달을 자동으로 연다.
+        var deepLinkId = queryParam("product");
+        if (deepLinkId) {
+          var deepLinkedProduct = findProduct(deepLinkId);
+          if (deepLinkedProduct) openProduct(deepLinkedProduct.id);
+        }
       })
       .catch(function (err) {
         els.loadingState.hidden = true;
@@ -887,6 +929,7 @@
           '<span class="card-body">' +
             '<span class="card-name" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + "</span>" +
             '<span class="card-origin">원산지 · ' + escapeHtml(p.origin || "국내산") + "</span>" +
+            cardWeightMarkup(p) +
             cardRatingMarkup(p.id) +
             '<span class="card-meta">' + cutoff + '<span class="opt-count">옵션 ' +
               Number(p.optionCount || (p.options || []).length) + "개</span></span>" +
@@ -928,6 +971,7 @@
   function openProduct(productId) {
     var product = findProduct(productId);
     if (!product) return;
+    setProductQueryParam(product.id);
 
     try {
       trackSend("product_click", { product_id: product.id, product_name: product.name }, false);
@@ -967,7 +1011,8 @@
     }
     els.shipNotice.innerHTML = notice.join("");
 
-    // 옵션
+    // 옵션 (4개 이상이면 선택 피로를 줄이기 위한 추천 옵션 1개에 배지를 붙인다)
+    var recommendedId = recommendedOptionId(product);
     els.optionCountLabel.textContent = "총 " + product.options.length + "개";
     els.optionList.classList.toggle("is-scroll", product.options.length > 8);
     els.optionList.innerHTML = product.options
@@ -977,6 +1022,7 @@
             '<input type="radio" name="productOption" id="opt-' + escapeHtml(opt.id) + '" value="' + escapeHtml(opt.id) + '">' +
             '<label for="opt-' + escapeHtml(opt.id) + '">' +
               '<span class="option-name">' + escapeHtml(opt.name || "기본 옵션") +
+                (opt.id === recommendedId ? '<span class="option-badge">추천</span>' : "") +
                 (opt.prefixName ? '<span class="option-sub">' + escapeHtml(opt.prefixName) + "</span>" : "") +
               "</span>" +
               '<span class="option-price">' + won(opt.price) + "</span>" +
@@ -997,6 +1043,7 @@
     // 리뷰
     resetReviewUi();
     loadReviews(product.id);
+    syncGuestBuyHint();
 
     openModal(els.productModal);
     var panel = els.productModal.querySelector(".modal-panel");
@@ -1142,6 +1189,101 @@
         '<span class="card-rating-count">리뷰 ' + stat.count + "개</span>" +
       "</span>"
     );
+  }
+
+  /* --- 옵션 중량 표시 · 추천 옵션 배지 --------------------------------- */
+
+  var GRAM_PER_KG = 1000;
+
+  // 옵션명에서 중량(g)을 뽑는다. "700g*2팩"·"480g 상 2팩"처럼 팩 수가 있으면 총 중량으로 환산.
+  function parseOptionWeightGrams(name) {
+    var text = String(name || "");
+    var match = /(\d+(?:\.\d+)?)\s*(kg|g)/i.exec(text);
+    if (!match) return 0;
+    var value = parseFloat(match[1]);
+    if (!isFinite(value) || value <= 0) return 0;
+    var grams = match[2].toLowerCase() === "kg" ? value * GRAM_PER_KG : value;
+    var rest = text.slice(match.index + match[0].length);
+    var pack = /(\d+)\s*팩/.exec(rest);
+    if (pack) {
+      var packs = parseInt(pack[1], 10);
+      if (packs > 1 && packs <= 50) grams *= packs;
+    }
+    return Math.round(grams);
+  }
+
+  function formatWeightGrams(grams) {
+    if (!grams || grams <= 0) return "";
+    if (grams >= GRAM_PER_KG) {
+      var kg = Math.round(grams / 100) / 10;
+      return String(kg).replace(/\.0$/, "") + "kg";
+    }
+    return Math.round(grams) + "g";
+  }
+
+  function productWeightInfo(product) {
+    var options = (product && product.options) || [];
+    var weights = [];
+    for (var i = 0; i < options.length; i++) {
+      var grams = parseOptionWeightGrams(options[i].name);
+      if (grams > 0) weights.push(grams);
+    }
+    if (!weights.length) return { min: 0, max: 0, text: "" };
+    var min = Math.min.apply(null, weights);
+    var max = Math.max.apply(null, weights);
+    var text = min === max ? formatWeightGrams(min) : formatWeightGrams(min) + "~" + formatWeightGrams(max);
+    return { min: min, max: max, text: text };
+  }
+
+  function cardWeightMarkup(product) {
+    var info = productWeightInfo(product);
+    if (!info.text) return "";
+    return '<span class="card-weight" aria-label="옵션 중량 ' + escapeHtml(info.text) + '">' + escapeHtml(info.text) + "</span>";
+  }
+
+  // 같은 중량 안에서 고르기 무난한 등급 우선순위(중대 → 중 → 상 → 특 → 로얄 → 중소 → 대 → 특대).
+  function optionGradeRank(name) {
+    var s = String(name || "");
+    if (s.indexOf("중대") >= 0) return 1;
+    if (s.indexOf("중소") >= 0) return 6;
+    if (s.indexOf("중") >= 0) return 2;
+    if (s.indexOf("상") >= 0) return 3;
+    if (s.indexOf("특대") >= 0) return 8;
+    if (s.indexOf("특") >= 0) return 4;
+    if (s.indexOf("로얄") >= 0) return 5;
+    if (s.indexOf("혼합") >= 0) return 7;
+    if (s.indexOf("대") >= 0) return 7;
+    return 9;
+  }
+
+  // 옵션이 4개 이상이면 "추천" 옵션 1개를 고른다. 3kg 옵션이 있으면 3kg,
+  // 없으면 중량 목록의 중위값(짝수면 아래쪽)을 쓴다. 선물가방 포함 구성은 기본 구성 다음.
+  function recommendedOptionId(product) {
+    var options = (product && product.options) || [];
+    if (options.length < 4) return "";
+    var byWeight = {};
+    var weights = [];
+    for (var i = 0; i < options.length; i++) {
+      var grams = parseOptionWeightGrams(options[i].name);
+      if (grams <= 0) continue;
+      if (!byWeight[grams]) { byWeight[grams] = []; weights.push(grams); }
+      byWeight[grams].push(options[i]);
+    }
+    if (!weights.length) return "";
+    weights.sort(function (a, b) { return a - b; });
+    var target = 0;
+    for (var j = 0; j < weights.length; j++) {
+      if (weights[j] === 3 * GRAM_PER_KG) { target = weights[j]; break; }
+    }
+    if (!target) target = weights[Math.floor((weights.length - 1) / 2)];
+    var candidates = byWeight[target] || [];
+    var plain = candidates.filter(function (opt) { return String(opt.name || "").indexOf("선물가방") < 0; });
+    var pool = (plain.length ? plain : candidates).slice().sort(function (a, b) {
+      var diff = optionGradeRank(a.name) - optionGradeRank(b.name);
+      if (diff !== 0) return diff;
+      return Number(a.price || 0) - Number(b.price || 0);
+    });
+    return pool[0] ? pool[0].id : "";
   }
 
   function clearReviewStars() {
@@ -1313,10 +1455,13 @@
     resetReviewPhotos();
     if (els.reviewList) els.reviewList.innerHTML = "";
     if (els.reviewEmpty) {
-      els.reviewEmpty.hidden = false;
-      els.reviewEmpty.textContent = "아직 등록된 리뷰가 없어요. 첫 번째 후기를 남겨보세요!";
+      els.reviewEmpty.hidden = true;
+      els.reviewEmpty.textContent = "";
     }
     if (els.reviewScore) els.reviewScore.hidden = true;
+    if (els.reviewAverage) els.reviewAverage.textContent = "";
+    if (els.reviewCount) els.reviewCount.textContent = "";
+    if (els.reviewStars) els.reviewStars.innerHTML = "";
     if (els.reviewError) els.reviewError.textContent = "";
     if (els.reviewContent) els.reviewContent.value = "";
     if (els.reviewCountNote) els.reviewCountNote.textContent = "0 / 500";
@@ -1392,18 +1537,20 @@
     var list = state.reviews || [];
     var count = list.length;
 
-    if (els.reviewScore) els.reviewScore.hidden = count === 0;
+    // 리뷰가 0건이면 빈 상태 문구와 0.0 · 리뷰 0개 표시를 노출하지 않는다(가짜 리뷰 없음).
     if (els.reviewEmpty) {
-      els.reviewEmpty.hidden = count > 0;
-      els.reviewEmpty.textContent = "아직 등록된 리뷰가 없어요. 첫 번째 후기를 남겨보세요!";
+      els.reviewEmpty.hidden = true;
+      els.reviewEmpty.textContent = "";
     }
     if (!count) {
+      if (els.reviewScore) els.reviewScore.hidden = true;
       if (els.reviewList) els.reviewList.innerHTML = "";
-      if (els.reviewAverage) els.reviewAverage.textContent = "0.0";
-      if (els.reviewStars) els.reviewStars.innerHTML = starsMarkup(0);
-      if (els.reviewCount) els.reviewCount.textContent = "리뷰 0개";
+      if (els.reviewAverage) els.reviewAverage.textContent = "";
+      if (els.reviewStars) els.reviewStars.innerHTML = "";
+      if (els.reviewCount) els.reviewCount.textContent = "";
       return;
     }
+    if (els.reviewScore) els.reviewScore.hidden = false;
 
     var sum = 0;
     list.forEach(function (r) { sum += Number(r.rating) || 0; });
@@ -2265,6 +2412,7 @@
       els.accountButton.setAttribute("aria-label", state.user ? "마이페이지 열기" : "로그인");
     }
     syncAdminUi();
+    syncGuestBuyHint();
   }
 
   function isAdminUser() {
@@ -6038,6 +6186,7 @@
       }
     }
     if (!el.hidden) el.hidden = true;
+    if (el === els.productModal) setProductQueryParam("");
     if (!modalStack.length) {
       document.body.classList.remove("is-locked");
       setModalBackgroundInert(false);
@@ -6882,7 +7031,7 @@
       "productModal", "productModalTitle", "productBadges", "productOrigin", "galleryMain", "galleryImage",
       "galleryFallback", "galleryPrev", "galleryNext", "galleryCounter", "galleryThumbs",
       "productPrice", "shipNotice", "optionCountLabel", "optionList", "qtyMinus", "qtyPlus", "qtyValue",
-      "productTotal", "addToCartBtn", "buyNowBtn", "productDetailSection", "productDetailImages",
+      "productTotal", "addToCartBtn", "buyNowBtn", "guestBuyHint", "productDetailSection", "productDetailImages",
       "reviewSection", "reviewScore", "reviewAverage", "reviewStars", "reviewCount", "reviewEmpty",
       "reviewEventBox", "reviewEventNotice", "reviewEventTerms", "reviewFormEvent",
       "reviewList", "reviewForm", "reviewContent", "reviewSubmitBtn", "reviewCountNote", "reviewError",

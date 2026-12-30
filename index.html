@@ -36,14 +36,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202612281550">
+  <link rel="stylesheet" href="styles.css?v=202612301135">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202612281550" defer></script>
-  <script src="app.js?v=202612281550" defer></script>
+  <script src="config.js?v=202612301135" defer></script>
+  <script src="app.js?v=202612301135" defer></script>
+  <!-- 방문 행동 분석: Microsoft Clarity (익명 화면 클릭·스크롤·세션 행동 분석) -->
+  <script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "100y15nl4pg");
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#catalog">상품 목록으로 바로가기</a>
@@ -144,9 +152,11 @@
       </div>
     </section>
 
-    <section class="guide" aria-labelledby="guideTitle">
-      <h2 id="guideTitle">주문 전 확인해 주세요</h2>
-      <div class="guide-grid">
+    <section class="guide" aria-label="교환·환불·배송 안내">
+      <details class="guide-details" id="guideDetails">
+        <summary class="guide-summary" id="guideTitle">교환·환불·배송 안내 자세히 보기</summary>
+        <h2 class="guide-heading">주문 전 확인해 주세요</h2>
+        <div class="guide-grid">
         <article class="guide-card">
           <span class="guide-icon" aria-hidden="true">📦</span>
           <h3>배송 안내</h3>
@@ -167,7 +177,8 @@
           <p>품질 문제는 문제 과수 비율에 따라 부분 환불되며, 상품은 고객 자체 폐기가 원칙입니다. <button type="button" class="link-button" data-legal="policy">교환·환불 정책 전문 보기</button></p>
           <button type="button" class="btn btn-ghost btn-compact guide-cs-button" data-cs-open data-cs-category="product_issue">1:1 문의 · 교환·환불 접수</button>
         </article>
-      </div>
+        </div>
+      </details>
     </section>
   </main>
 
@@ -185,7 +196,7 @@
         <div><dt>사업장 주소</dt><dd id="bizAddress">경기도 용인시 수지구 용구대로2790번길 7, 302동 S417호</dd></div>
         <div><dt>고객문의</dt><dd><a id="bizEmail" href="mailto:agmatokki24@gmail.com">agmatokki24@gmail.com</a> · <a id="bizPhone" href="tel:07080982442">070-8098-2442</a><span id="bizPhoneClosed" hidden> (운영시간 외 · <button type="button" class="link-button" data-cs-open data-cs-tab="form">1:1 문의함 이용</button>)</span></dd></div>
         <div><dt>고객센터 안내</dt><dd id="bizHours">고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수</dd></div>
-        <div><dt>호스팅제공자</dt><dd>GitHub Pages</dd></div>
+        <div><dt>호스팅제공자</dt><dd>GitHub, Inc.</dd></div>
       </dl>
 
       <nav class="footer-legal" aria-label="약관 및 정책">
@@ -260,6 +271,17 @@
             <strong id="productTotal">0원</strong>
           </div>
 
+          <div class="trust-banner" id="productTrustBanner" role="note" aria-label="산지 직송 안심 보상 안내">
+            <span class="trust-banner-icon" aria-hidden="true">🛡️</span>
+            <p class="trust-banner-text">
+              <strong>산지 직송 · 안심 보상</strong>
+              배송 중 상품 파손·품질 문제 시 사진 확인 후 부분 환불 및 책임 보상
+              <span class="trust-banner-sub">배송 완료 후 24시간 이내 사진 3장(운송장·전체·문제) 접수 기준</span>
+            </p>
+          </div>
+
+          <p class="guest-buy-hint" id="guestBuyHint" hidden><span class="guest-buy-badge">비회원 바로구매</span> 로그인 없이 바로 주문·결제할 수 있어요.</p>
+
           <div class="product-actions">
             <button type="button" class="btn btn-ghost btn-lg" id="addToCartBtn">장바구니 담기</button>
             <button type="button" class="btn btn-primary btn-lg" id="buyNowBtn">바로 주문하기</button>
@@ -277,9 +299,9 @@
         <div class="review-head">
           <h3 class="detail-section-title" id="reviewTitle">회원 리뷰</h3>
           <div class="review-score" id="reviewScore" hidden>
-            <strong id="reviewAverage">0.0</strong>
+            <strong id="reviewAverage"></strong>
             <span class="review-stars" id="reviewStars" aria-hidden="true"></span>
-            <span id="reviewCount">리뷰 0개</span>
+            <span id="reviewCount"></span>
           </div>
         </div>
 
@@ -289,7 +311,7 @@
           <p class="review-event-terms" id="reviewEventTerms">포토 리뷰(사진 1~4장) 2,000원 · 25,000원 이상 주문 시 사용 / 일반 리뷰(사진 없음) 1,000원 · 15,000원 이상 주문 시 사용 · 발급일로부터 30일 유효 · 1주문당 1장 · 상품당 1회 지급 · 결제 완료·배송완료된 본인 주문 상품만 작성 가능</p>
         </div>
 
-        <p class="review-empty" id="reviewEmpty">아직 등록된 리뷰가 없어요. 첫 번째 후기를 남겨보세요!</p>
+        <p class="review-empty" id="reviewEmpty" hidden></p>
         <ul class="review-list" id="reviewList"></ul>
 
         <form class="review-form" id="reviewForm" hidden novalidate>
@@ -368,7 +390,8 @@
         </header>
 
         <div class="checkout-guest-bar" id="checkoutGuestBar" hidden>
-          <p class="checkout-guest-lead"><strong>비회원 주문은 쿠폰 및 리뷰 이벤트가 적용되지 않습니다.</strong> 회원가입·로그인 없이 바로 주문하고 결제할 수 있습니다.</p>
+          <p class="checkout-guest-lead"><span class="guest-buy-badge">비회원 바로구매</span> <strong>로그인 없이 바로 주문·결제할 수 있습니다.</strong></p>
+          <p class="checkout-guest-lead">비회원 주문은 쿠폰 및 리뷰 이벤트가 적용되지 않습니다.</p>
           <button type="button" class="btn btn-outline btn-compact" id="guestLoginCta">회원 로그인하고 첫 가입 1,000원 쿠폰 쓰기</button>
         </div>
 
@@ -1246,7 +1269,7 @@
             <li>비회원 주문 시: 주문자 이름, 휴대폰 번호, 이메일 주소(주문·배송 안내), 주문조회 비밀번호(복호화할 수 없는 해시로 저장), 받는 분 이름·휴대폰 번호·우편번호·주소·배송 요청사항, 주문 상품·결제 정보</li>
             <li>결제 시: 결제수단 정보, 결제 승인번호, 거래 일시·금액 (카드번호 전체는 회사가 저장하지 않으며 토스페이먼츠가 처리합니다)</li>
             <li>고객문의(교환·환불) 시: 문의 내용, 주문번호, 첨부한 사진 3장(운송장·전체·문제 사진) — 운송장 사진에는 받는 분 성함·연락처·주소가 함께 찍혀 있을 수 있습니다.</li>
-            <li>자동 수집: 접속 로그, 기기·브라우저 정보, 서비스 이용 기록</li>
+            <li>자동 수집: 접속 로그, 기기·브라우저 정보, 서비스 이용 기록, 화면 클릭·스크롤 등 익명 행동 정보(Microsoft Clarity)</li>
           </ul>
           <p><strong>만 14세 미만 아동</strong>은 회원가입할 수 없으며, 회사는 만 14세 미만 아동의 개인정보를 수집하지 않습니다. 보호자는 회원가입 시 만 14세 이상 확인 체크로 연령을 확인합니다.</p>
           <h3>2. 개인정보의 처리 목적</h3>
@@ -1270,6 +1293,7 @@
             <li>Cloudflare, Inc. — 웹 보안·DDoS 방어 및 CDN 전송</li>
             <li>jsDelivr(Prospect One Sp. z o.o.) — 오픈소스 CDN을 통한 Pretendard 폰트·Supabase JS SDK 파일 전송</li>
             <li>GitHub, Inc. — GitHub Pages 정적 웹사이트 호스팅</li>
+            <li>Microsoft Corporation — Microsoft Clarity를 통한 익명 화면 클릭·스크롤·세션 행동 분석(히트맵·세션 녹화)</li>
           </ul>
           <h3>6. 개인정보의 국외 이전</h3>
           <p>회사의 데이터베이스·저장소(Supabase)와 주문 서버(AWS Lightsail)는 대한민국 서울 리전에 있어 국외로 이전되지 않습니다. 다만 아래 해외 사업자의 폰트·보안·호스팅·메일 서비스를 이용하면서 접속 정보 등이 국외로 전송됩니다.</p>
@@ -1278,6 +1302,7 @@
             <li><strong>Cloudflare, Inc. (미국)</strong> — 접속 IP, 요청 정보(보안·DDoS 방어, CDN) / 사이트·API 접속 시 자동 전송 / 거부: 서비스 이용 중단 외에는 거부 수단이 제한됩니다(보안 처리를 위한 필수 경로).</li>
             <li><strong>jsDelivr (Prospect One Sp. z o.o., 폴란드)</strong> — 접속 IP, 브라우저 정보 / 사이트 접속 즉시, HTTPS 요청으로 Pretendard 폰트·Supabase JS SDK 파일 전송 / 거부: 브라우저의 제3자 요청 차단 또는 서비스 이용 중단(로그인 등 일부 기능 제한).</li>
             <li><strong>GitHub, Inc. (미국)</strong> — 접속 IP, 요청 URL, 브라우저 정보 / 사이트 접속 즉시(GitHub Pages 정적 호스팅) / 거부: 서비스 이용 중단.</li>
+            <li><strong>Microsoft Corporation (미국)</strong> — 접속 IP, 브라우저·기기 정보, 방문 페이지·화면 클릭·스크롤·세션 행동 정보 / 사이트 접속 시 Microsoft Clarity 스크립트 로딩으로 전송 / 거부: 브라우저의 추적 방지 확장·쿠키 차단 또는 서비스 이용 중단.</li>
           </ul>
           <p>이용자는 국외 이전에 대한 동의를 거부할 권리가 있습니다. 거부를 원하시면 고객문의로 연락해 주시면 국외 이전 없이 처리할 수 있는 범위에서 안내드리며, 거부 시 회원가입·주문·결제 등 서비스 이용이 제한될 수 있습니다.</p>
           <h3>7. 이용자의 권리</h3>
@@ -1292,7 +1317,7 @@
             <li>접속 기록: 접속 로그와 결제 이벤트 기록을 보관·점검하여 부정 이용과 침해 사고에 대비합니다.</li>
           </ul>
           <h3>10. 브라우저 저장소 및 쿠키 사용</h3>
-          <p>쇼핑몰은 회원 로그인 유지, 장바구니 보관, 공지 팝업 '오늘 하루 보지 않기' 설정을 위해 브라우저 저장소(localStorage)를 사용하며, 보안·결제 과정에서 Cloudflare·토스페이먼츠의 기능성 쿠키가 사용될 수 있습니다. 자체 광고·분석 추적 쿠키는 사용하지 않습니다. 브라우저 설정에서 저장소·쿠키를 차단할 수 있으나, 이 경우 로그인·장바구니·결제 기능이 제한됩니다. 폰트(Noto Sans KR·Pretendard)와 Supabase JS SDK는 Google Fonts·jsDelivr CDN에서 내려받습니다.</p>
+          <p>쇼핑몰은 회원 로그인 유지, 장바구니 보관, 공지 팝업 '오늘 하루 보지 않기' 설정을 위해 브라우저 저장소(localStorage)를 사용하며, 보안·결제 과정에서 Cloudflare·토스페이먼츠의 기능성 쿠키가 사용될 수 있습니다. 또한 서비스 개선을 위한 익명 이용 행동 분석(Microsoft Clarity)을 위해 Microsoft Corporation의 퍼스트파티 쿠키(_clck·_clsk)와 브라우저 저장소가 사용되며, Microsoft 도메인의 쿠키(MUID·CLID 등)가 함께 설정될 수 있습니다. 자체 광고 쿠키는 사용하지 않습니다. 브라우저 설정에서 저장소·쿠키를 차단할 수 있으나, 이 경우 로그인·장바구니·결제 기능이 제한되고 Clarity 행동 분석은 수집되지 않습니다. 폰트(Noto Sans KR·Pretendard)와 Supabase JS SDK는 Google Fonts·jsDelivr CDN에서 내려받습니다.</p>
           <table class="legal-table">
             <thead><tr><th>저장소·키</th><th>목적</th><th>보유 기간</th></tr></thead>
             <tbody>
@@ -1306,6 +1331,7 @@
               <tr><td>localStorage · Supabase 인증 토큰(sb-…-auth-token)</td><td>로그인 세션 유지</td><td>로그아웃 또는 세션 만료 시까지</td></tr>
               <tr><td>기능성 쿠키 · Cloudflare</td><td>보안·DDoS 방어(__cf_bm 등)</td><td>세션 또는 최대 30분</td></tr>
               <tr><td>기능성 쿠키 · 토스페이먼츠</td><td>결제창 진행 상태 유지</td><td>결제 종료 시까지</td></tr>
+              <tr><td>분석 쿠키 · Microsoft Clarity (_clck · _clsk)</td><td>익명 화면 클릭·스크롤·세션 행동 분석(히트맵·세션 녹화)</td><td>_clck 최대 1년 · _clsk 최대 1일</td></tr>
             </tbody>
           </table>
           <h3>11. 고충 처리 안내</h3>
