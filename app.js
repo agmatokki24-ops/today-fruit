@@ -160,14 +160,14 @@
   };
 
   var PAY_OPTIONS_PG = [
-    { key: "card", label: "신용·체크카드", desc: "모든 카드사", emoji: "💳", method: "카드", toss: "CARD" },
-    { key: "tosspay", label: "토스페이", desc: "간편결제", emoji: "🔵", method: "간편결제", toss: "EASY_PAY", provider: "TOSSPAY" },
-    { key: "kakaopay", label: "카카오페이", desc: "간편결제", emoji: "🟡", method: "간편결제", toss: "EASY_PAY", provider: "KAKAOPAY" },
-    { key: "naverpay", label: "네이버페이", desc: "간편결제", emoji: "🟢", method: "간편결제", toss: "EASY_PAY", provider: "NAVERPAY" },
-    { key: "vaccount", label: "가상계좌", desc: "입금 확인 후 출고 준비", emoji: "🏦", method: "가상계좌", toss: "VIRTUAL_ACCOUNT" }
+    { key: "card", label: "신용·체크카드", desc: "모든 카드사", icon: "card", method: "카드", toss: "CARD" },
+    { key: "tosspay", label: "토스페이", desc: "간편결제", icon: "bolt", method: "간편결제", toss: "EASY_PAY", provider: "TOSSPAY" },
+    { key: "kakaopay", label: "카카오페이", desc: "간편결제", icon: "chat", method: "간편결제", toss: "EASY_PAY", provider: "KAKAOPAY" },
+    { key: "naverpay", label: "네이버페이", desc: "간편결제", icon: "naverpay", method: "간편결제", toss: "EASY_PAY", provider: "NAVERPAY" },
+    { key: "vaccount", label: "가상계좌", desc: "입금 확인 후 출고 준비", icon: "bank", method: "가상계좌", toss: "VIRTUAL_ACCOUNT" }
   ];
   var PAY_OPTIONS_DEPOSIT = [
-    { key: "deposit", label: "무통장입금", desc: "입금 확인 후 출고", emoji: "🏦", method: "무통장입금", toss: "" }
+    { key: "deposit", label: "무통장입금", desc: "입금 확인 후 출고", icon: "bank", method: "무통장입금", toss: "" }
   ];
 
   var state = {
@@ -256,6 +256,39 @@
       .replace(/'/g, "&#39;");
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 단색 선형 SVG 아이콘 — OS 기본 이모지 대신 사용                      */
+  /* ------------------------------------------------------------------ */
+
+  var ICON_ATTRS = 'viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"';
+  var FRUIT_PATHS = '<circle cx="12" cy="14.2" r="6.3"/><path d="M12 7.9c.1-2.3 1.6-3.9 4.3-4.4.4 2.3-1 4.1-4.3 4.4Z"/><path d="M12 7.9c-1-1.4-2.3-2-3.7-2"/>';
+  var BASKET_PATHS = '<path d="M5 10h14l-1.6 8.2a1.8 1.8 0 0 1-1.8 1.5H8.4a1.8 1.8 0 0 1-1.8-1.5L5 10Z"/><path d="M8.5 10 10 5"/><path d="M15.5 10 14 5"/><path d="M9.5 13.4v3.3"/><path d="M14.5 13.4v3.3"/>';
+  var ICON_PATHS = {
+    all: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    fruit: FRUIT_PATHS,
+    citrus: FRUIT_PATHS,
+    "apple-pear": '<path d="M12 8.2c-1.2-1.4-3.4-1.9-5-.5C5 9.4 5.2 13.2 7.8 16.2c1.3 1.5 2.5 2.6 4.2 2.6s2.9-1.1 4.2-2.6c2.6-3 2.8-6.8.8-8.5-1.6-1.4-3.8-.9-5 .5Z"/><path d="M12 8.2c0-1.8.9-3.2 2.8-4"/>',
+    berry: '<path d="M12 20.5c-3.8-1.6-6.5-5-6.5-8.6A4.4 4.4 0 0 1 12 9a4.4 4.4 0 0 1 6.5 2.9c0 3.6-2.7 7-6.5 8.6Z"/><path d="M9 6.5c1-1 2-1.4 3-1.4s2 .4 3 1.4"/><path d="M10 13.2h.01"/><path d="M14 13.2h.01"/><path d="M12 16.2h.01"/>',
+    "grape-cherry": '<circle cx="9" cy="10" r="2.2"/><circle cx="15" cy="10" r="2.2"/><circle cx="12" cy="15" r="2.2"/><path d="M12 5.8c1-1.5 2.5-2 4-2"/>',
+    tropical: '<circle cx="12" cy="12.5" r="7.5"/><circle cx="12" cy="12.5" r="2.8"/><path d="M12 5v4.7"/><path d="M12 15.3V20"/><path d="M5 12.5h4.7"/><path d="M14.3 12.5H19"/>',
+    seasonal: '<path d="M12 4.5 16.5 9c2.5 2.4 2.2 6.7-1 8.7-2.2 1.4-4.8 1.4-7 0-3.2-2-3.5-6.3-1-8.7L12 4.5Z"/><path d="M9 10.2c1.8 1 4.2 1 6 0"/>',
+    other: BASKET_PATHS,
+    truck: '<path d="M3 6.5h10.5v9.5H3z"/><path d="M13.5 9.5h3.5l3 3.1V16h-6.5"/><circle cx="7.2" cy="17.6" r="1.6"/><circle cx="16.8" cy="17.6" r="1.6"/>',
+    card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 9.5h18"/><path d="M7 14.5h4"/>',
+    bolt: '<path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12L13 3Z"/>',
+    chat: '<path d="M5 5.5h14A1.5 1.5 0 0 1 20.5 7v8a1.5 1.5 0 0 1-1.5 1.5h-6.5L8 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M8 10h8"/><path d="M8 13h5"/>',
+    naverpay: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16V8l6 8V8"/>',
+    bank: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M5.5 10.5v7"/><path d="M9.7 10.5v7"/><path d="M14.3 10.5v7"/><path d="M18.5 10.5v7"/><path d="M3.5 19.5h17"/>',
+    camera: '<path d="M4 8.5h3l1.4-2h7.2L17 8.5h3a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z"/><circle cx="12" cy="13.5" r="3.2"/>',
+    image: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.5" cy="9.5" r="1.3"/><path d="M4.5 17 9 12.5l3.5 3.5 2.5-2.5 4.5 4"/>',
+    basket: BASKET_PATHS
+  };
+
+  function iconSvg(name, extraClass) {
+    var paths = ICON_PATHS[name] || ICON_PATHS.fruit;
+    return '<svg class="icon-svg' + (extraClass ? ' ' + extraClass : '') + '" ' + ICON_ATTRS + '>' + paths + "</svg>";
+  }
+
   function pad2(n) { return String(n).padStart(2, "0"); }
 
   /* 리뷰에 보여 줄 닉네임 마스킹 — 가운데를 * 로 가린다.
@@ -338,10 +371,10 @@
     else toast("복사가 차단되었습니다. 내용을 길게 눌러 직접 복사해 주세요.");
   }
 
-  function thumbMarkup(url, emoji, alt) {
+  function thumbMarkup(url, iconName, alt) {
     return (
       '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt || "") + '" loading="lazy" decoding="async">' +
-      '<span class="img-fallback" aria-hidden="true">' + (emoji || "🍊") + "</span>"
+      '<span class="img-fallback" aria-hidden="true">' + iconSvg(iconName) + "</span>"
     );
   }
 
@@ -718,12 +751,9 @@
     return computeShippingForLines(lines, region);
   }
 
-  function emojiFor(product) {
-    if (!product || !product.category) return "🍊";
-    for (var i = 0; i < state.categories.length; i++) {
-      if (state.categories[i].key === product.category) return state.categories[i].emoji || "🍊";
-    }
-    return "🍊";
+  function iconFor(product) {
+    if (!product || !product.category) return "fruit";
+    return ICON_PATHS[product.category] ? product.category : "fruit";
   }
 
   function cleanPrefix(prefix) {
@@ -885,11 +915,11 @@
 
   function renderCategories() {
     var total = state.products.length;
-    var html = '<button type="button" class="cat-tab is-active" data-category="all">전체 <span class="cat-count">' + total + "</span></button>";
+    var html = '<button type="button" class="cat-tab is-active" data-category="all"><span class="cat-icon" aria-hidden="true">' + iconSvg("all") + '</span>전체 <span class="cat-count">' + total + "</span></button>";
     state.categories.forEach(function (cat) {
       html +=
         '<button type="button" class="cat-tab" data-category="' + escapeHtml(cat.key) + '">' +
-        escapeHtml(cat.emoji || "") + " " + escapeHtml(cat.label) +
+        '<span class="cat-icon" aria-hidden="true">' + iconSvg(cat.key) + '</span>' + escapeHtml(cat.label) +
         ' <span class="cat-count">' + Number(cat.count || 0) + "</span></button>";
     });
     els.categoryScroll.innerHTML = html;
@@ -913,26 +943,19 @@
     var html = "";
 
     list.forEach(function (p) {
-      var emoji = emojiFor(p);
-      var cutoff = p.orderCutoffTime
-        ? '<span class="cutoff">당일 ' + escapeHtml(p.orderCutoffTime) + " 마감</span><span class=\"dot\"></span>"
-        : "";
-
       html +=
         '<button type="button" class="product-card" data-product-id="' + escapeHtml(p.id) + '">' +
           '<span class="card-thumb">' +
-            thumbMarkup(p.thumbnailUrl, emoji, p.name) +
-            '<span class="card-badges">' +
-              '<span class="badge badge-free">무료배송</span>' +
-            "</span>" +
+            thumbMarkup(p.thumbnailUrl, iconFor(p), p.name) +
           "</span>" +
           '<span class="card-body">' +
-            '<span class="card-name" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + "</span>" +
-            '<span class="card-origin">원산지 · ' + escapeHtml(p.origin || "국내산") + "</span>" +
+            '<span class="card-title">' +
+              '<span class="card-origin">' + escapeHtml(p.origin || "국내산") + '</span>' +
+              '<span class="card-sep" aria-hidden="true"> · </span>' +
+              '<span class="card-name" title="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + "</span>" +
+            "</span>" +
             cardWeightMarkup(p) +
             cardRatingMarkup(p.id) +
-            '<span class="card-meta">' + cutoff + '<span class="opt-count">옵션 ' +
-              Number(p.optionCount || (p.options || []).length) + "개</span></span>" +
             '<span class="card-price"><strong>' + won(p.minPrice) + "</strong><span>부터</span></span>" +
           "</span>" +
         "</button>";
@@ -982,7 +1005,6 @@
     state.qty = 1;
     state.activeOptionId = product.options[0] ? product.options[0].id : null;
 
-    var emoji = emojiFor(product);
     els.productModalTitle.textContent = product.name;
     els.productOrigin.textContent = "원산지 · " + (product.origin || "국내산");
 
@@ -1072,11 +1094,11 @@
 
   function renderGallery(product) {
     var images = galleryImages(product);
-    var emoji = emojiFor(product);
+    var iconName = iconFor(product);
     var index = Math.min(state.galleryIndex, Math.max(images.length - 1, 0));
 
     els.galleryMain.classList.remove("is-broken");
-    els.galleryFallback.textContent = emoji;
+    els.galleryFallback.innerHTML = iconSvg(iconName);
 
     if (!images.length) {
       els.galleryImage.removeAttribute("src");
@@ -1097,7 +1119,7 @@
         .map(function (url, i) {
           return (
             '<button type="button" class="gallery-thumb' + (i === index ? " is-active" : "") + '" data-index="' + i + '" aria-label="' + (i + 1) + '번째 사진 보기">' +
-              thumbMarkup(url, emoji, product.name + " 사진 " + (i + 1)) +
+              thumbMarkup(url, iconName, product.name + " 사진 " + (i + 1)) +
             "</button>"
           );
         })
@@ -1565,7 +1587,7 @@
         .map(function (r) {
           var mine = !!(state.user && r.user_id === state.user.id);
           var photos = reviewPhotoPaths(r);
-          var badges = photos.length ? '<span class="review-photo-badge">📷 포토 리뷰</span>' : "";
+          var badges = photos.length ? '<span class="review-photo-badge">' + iconSvg("camera") + " 포토 리뷰</span>" : "";
           var photoHtml = photos.length
             ? '<div class="review-item-photos">' + photos.map(function (path, index) {
                 var url = reviewPhotoUrl(path);
@@ -1787,7 +1809,7 @@
     if (!state.cart.length) {
       els.cartBody.innerHTML =
         '<div class="cart-empty">' +
-          '<div class="empty-emoji" aria-hidden="true">🧺</div>' +
+          '<div class="empty-emoji" aria-hidden="true">' + iconSvg("basket", "empty-icon") + "</div>" +
           "<p>장바구니가 비어 있습니다.<br>마음에 드는 과일을 담아 보세요.</p>" +
         "</div>";
       return;
@@ -1800,7 +1822,7 @@
         if (!product || !option) return "";
         return (
           '<div class="cart-item">' +
-            '<div class="cart-thumb">' + thumbMarkup(product.thumbnailUrl, emojiFor(product), product.name) + "</div>" +
+            '<div class="cart-thumb">' + thumbMarkup(product.thumbnailUrl, iconFor(product), product.name) + "</div>" +
             '<div class="cart-info">' +
               '<span class="cart-name">' + escapeHtml(product.name) + "</span>" +
               '<span class="cart-option">' + escapeHtml(option.name) + " · " + won(option.price) + "</span>" +
@@ -3276,7 +3298,7 @@
           '<a class="order-card-tracking-link" href="' + escapeHtml(trackUrl) + '"' +
           ' target="_blank" rel="noopener noreferrer"' +
           ' aria-label="' + escapeHtml(trackLabel + " 배송조회 · 새 창에서 열림") + '">' +
-          "🚚 " + escapeHtml(trackLabel) + " · 배송조회 ↗</a></p>";
+          iconSvg("truck", "tracking-icon") + " " + escapeHtml(trackLabel) + " · 배송조회 ↗</a></p>";
       }
       return (
         '<li class="order-card">' +
@@ -3467,7 +3489,7 @@
           ? '<a class="order-card-tracking-link" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' +
             escapeHtml(label + " 배송조회 · 새 창에서 열림") + '">배송조회 ↗</a>'
           : "";
-        return '<li><span class="order-detail-track-no">🚚 ' + escapeHtml(label) + '</span>' + link + '</li>';
+        return '<li><span class="order-detail-track-no">' + iconSvg("truck", "tracking-icon") + " " + escapeHtml(label) + '</span>' + link + '</li>';
       }).join("") + '</ul>';
     } else if (status === "shipped" || status === "delivered") {
       html += '<p class="order-detail-note">송장 정보를 준비 중입니다. 잠시 후 주문 내역에서 다시 확인해 주세요.</p>';
@@ -3884,7 +3906,7 @@
 
     if (/^(안녕|하이|hello|hi|반가)/i.test(q)) {
       return {
-        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·리뷰 쿠폰·출고 지연 보상을 안내해 드립니다.\n비회원 주문은 '비회원 주문조회'에서 주문번호·연락처·주문조회 비밀번호로 배송 상태·송장 확인과 결제 취소를 바로 할 수 있습니다.\n" + CS_HOURS_TEXT,
+        text: "안녕하세요! 오늘의과일 AI 고객센터입니다.\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송, 결제·환불, 쿠폰·리뷰 쿠폰·출고 지연 보상을 안내해 드립니다.\n비회원 주문은 '비회원 주문조회'에서 주문번호·연락처·주문조회 비밀번호로 배송 상태·송장 확인과 결제 취소를 바로 할 수 있습니다.\n" + CS_HOURS_TEXT,
         actions: [{ label: "비회원 주문조회", action: "guest" }]
       };
     }
@@ -4032,7 +4054,7 @@
           }
         } else if (trackNow) {
           trackText += "\n→ " + trackNow + "로 배송 중입니다. 도착까지 보통 1~2일이 걸리며 택배사 사정에 따라 달라질 수 있습니다.";
-          trackText += "\n→ 배송조회: 마이페이지 > 주문 내역에서 송장(🚚)을 누르면 배송조회 페이지가 새 창으로 열립니다.";
+          trackText += "\n→ 배송조회: 마이페이지 > 주문 내역에서 송장 번호(배송조회 링크)를 누르면 배송조회 페이지가 새 창으로 열립니다.";
         } else if (status === "pending_payment") {
           trackText += "\n→ 아직 결제대기 중인 주문입니다. 결제 또는 가상계좌 입금이 확인되면 결제완료로 바뀌고 출고 준비가 시작됩니다.";
         } else if (status === "shipped") {
@@ -4076,7 +4098,7 @@
     var role = msg && msg.role === "user" ? "user" : "bot";
     var text = escapeHtml((msg && msg.text) || "").replace(/\n/g, "<br>");
     var html = '<div class="cs-ai-msg is-' + role + '">';
-    if (role === "bot") html += '<span class="cs-ai-avatar" aria-hidden="true">🍊</span>';
+    if (role === "bot") html += '<span class="cs-ai-avatar" aria-hidden="true">' + iconSvg("fruit") + "</span>";
     html += '<div class="cs-ai-bubble"><p>' + text + "</p>";
     var actions = (msg && Array.isArray(msg.actions)) ? msg.actions : [];
     if (actions.length) {
@@ -4103,7 +4125,7 @@
     if (!state.csAiMessages || !state.csAiMessages.length) {
       state.csAiMessages = [{
         role: "bot",
-        text: "안녕하세요! 오늘의과일 AI 고객센터입니다. 🍊\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송을 24시간 안내해 드립니다.\n비회원 주문은 '비회원 주문조회'에서 주문번호·연락처·주문조회 비밀번호로 배송 상태·송장 확인과 결제 취소를 바로 할 수 있습니다.\n궁금한 점을 입력하시거나 아래 빠른 질문을 눌러 주세요.",
+        text: "안녕하세요! 오늘의과일 AI 고객센터입니다.\n주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송을 24시간 안내해 드립니다.\n비회원 주문은 '비회원 주문조회'에서 주문번호·연락처·주문조회 비밀번호로 배송 상태·송장 확인과 결제 취소를 바로 할 수 있습니다.\n궁금한 점을 입력하시거나 아래 빠른 질문을 눌러 주세요.",
         actions: [{ label: "비회원 주문조회", action: "guest" }]
       }];
     }
@@ -4192,7 +4214,7 @@
     var url = csPreviewUrl(file);
     preview.hidden = false;
     preview.innerHTML =
-      (url ? '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(slot.label) + ' 미리보기">' : '<span aria-hidden="true">🖼️</span>') +
+      (url ? '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(slot.label) + ' 미리보기">' : iconSvg("image")) +
       '<span class="cs-photo-preview-info">' +
         '<span class="cs-photo-preview-name">' + escapeHtml(file.name || slot.label) + "</span>" +
         '<span class="cs-photo-preview-size">' + escapeHtml(csFileSize(file.size)) + "</span>" +
@@ -5160,7 +5182,7 @@
       return (
         '<label class="pay-method">' +
           '<input type="radio" name="paymentMethod" value="' + escapeHtml(opt.key) + '"' + (checked ? " checked" : "") + ">" +
-          '<span class="pay-method-emoji" aria-hidden="true">' + opt.emoji + "</span>" +
+          '<span class="pay-method-icon" aria-hidden="true">' + iconSvg(opt.icon) + "</span>" +
           '<span class="pay-method-text"><strong>' + escapeHtml(opt.label) + "</strong><small>" + escapeHtml(opt.desc) + "</small></span>" +
         "</label>"
       );
