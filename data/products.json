@@ -1,6 +1,6 @@
 {
  "storeName": "오늘의과일",
- "generatedAt": "2026-12-30T12:59:47+09:00",
+ "generatedAt": "2026-12-31T17:35:07+09:00",
  "currency": "KRW",
  "shippingPolicy": "전 상품 기본 무료배송 (제주·도서산간 일부 배송 불가·추가배송비 별도 고지)",
  "paymentMethod": "토스페이먼츠 (카드·간편결제·가상계좌)",
@@ -44,7 +44,7 @@
    "key": "seasonal",
    "label": "감·밤·건과",
    "emoji": "🌰",
-   "count": 5
+   "count": 6
   },
   {
    "key": "other",
@@ -53,7 +53,7 @@
    "count": 1
   }
  ],
- "productCount": 31,
+ "productCount": 32,
  "products": [
   {
    "id": "01M9HFT6MNRHGX4KGKTC2RV0Q6",
@@ -1864,6 +1864,184 @@
    "minPrice": 14400,
    "maxPrice": 32800,
    "optionCount": 4
+  },
+  {
+   "id": "01M0H8HT0TF3A7HFB56Q9GFRVY",
+   "name": "곶감 선물세트",
+   "prefixName": "🎁",
+   "origin": "국내산",
+   "category": "seasonal",
+   "categoryLabel": "감·밤·건과",
+   "thumbnailUrl": "https://d1zf6qsumocvao.cloudfront.net/images/product/01M0PWRDN1243BC5R1VB1M6XX4.webp",
+   "detailImageUrls": [
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M0PWNWD23VNYCRYYS4AE5QGY.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M0PWPH9NEDWAR3MD8H42FZ1M.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M0PWQ1AFWDME1G9ZPYWBGXVS.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M0PWQG7B1KA9F9FFF1P49YPB.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M0HKG4JD19MQC122A9N08X5V.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M0HKGHJCRMP71BNP4Y7VYBHB.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M0746HY0RXZYJ7AC64EYH77G.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M074SAJSQFJ68FN09JNP6GGF.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M07483PXVR2N8TEKZHE7PEAA.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M074SQNKXV4X8B4AZ4VBEANW.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M0748MSSXKD2WVNX22V9AGXV.webp",
+    "https://d1zf6qsumocvao.cloudfront.net/images/editor/01M8XG9BK11X491FQD3DPKK5AM.png"
+   ],
+   "orderCutoffTime": "09:00",
+   "allowsDesiredShippingDate": false,
+   "jejuShippable": true,
+   "jejuExtraShippingFee": 3000,
+   "remoteShippable": true,
+   "remoteExtraShippingFee": 7000,
+   "options": [
+    {
+     "id": "01M0H8HT27APHK24JK916WN21F",
+     "name": "곶감 반건시 실속 20입",
+     "prefixName": "[21호] (개당 35g 내외)",
+     "price": 17400
+    },
+    {
+     "id": "01M0H8HT286SQSN1RH4AWDW2YT",
+     "name": "곶감 호두말이 20입",
+     "prefixName": "[23호] (총중량 330g 내외)",
+     "price": 22600
+    },
+    {
+     "id": "01M0H8HT25AC61YKWXJWHKBG1S",
+     "name": "곶감 반건시 소 15입",
+     "prefixName": "[1호] (개당 50g~60g 내외)",
+     "price": 23200
+    },
+    {
+     "id": "01M0H8HT27FT6YH80M8612K7KZ",
+     "name": "곶감 반건시 실속 30입",
+     "prefixName": "[22호] (개당 35g 내외)",
+     "price": 23200
+    },
+    {
+     "id": "01M0H8HT266ND2PTBDCX8R7M8S",
+     "name": "곶감 반건시 중 15입",
+     "prefixName": "[2호] (개당 60g~70g 내외)",
+     "price": 25500
+    },
+    {
+     "id": "01M0H8HT26WHXS4W9Y95MC63XJ",
+     "name": "곶감 반건시 소 18입",
+     "prefixName": "[4호] (개당 50g~60g 내외)",
+     "price": 26100
+    },
+    {
+     "id": "01M0H8HT26TDJ82DBARK3JDHQ6",
+     "name": "곶감 반건시 대 15입",
+     "prefixName": "[3호] (개당 70g~80g 내외)",
+     "price": 27200
+    },
+    {
+     "id": "01M0H8HT26W5PKVJZSBFAZ9XFM",
+     "name": "곶감 반건시 중 18입",
+     "prefixName": "[5호] (개당 60g~70g 내외)",
+     "price": 28400
+    },
+    {
+     "id": "01M0H8HT284E20K5PKJZA04N1R",
+     "name": "곶감 호두말이 30입",
+     "prefixName": "[24호] (총중량 450g 내외)",
+     "price": 30100
+    },
+    {
+     "id": "01M0H8HT26F2SNMKJZ0R9XJ3C0",
+     "name": "곶감 반건시 대 18입",
+     "prefixName": "[6호] (개당 70g~80g 내외)",
+     "price": 31300
+    },
+    {
+     "id": "01M0H8HT26M36JTBV1BV5F4T7Z",
+     "name": "곶감 반건시 소 24입",
+     "prefixName": "[7호] (개당 50g~60g 내외)",
+     "price": 31300
+    },
+    {
+     "id": "01M0H8HT26K0QHT2AQH0XQ1VTT",
+     "name": "곶감 반건시 중 24입",
+     "prefixName": "[8호] (개당 60g~70g 내외)",
+     "price": 34200
+    },
+    {
+     "id": "01M8XGA10CJPN8CHANDSPCW41W",
+     "name": "곶감 반건시 프리미엄 28입",
+     "prefixName": "[26호] (개당 60g 내외)",
+     "price": 34200
+    },
+    {
+     "id": "01M0H8HT268QQ7YVSCAJZSEA5P",
+     "name": "곶감 반건시 대 24입",
+     "prefixName": "[9호] (개당 70g~80g 내외)",
+     "price": 39400
+    },
+    {
+     "id": "01M0H8HT26AGQV3HMHG7QD9MDM",
+     "name": "곶감 반건시 소 15입 1+1",
+     "prefixName": "[11호] (개당 50g~60g 내외)",
+     "price": 43400
+    },
+    {
+     "id": "01M0H8HT28N1R57ZBK6FF8YQAV",
+     "name": "대봉곶감 반건시 24입",
+     "prefixName": "[25호] (개당 75g 내외)",
+     "price": 46300
+    },
+    {
+     "id": "01M0H8HT27G5B89HYYEGJSF4Z6",
+     "name": "곶감 반건시 소 18입 1+1",
+     "prefixName": "[14호] (개당 50g~60g 내외)",
+     "price": 47400
+    },
+    {
+     "id": "01M0H8HT26FM5MXDMBJWS72M03",
+     "name": "곶감 반건시 중 15입 1+1",
+     "prefixName": "[12호] (개당 60g~70g 내외)",
+     "price": 48000
+    },
+    {
+     "id": "01M0H8HT27HHM5QJKFXDADCBHR",
+     "name": "곶감 반건시 대 15입 1+1",
+     "prefixName": "[13호] (개당 70g~80g 내외)",
+     "price": 51500
+    },
+    {
+     "id": "01M0H8HT271KHX9EYHSP4WEG2Y",
+     "name": "곶감 반건시 중 18입 1+1",
+     "prefixName": "[15호] (개당 60g~70g 내외)",
+     "price": 52100
+    },
+    {
+     "id": "01M0H8HT2724ZEFN27Z76128AF",
+     "name": "곶감 반건시 대 18입 1+1",
+     "prefixName": "[16호] (개당 70g~80g 내외)",
+     "price": 57900
+    },
+    {
+     "id": "01M0H8HT27SFJWNCMG9A3P0ZYM",
+     "name": "곶감 반건시 소 24입 1+1",
+     "prefixName": "[17호] (개당 50g~60g 내외)",
+     "price": 57900
+    },
+    {
+     "id": "01M0H8HT272CCR4F2H6Y9SNE14",
+     "name": "곶감 반건시 중 24입 1+1",
+     "prefixName": "[18호] (개당 60g~70g 내외)",
+     "price": 62500
+    },
+    {
+     "id": "01M0H8HT27PD81P7P55G3S0CZ6",
+     "name": "곶감 반건시 대 24입 1+1",
+     "prefixName": "[19호] (개당 70g~80g 내외)",
+     "price": 70000
+    }
+   ],
+   "minPrice": 17400,
+   "maxPrice": 70000,
+   "optionCount": 24
   },
   {
    "id": "01M2SR2MZB67Q98AXB4F2VHMH3",
