@@ -2449,6 +2449,93 @@
 
   function MODE_HAS_AUTH() { return MEMBER_MODE && !!sb; }
 
+  /* ------------------------------------------------------------------ */
+  /* 회원 탈퇴 후 30일 재가입 제한 — 가입·Google 신규 로그인 전에 서버 확인    */
+  /*   * 서버(POST /api/auth/check-rejoin)가 이메일을 SHA-256 해시로 바꿔      */
+  /*     탈퇴 후 30일 차단 기록(withdrawn_blocks)을 조회한다.                  */
+  /*   * 이메일 원문은 응답·저장에 쓰지 않으며, 확인 실패(네트워크·서버 오류)는   */
+  /*     정상 가입을 막지 않도록 통과(fail-open)로 처리한다.                    */
+  /* ------------------------------------------------------------------ */
+  var REJOIN_BLOCK_DAYS = 30;
+  var REJOIN_CHECK_PATH = "/api/auth/check-rejoin";
+  var OAUTH_NEW_ACCOUNT_MAX_AGE_MS = 10 * 60 * 1000;
+
+  function rejoinImmediate(value) {
+    return {
+      then: function (onOk) { return onOk ? onOk(value) : rejoinImmediate(value); },
+      catch: function () { return rejoinImmediate(value); }
+    };
+  }
+
+  function rejoinBlockedMessage(retryAfterDate) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(retryAfterDate || ""));
+    var when = m ? " (" + Number(m[1]) + "년 " + Number(m[2]) + "월 " + Number(m[3]) + "일 이후 가능)" : "";
+    return "회원 탈퇴 후 " + REJOIN_BLOCK_DAYS + "일 이내에는 동일 이메일로 재가입할 수 없습니다." + when;
+  }
+
+  function checkRejoinBlocked(email) {
+    var addr = String(email || "").trim();
+    if (!addr || !CONFIG.apiBaseUrl) return rejoinImmediate({ blocked: false });
+    try {
+      return fetch(apiUrl(REJOIN_CHECK_PATH), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: addr }),
+        credentials: "omit"
+      }).then(function (res) {
+        if (!res || !res.ok) return { blocked: false };
+        return res.json();
+      }).then(function (data) {
+        if (!data || data.blocked !== true) return { blocked: false };
+        return { blocked: true, blockedUntil: String(data.blockedUntil || ""), retryAfterDate: String(data.retryAfterDate || "") };
+      }).catch(function () { return { blocked: false }; });
+    } catch (err) {
+      return rejoinImmediate({ blocked: false });
+    }
+  }
+
+  function isFreshOAuthAccount(user) {
+    if (!user || !user.created_at) return false;
+    var created = Date.parse(String(user.created_at));
+    if (isNaN(created)) return false;
+    var age = Date.now() - created;
+    return age >= -60000 && age <= OAUTH_NEW_ACCOUNT_MAX_AGE_MS;
+  }
+
+  function openRejoinBlockedModal(message) {
+    if (!els.rejoinBlockedModal) return;
+    if (els.rejoinBlockedMessage) els.rejoinBlockedMessage.textContent = message;
+    openModal(els.rejoinBlockedModal);
+  }
+
+  // Google OAuth 로 방금 만들어진 계정이 탈퇴 후 30일 차단 이메일과 같으면
+  // 안내 모달을 띄우고, 방금 생성된 계정·첫 가입 쿠폰을 정리한 뒤 로그아웃한다.
+  // (차단 기록은 유지 — delete_my_account upsert 도 greatest 로 만료 시각을 늘리지 않는다.)
+  function handleBlockedOAuthRejoin(info) {
+    var message = rejoinBlockedMessage(info && info.retryAfterDate);
+    openRejoinBlockedModal(message);
+    toast(message);
+    var finish = function () {
+      state.pendingOAuthWelcome = false;
+      state.user = null;
+      state.profile = null;
+      syncAuthUi();
+      setReviewFormState();
+    };
+    var signOutNow = function () {
+      if (sb && sb.auth && typeof sb.auth.signOut === "function") {
+        try { sb.auth.signOut().then(finish, finish); } catch (err) { finish(); }
+      } else {
+        finish();
+      }
+    };
+    try {
+      sb.rpc("delete_my_account").then(signOutNow, signOutNow);
+    } catch (err) {
+      signOutNow();
+    }
+  }
+
   function submitAuth(event) {
     if (event) event.preventDefault();
     if (els.authError) els.authError.textContent = "";
@@ -2594,10 +2681,25 @@
         marketing_agreed: marketingAgreed
       };
       if (referralCode) metaData.referral_code = referralCode;
-      var request = isSignup
-        ? sb.auth.signUp({ email: email, password: password, options: { data: metaData } })
-        : sb.auth.signInWithPassword({ email: email, password: password });
-      request.then(finishSubmit);
+      if (!isSignup) {
+        sb.auth.signInWithPassword({ email: email, password: password }).then(finishSubmit);
+        return;
+      }
+      var startSignUp = function () {
+        sb.auth.signUp({ email: email, password: password, options: { data: metaData } }).then(finishSubmit);
+      };
+      // 회원가입(signUp) 호출 직전 — 탈퇴 후 30일 동일 이메일 재가입 제한을 확인한다.
+      checkRejoinBlocked(email).then(function (info) {
+        if (info && info.blocked) {
+          if (els.authSubmitBtn) {
+            els.authSubmitBtn.disabled = false;
+            els.authSubmitBtn.textContent = "가입하기";
+          }
+          setAuthError(rejoinBlockedMessage(info.retryAfterDate));
+          return;
+        }
+        startSignUp();
+      });
     };
 
     if (isSignup && referralCode) {
@@ -3096,6 +3198,15 @@
       if (isEmailSignup) {
         applyUser(signedInUser);
         openEmailReturnModal("verified", { email: signedInUser.email || "" });
+        return;
+      }
+      // Google OAuth 콜백: 방금 생성된 신규 계정이면 탈퇴 후 30일 재가입 제한을 먼저 확인한다.
+      if (isFreshOAuthAccount(signedInUser) && signedInUser.email) {
+        checkRejoinBlocked(signedInUser.email).then(function (info) {
+          if (info && info.blocked) { handleBlockedOAuthRejoin(info); return; }
+          state.pendingOAuthWelcome = true;
+          applyUser(signedInUser);
+        });
         return;
       }
       // Google OAuth 콜백: 프로필을 불러와 관리자면 대시보드 자동 진입, 신규면 누락 정보 안내
@@ -7965,6 +8076,7 @@
       else if (which === "resetpw") closeModal(els.resetPasswordModal);
       else if (which === "emailreturn") closeModal(els.emailReturnModal);
       else if (which === "signupverify") closeModal(els.signupVerifyModal);
+      else if (which === "rejoinblocked") closeModal(els.rejoinBlockedModal);
       else if (which === "reviewphoto") closeModal(els.reviewPhotoModal);
       else if (which === "notice") {
         closeModal(els.noticeModal);
@@ -8613,6 +8725,7 @@
       "resetPasswordModal", "resetPasswordForm", "resetNewPassword", "resetNewPasswordConfirm", "resetPasswordError", "resetPasswordStatus", "resetPasswordSubmitBtn",
       "emailReturnModal", "emailReturnMark", "emailReturnTitle", "emailReturnMessage", "emailReturnCountdown", "emailVerifiedActions", "emailVerifiedHomeBtn", "emailVerifiedLoginBtn", "emailResendForm", "emailResendInput", "emailResendError", "emailResendStatus", "emailResendBtn",
       "signupVerifyModal", "signupVerifyMark", "signupVerifyTitle", "signupVerifyEmail", "signupVerifyMessage", "signupVerifyError", "signupVerifyStatus", "signupVerifyResendBtn", "signupVerifyConfirmBtn",
+      "rejoinBlockedModal", "rejoinBlockedMessage", "rejoinBlockedConfirmBtn",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote", "authPostalHint",
       "authAgreeFields", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",

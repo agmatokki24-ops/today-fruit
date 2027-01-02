@@ -38,12 +38,12 @@
   <!-- 한글 웹폰트는 Pretendard 하나만 사용하고, 렌더를 막지 않도록 비동기로 불러온다 -->
   <link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
-  <link rel="stylesheet" href="styles.css?v=202701021840">
+  <link rel="stylesheet" href="styles.css?v=202701021945">
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 다음 우편번호(postcode.v2.js) · 토스페이먼츠 SDK 는 필요할 때(app.js) 동적으로 불러온다 -->
-  <script src="config.js?v=202701021840" defer></script>
-  <script src="app.js?v=202701021840" defer></script>
+  <script src="config.js?v=202701021945" defer></script>
+  <script src="app.js?v=202701021945" defer></script>
   <!-- 방문 행동 분석: Microsoft Clarity — 초기 렌더·INP 방해를 줄이기 위해 load + idle 뒤에 지연 삽입 -->
   <script type="text/javascript">
     (function () {
@@ -955,6 +955,19 @@
     </div>
   </div>
 
+  <!-- 회원 탈퇴 후 30일 재가입 제한 안내 (Google OAuth 신규 계정 콜백) -->
+  <div class="modal" id="rejoinBlockedModal" role="dialog" aria-modal="true" aria-labelledby="rejoinBlockedTitle" hidden>
+    <div class="modal-backdrop" data-close="rejoinblocked"></div>
+    <div class="modal-panel auth-panel email-return-panel" role="document">
+      <div class="email-return-mark is-error" aria-hidden="true">!</div>
+      <h2 id="rejoinBlockedTitle">재가입 제한 안내</h2>
+      <p class="forgot-desc" id="rejoinBlockedMessage">회원 탈퇴 후 30일 이내에는 동일 이메일로 재가입할 수 없습니다.</p>
+      <div class="signup-verify-actions">
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="rejoinBlockedConfirmBtn" data-close="rejoinblocked">확인</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 회원가입 직후 이메일 인증 안내 팝업 — [확인]·[×] 로만 닫힌다(배경 클릭·ESC·자동 닫힘 없음) -->
   <div class="modal" id="signupVerifyModal" role="dialog" aria-modal="true" aria-labelledby="signupVerifyTitle" hidden>
     <div class="modal-backdrop"></div>
@@ -1125,11 +1138,11 @@
 
       <section class="mypage-section mypage-danger">
         <h3>회원 탈퇴</h3>
-        <p class="mypage-danger-desc">탈퇴하면 회원 정보(이름·닉네임·연락처), 저장된 배송지, 고객문의 내역이 즉시 삭제되며 되돌릴 수 없습니다. 법령상 보관이 필요한 주문·결제 기록은 개인 식별 정보와 분리해 보관됩니다.</p>
+        <p class="mypage-danger-desc">탈퇴하면 회원 정보(이름·닉네임·연락처), 저장된 배송지, 고객문의 내역이 즉시 삭제되며 되돌릴 수 없습니다. 법령상 보관이 필요한 주문·결제 기록은 개인 식별 정보와 분리해 보관됩니다. 탈퇴 후 30일 이내에는 동일 이메일로 재가입할 수 없습니다.</p>
         <button type="button" class="btn btn-danger-outline btn-compact" id="withdrawBtn">회원 탈퇴</button>
         <div class="withdraw-confirm" id="withdrawConfirmBox" hidden>
           <p><strong>정말 회원 탈퇴하시겠어요?</strong></p>
-          <p>탈퇴 즉시 회원 정보와 저장된 배송지, 고객문의 내역이 삭제되고 복구할 수 없습니다. 같은 이메일로 다시 가입할 수는 있지만 이전 주문·문의·배송지는 이어지지 않습니다.</p>
+          <p>탈퇴 즉시 회원 정보와 저장된 배송지, 고객문의 내역이 삭제되고 복구할 수 없습니다. 탈퇴 후 30일 이내에는 동일 이메일로 재가입할 수 없습니다. 30일이 지나면 같은 이메일로 다시 가입할 수 있지만 이전 주문·문의·배송지는 이어지지 않습니다.</p>
           <label class="agree withdraw-agree">
             <input type="checkbox" id="withdrawAgree">
             <span>위 내용을 확인했으며 회원 탈퇴에 동의합니다.</span>
@@ -1513,6 +1526,7 @@
           <p>회사는 고객 문의를 위해 AI 고객센터와 1:1 고객문의를 운영합니다. 고객센터 운영: 평일 10:00~18:00 (점심 12:00~13:00 · 주말·공휴일 휴무) · AI 고객센터 24시간 접수. AI 고객센터는 주문·배송 조회, 주문 취소, 교환·반품, 제주·도서산간 배송을 24시간 안내하며, 개별 처리(취소 확정·환불)는 1:1 고객문의 접수 후 담당자가 확인합니다.</p>
           <h3>제13조 (회원 탈퇴)</h3>
           <p>회원은 마이페이지의 '회원 탈퇴' 기능으로 언제든지 탈퇴할 수 있습니다. 탈퇴 즉시 회원 정보(이름·닉네임·연락처·이메일), 저장된 배송지, 리뷰, 고객문의 내용이 삭제되고 고객문의에 첨부한 사진도 파기됩니다. 법령상 보관이 필요한 주문·결제 기록은 이름·연락처·우편번호·주소·요청사항을 마스킹(비식별화)하여 개인을 식별할 수 없는 상태로 보관합니다. 탈퇴 후에도 완료되지 않은 주문·환불 절차는 관련 법령과 제8조에 따라 처리됩니다.</p>
+          <p>어뷰징(부정 이용)·중복 쿠폰 발급 방지를 위해 회원 탈퇴 후 30일 이내에는 동일한 이메일 주소로 재가입할 수 없습니다. 30일이 지나면 같은 이메일 주소로 다시 가입할 수 있으며, 이전 주문·문의·배송지 정보는 이어지지 않습니다.</p>
           <h3>사업자 정보</h3>
           <p>상호 악마토끼 · 대표 이규찬 · 사업자등록번호 560-02-03968 · 통신판매업 신고번호 2026-용인수지-2976 · 사업장 주소 경기도 용인시 수지구 용구대로2790번길 7, 302동 S417호 · 고객문의 agmatokki24@gmail.com · 070-8098-2442</p>
         </article>
@@ -1567,6 +1581,7 @@
           <p>이용자는 언제든지 자신의 개인정보를 조회·수정하거나 처리 정지·이전 거부를 요청할 수 있습니다. 마이페이지에서 이름·닉네임·연락처·배송지를 직접 수정할 수 있고, 마이페이지 맨 아래의 '회원 탈퇴' 버튼으로 회원 정보·저장된 배송지·리뷰·고객문의 내역과 첨부 사진을 직접 삭제(탈퇴)할 수 있습니다. 그 밖의 삭제·정지가 필요한 경우 고객문의 또는 이메일로 요청하면 지체 없이 처리합니다.</p>
           <h3>8. 개인정보의 파기</h3>
           <p>보유 기간이 지나거나 처리 목적이 달성되면 해당 개인정보를 지체 없이 파기합니다. 전자적 파일은 복구할 수 없는 방법으로 삭제하고, 종이 문서는 분쇄합니다. 회원 탈퇴 시 주문 기록의 개인 식별 정보는 마스킹(비식별화)하고, 고객문의 사진 저장소(cs-photos)의 객체는 탈퇴 즉시 삭제합니다.</p>
+          <p>어뷰징·중복 쿠폰 발급 방지를 위해 회원 탈퇴 시 탈퇴한 이메일 주소를 복구할 수 없는 단방향 해시(SHA-256) 값으로 변환하여 탈퇴일부터 30일간 보관한 뒤 파기하며, 이메일 주소 원문(평문)은 보관하지 않습니다. 30일이 지나면 동일한 이메일 주소로 다시 가입할 수 있습니다.</p>
           <h3>9. 개인정보의 안전성 확보조치</h3>
           <ul>
             <li>암호화: 사이트 전 구간 HTTPS(TLS) 암호화, 비밀번호는 복호화할 수 없는 형태로 저장(Supabase Auth), 결제 정보는 토스페이먼츠가 처리하며 카드번호 전체를 저장하지 않습니다.</li>
