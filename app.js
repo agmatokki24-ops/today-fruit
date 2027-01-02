@@ -245,7 +245,16 @@
     guestLookupBusy: false,
     guestCancelling: false,
     guestLookupOrder: null,
-    guestLookupCreds: null
+    guestLookupCreds: null,
+    // 주문서 · 가입 폼 재확인 상태(예시 우편번호 12345 · 주문자 정보와 동일)
+    sameAsGuest: false,
+    postalExampleAcknowledged: false,
+    authPostalExampleAcknowledged: false,
+    addressPostalExampleAcknowledged: false,
+    // 이메일 인증 / OAuth 복귀 처리
+    emailReturnVerified: false,
+    emailReturnEmail: "",
+    pendingOAuthWelcome: false
   };
 
   var sb = null;
@@ -254,6 +263,8 @@
   var modalFocusStack = [];
   var lastFocused = null;
   var toastTimer = null;
+  var searchRenderTimer = null;
+  var POSTAL_EXAMPLE = "12345";
 
   /* ------------------------------------------------------------------ */
   /* 유틸                                                                */
@@ -387,7 +398,113 @@
     else toast("복사가 차단되었습니다. 내용을 길게 눌러 직접 복사해 주세요.");
   }
 
-  // 사진 지연 로딩 — 첫 화면에 바로 보이는 카드(초기 4~6개)만 eager 로 불러오고
+  /* ------------------------------------------------------------------ */
+  /* 3rd-party SDK 지연 로더 (다음 우편번호 · 토스페이먼츠)                */
+  /*   <head> 에서 즉시 불러오지 않고 필요할 때만 한 번 불러와 캐시한다.     */
+  /* ------------------------------------------------------------------ */
+
+  var SDK_URLS = {
+    postcode: "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js",
+    toss: "https://js.tosspayments.com/v2/standard"
+  };
+  var sdkLoaders = {};
+
+  function settleSdk(key, ok) {
+    var loader = sdkLoaders[key];
+    if (!loader || loader.status === "loaded" || loader.status === "failed") return;
+    loader.status = ok ? "loaded" : "failed";
+    var waiters = loader.waiters;
+    loader.waiters = [];
+    waiters.forEach(function (waiter) {
+      try {
+        if (ok) { if (waiter.ok) waiter.ok(true); }
+        else if (waiter.err) waiter.err(new Error("SDK load failed: " + key));
+        else if (waiter.ok) waiter.ok(false);
+      } catch (err) { /* 콜백 오류는 무시 */ }
+    });
+  }
+
+  function startSdkLoad(key, url, isReady) {
+    var loader = sdkLoaders[key];
+    if (!loader) return;
+    loader.status = "loading";
+    if (isReady && isReady()) { settleSdk(key, true); return; }
+    var script = null;
+    try { script = document.createElement("script"); } catch (err) { script = null; }
+    if (!script) { settleSdk(key, false); return; }
+    script.src = url;
+    script.async = true;
+    if (script.setAttribute) script.setAttribute("data-sdk", key);
+    var settled = false;
+    script.onload = function () {
+      if (settled) return;
+      settled = true;
+      settleSdk(key, isReady ? !!isReady() : true);
+    };
+    script.onerror = function () {
+      if (settled) return;
+      settled = true;
+      settleSdk(key, false);
+    };
+    var parent = document.head || (document.getElementsByTagName ? document.getElementsByTagName("head")[0] : null) || document.body;
+    if (!parent || !parent.appendChild) { settleSdk(key, false); return; }
+    try { parent.appendChild(script); } catch (err) { settleSdk(key, false); }
+  }
+
+  function loadSdkOnce(key, url, isReady) {
+    if (!sdkLoaders[key]) sdkLoaders[key] = { status: "idle", waiters: [] };
+    var loader = sdkLoaders[key];
+    if (loader.status === "idle") {
+      if (isReady && isReady()) loader.status = "loaded";
+      else startSdkLoad(key, url, isReady);
+    }
+    var thenable = {
+      then: function (onOk, onErr) {
+        if (loader.status === "loaded") {
+          if (onOk) { try { onOk(true); } catch (err) { if (onErr) onErr(err); } }
+        } else if (loader.status === "failed") {
+          if (onErr) onErr(new Error("SDK load failed: " + key));
+          else if (onOk) onOk(false);
+        } else {
+          loader.waiters.push({ ok: onOk, err: onErr });
+        }
+        return thenable;
+      },
+      catch: function (onErr) { return thenable.then(null, onErr); }
+    };
+    return thenable;
+  }
+
+  function loadPostcodeSdk() {
+    return loadSdkOnce("postcode", SDK_URLS.postcode, function () {
+      return !!(window.daum && window.daum.Postcode);
+    });
+  }
+
+  function loadTossSdk() {
+    return loadSdkOnce("toss", SDK_URLS.toss, function () {
+      return typeof window.TossPayments === "function";
+    });
+  }
+
+  /* 모바일 터치 화면인지 판별 — 주문서를 열 때 자동 포커스로 소프트 키보드가  */
+  /* 화면을 가리지 않도록 소프트 키보드가 있는 기기에서는 자동 포커스를 생략한다. */
+  function isMobileTouchDevice() {
+    if (typeof navigator !== "undefined" && Number(navigator.maxTouchPoints || 0) > 0) return true;
+    if (typeof window !== "undefined" && "ontouchstart" in window) return true;
+    try {
+      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return true;
+    } catch (err) { /* 무시 */ }
+    return false;
+  }
+
+  function updatePostalExampleHint(inputEl, hintEl) {
+    if (!inputEl || !hintEl) return;
+    var value = String(inputEl.value || "").replace(/[^0-9]/g, "");
+    hintEl.hidden = value !== POSTAL_EXAMPLE;
+  }
+
+  // 사진 지연 로딩 — 첫 화면에 바로 보이는 카드 2개만 eager 로 불러오고
   // 나머지는 loading="lazy"·decoding="async" 로 초기 LCP·대역폭을 줄인다.
   function thumbMarkup(url, iconName, alt, eager, highPriority) {
     var loading = eager ? ' loading="eager"' : ' loading="lazy"';
@@ -847,6 +964,7 @@
       .catch(function (err) {
         els.loadingState.hidden = true;
         els.productGrid.innerHTML = "";
+        if (els.featuredSection) els.featuredSection.hidden = true;
         els.loadError.hidden = false;
         els.catalogSub.textContent = "상품 정보를 불러오지 못했습니다.";
         if (window.location && window.location.protocol === "file:") {
@@ -869,7 +987,7 @@
     if (queryParam("payment")) return true;
     if (queryParam("reset")) return true;
     if (/(^|[?&])(code|type|error|error_code|error_description|access_token|refresh_token)=/i.test(search)) return true;
-    if (/(^|[#&])(access_token|refresh_token|provider_token|error_description|type)=/i.test(hash)) return true;
+    if (/(^|[#&])(access_token|refresh_token|provider_token|provider_refresh_token|error|error_code|error_description|type)=/i.test(hash)) return true;
     return false;
   }
 
@@ -1015,8 +1133,8 @@
     "01MA0QNWMFX79PNQGN385B9MTD", // 윈터프린스
     "01MA48YWQV4MWQ6EJSW5TETQ8D"  // 착한 과일 선물세트
   ];
-  var GRID_EAGER_COUNT = 6;      // 카탈로그 카드: 초기 6개만 eager, 나머지 lazy
-  var FEATURED_EAGER_COUNT = 4;  // 영상 속 오늘의 과일: 초기 4개만 eager
+  var GRID_EAGER_COUNT = 2;      // 카탈로그 카드: 첫 화면 위쪽 2개만 eager + fetchpriority=high, 나머지 lazy
+  var FEATURED_EAGER_COUNT = 2;  // 영상 속 오늘의 과일: 첫 2개만 eager + fetchpriority=high
   var GRID_SKELETON_COUNT = 8;   // 상품 불러오는 동안 자리 잡기용 스켈레톤 카드
 
   function featuredProducts() {
@@ -1042,7 +1160,7 @@
         '<button type="button" class="product-card featured-card" role="listitem" data-product-id="' + escapeHtml(p.id) + '">' +
           '<span class="card-thumb">' +
             '<span class="featured-tag">릴스 소개</span>' +
-            thumbMarkup(p.thumbnailUrl, iconFor(p), p.name, index < FEATURED_EAGER_COUNT, false) +
+            thumbMarkup(p.thumbnailUrl, iconFor(p), p.name, index < FEATURED_EAGER_COUNT, index < FEATURED_EAGER_COUNT) +
           "</span>" +
           '<span class="card-body">' +
             '<span class="card-title">' +
@@ -1067,8 +1185,9 @@
         '<div class="product-card skeleton-card" aria-hidden="true">' +
           '<span class="card-thumb skeleton-thumb"></span>' +
           '<span class="card-body">' +
-            '<span class="skeleton-line"></span>' +
-            '<span class="skeleton-line short"></span>' +
+            '<span class="skeleton-line skeleton-title"></span>' +
+            '<span class="skeleton-line skeleton-sub"></span>' +
+            '<span class="skeleton-line skeleton-price"></span>' +
           "</span>" +
         "</div>";
     }
@@ -1109,7 +1228,7 @@
       html +=
         '<button type="button" class="product-card" data-product-id="' + escapeHtml(p.id) + '">' +
           '<span class="card-thumb">' +
-            thumbMarkup(p.thumbnailUrl, iconFor(p), p.name, eager, index === 0) +
+            thumbMarkup(p.thumbnailUrl, iconFor(p), p.name, eager, eager) +
           "</span>" +
           '<span class="card-body">' +
             '<span class="card-title">' +
@@ -2299,6 +2418,7 @@
     if (els.authPassword) els.authPassword.setAttribute("autocomplete", isSignup ? "new-password" : "current-password");
     hideAuthVerifyBox();
     if (els.authError) els.authError.textContent = "";
+    if (isSignup) loadPostcodeSdk();
   }
 
   function openAuth(mode, afterAuth) {
@@ -2308,8 +2428,22 @@
     if (els.authNotice) els.authNotice.hidden = MODE_HAS_AUTH();
     if (els.authForm) els.authForm.hidden = !MODE_HAS_AUTH();
     if (els.authGuestLookupBtn) els.authGuestLookupBtn.hidden = !(MEMBER_MODE && PAY_MODE);
+    if (els.authOAuthBox) els.authOAuthBox.hidden = !MODE_HAS_AUTH();
     openModal(els.authModal);
     if (MEMBER_MODE && els.authEmail) els.authEmail.focus({ preventScroll: true });
+  }
+
+  function startGoogleLogin() {
+    if (!MODE_HAS_AUTH()) { toast("회원 기능이 아직 설정되지 않았습니다."); return; }
+    var origin = String((window.location && window.location.origin) || "");
+    var redirectTo = origin + "/";
+    try {
+      sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo } }).then(function (res) {
+        if (res && res.error) setAuthError(authErrorMessage(res.error));
+      });
+    } catch (err) {
+      setAuthError(authErrorMessage(err));
+    }
   }
 
   function MODE_HAS_AUTH() { return MEMBER_MODE && !!sb; }
@@ -2374,6 +2508,15 @@
         return;
       }
       if (!/^\d{5}$/.test(postal)) { setAuthError("우편번호 5자리를 입력해 주세요."); return; }
+      if (postal === POSTAL_EXAMPLE) {
+        if (!state.authPostalExampleAcknowledged) {
+          state.authPostalExampleAcknowledged = true;
+          setAuthError("우편번호가 예시값(12345)으로 입력되어 있어요. 실제 우편번호가 맞으면 한 번 더 가입하기를 눌러 주세요.");
+          return;
+        }
+      } else {
+        state.authPostalExampleAcknowledged = false;
+      }
       if (address.length < 5) { setAuthError("주소를 입력해 주세요."); return; }
       if (!els.authAgreeTerms || !els.authAgreeTerms.checked) { setAuthError("만 14세 이상 및 이용약관에 동의해 주세요."); return; }
       if (!els.authAgreePrivacy || !els.authAgreePrivacy.checked) { setAuthError("개인정보 수집·이용에 동의해 주세요."); return; }
@@ -2534,6 +2677,7 @@
     if (els.forgotSubmitBtn) { els.forgotSubmitBtn.disabled = false; els.forgotSubmitBtn.textContent = "재설정 메일 받기"; }
     if (els.authForm) els.authForm.hidden = true;
     if (els.authTabs) els.authTabs.hidden = true;
+    if (els.authOAuthBox) els.authOAuthBox.hidden = true;
     if (els.authNotice) els.authNotice.hidden = true;
     if (els.authForgotPanel) els.authForgotPanel.hidden = false;
     if (els.forgotEmail) els.forgotEmail.focus({ preventScroll: true });
@@ -2542,6 +2686,7 @@
   function closeForgotPassword() {
     if (els.authForgotPanel) els.authForgotPanel.hidden = true;
     if (els.authTabs) els.authTabs.hidden = false;
+    if (els.authOAuthBox) els.authOAuthBox.hidden = !MODE_HAS_AUTH();
     if (els.forgotError) els.forgotError.textContent = "";
     if (els.forgotStatus) els.forgotStatus.textContent = "";
     if (!els.authForm) return;
@@ -2757,12 +2902,212 @@
     }
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 이메일 인증 링크 복귀(type=signup) · 링크 만료/오류(otp_expired 등)      */
+  /* · Google OAuth 로그인 콜백(#access_token=...&refresh_token=...)        */
+  /*   detectSessionInUrl:false 유지 — URL 해시/쿼리를 여기서 직접 해석한다. */
+  /* ------------------------------------------------------------------ */
+
+  var EMAIL_VERIFIED_MSG = "이메일 인증이 완료됐어요! 로그인하면 첫 가입 1,000원 쿠폰이 바로 준비돼 있어요.";
+  var EMAIL_EXPIRED_MSG = "인증 링크가 만료되었거나 이미 사용됐어요. 아래에서 인증 메일을 다시 받아 주세요.";
+
+  function openEmailReturnModal(kind, options) {
+    if (!els.emailReturnModal) return;
+    var opts = options || {};
+    var verified = kind === "verified";
+    state.emailReturnVerified = verified;
+    if (opts.email) state.emailReturnEmail = String(opts.email);
+    if (els.emailReturnMark) {
+      els.emailReturnMark.textContent = verified ? "✓" : "!";
+      if (els.emailReturnMark.classList) els.emailReturnMark.classList.toggle("is-error", !verified);
+    }
+    if (els.emailReturnTitle) els.emailReturnTitle.textContent = verified ? "이메일 인증이 완료됐어요!" : "인증 링크가 만료됐어요";
+    if (els.emailReturnMessage) els.emailReturnMessage.textContent = verified ? EMAIL_VERIFIED_MSG : EMAIL_EXPIRED_MSG;
+    if (els.emailVerifiedActions) els.emailVerifiedActions.hidden = !verified;
+    if (els.emailResendForm) els.emailResendForm.hidden = verified;
+    if (els.emailResendError) els.emailResendError.textContent = "";
+    if (els.emailResendStatus) els.emailResendStatus.textContent = "";
+    if (els.emailResendBtn) { els.emailResendBtn.disabled = false; els.emailResendBtn.textContent = "인증 메일 다시 받기"; }
+    if (els.emailResendInput && opts.email) els.emailResendInput.value = String(opts.email);
+    openModal(els.emailReturnModal);
+  }
+
+  function handleEmailVerifiedLoginClick() {
+    closeModal(els.emailReturnModal);
+    if (state.user) {
+      // setSession 으로 이미 로그인된 상태 — 쿠폰·계정을 바로 확인할 수 있게 마이페이지를 연다.
+      openMyPage();
+      return;
+    }
+    openAuth("login");
+    if (state.emailReturnEmail && els.authEmail && !els.authEmail.value) els.authEmail.value = state.emailReturnEmail;
+  }
+
+  function submitEmailResend(event) {
+    if (event) event.preventDefault();
+    if (els.emailResendError) els.emailResendError.textContent = "";
+    if (els.emailResendStatus) els.emailResendStatus.textContent = "";
+    if (!MODE_HAS_AUTH()) {
+      if (els.emailResendError) els.emailResendError.textContent = "지금은 인증 메일을 다시 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.";
+      return;
+    }
+    var email = String(els.emailResendInput && els.emailResendInput.value || "").trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (els.emailResendError) els.emailResendError.textContent = "이메일을 정확히 입력해 주세요.";
+      if (els.emailResendInput) els.emailResendInput.focus({ preventScroll: true });
+      return;
+    }
+    if (els.emailResendBtn) { els.emailResendBtn.disabled = true; els.emailResendBtn.textContent = "보내는 중…"; }
+    sb.auth.resend({ type: "signup", email: email }).then(function (res) {
+      if (els.emailResendBtn) { els.emailResendBtn.disabled = false; els.emailResendBtn.textContent = "인증 메일 다시 받기"; }
+      if (res && res.error) {
+        if (els.emailResendError) els.emailResendError.textContent = authErrorMessage(res.error);
+        return;
+      }
+      var okMsg = "인증 메일을 다시 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.";
+      if (els.emailResendStatus) els.emailResendStatus.textContent = okMsg;
+      toast(okMsg);
+    });
+  }
+
+  function handleAuthTokenReturn(accessToken, refreshToken, isEmailSignup) {
+    var fail = function () {
+      cleanAuthReturnUrl();
+      openEmailReturnModal("expired", {});
+    };
+    var succeed = function (session, user) {
+      cleanAuthReturnUrl();
+      var signedInUser = user || (session && session.user) || null;
+      if (!signedInUser) {
+        if (isEmailSignup) openEmailReturnModal("verified", {});
+        else openEmailReturnModal("expired", {});
+        return;
+      }
+      if (isEmailSignup) {
+        applyUser(signedInUser);
+        openEmailReturnModal("verified", { email: signedInUser.email || "" });
+        return;
+      }
+      // Google OAuth 콜백: 프로필을 불러와 관리자면 대시보드 자동 진입, 신규면 누락 정보 안내
+      state.pendingOAuthWelcome = true;
+      applyUser(signedInUser);
+    };
+    try {
+      sb.auth.setSession({ access_token: accessToken, refresh_token: refreshToken || "" }).then(function (res) {
+        if (res && res.error) { fail(); return; }
+        var data = res && res.data ? res.data : null;
+        succeed(data && data.session, data && data.user);
+      });
+    } catch (err) {
+      fail();
+    }
+  }
+
+  function profileNeedsCompletion(profile) {
+    var p = profile || {};
+    var missing = [];
+    if (!String(p.nickname || "").trim()) missing.push("닉네임");
+    if (!String(p.phone || "").trim()) missing.push("휴대폰");
+    if (!String(p.postal_code || "").trim() || !String(p.address || "").trim()) missing.push("주소");
+    return missing;
+  }
+
+  function syncProfileCompletenessNotice() {
+    if (!els.myProfileCompleteNotice) return;
+    var missing = state.user ? profileNeedsCompletion(state.profile) : [];
+    if (missing.length) {
+      els.myProfileCompleteNotice.textContent = "회원 정보에 " + missing.join("·") + " 정보가 아직 없어요. 아래에서 입력하면 리뷰 작성과 주문이 더 편해져요.";
+      els.myProfileCompleteNotice.hidden = false;
+    } else {
+      els.myProfileCompleteNotice.textContent = "";
+      els.myProfileCompleteNotice.hidden = true;
+    }
+  }
+
+  function maybeHandleOAuthWelcome() {
+    if (!state.pendingOAuthWelcome) return;
+    if (!state.user) { state.pendingOAuthWelcome = false; return; }
+    state.pendingOAuthWelcome = false;
+    if (isAdminUser()) {
+      maybeEnterAdminDashboard();
+      return;
+    }
+    var missing = profileNeedsCompletion(state.profile);
+    if (missing.length) {
+      openMyPage();
+      syncProfileCompletenessNotice();
+      toast("Google 계정으로 로그인했어요. " + missing.join("·") + " 정보를 확인해 주세요.");
+    } else {
+      toast("Google 계정으로 로그인했습니다.");
+    }
+  }
+
+  function handleAuthReturn() {
+    var hashParams = parseHashParams();
+    var hashType = String(hashParams.type || "").toLowerCase();
+    var queryType = String(queryParam("type") || "").toLowerCase();
+    var type = hashType || queryType;
+    var resetParam = queryParam("reset");
+    var hashAccessToken = String(hashParams.access_token || "");
+    var hashRefreshToken = String(hashParams.refresh_token || "");
+    var code = queryParam("code");
+    var tokenHash = String(hashParams.token_hash || queryParam("token_hash") || "");
+    var hasProviderToken = !!(hashParams.provider_token || hashParams.provider_refresh_token);
+    var hasError = !!(hashParams.error || hashParams.error_code || hashParams.error_description ||
+      queryParam("error") || queryParam("error_code") || queryParam("error_description"));
+
+    // 비밀번호 재설정 링크는 기존 흐름(새 비밀번호 모달)이 전담한다.
+    if (resetParam === "1" || type === "recovery") {
+      handlePasswordRecoveryReturn();
+      return;
+    }
+
+    // 이메일 가입 확인 또는 Google OAuth 콜백 — 해시의 access_token 으로 세션을 복원한다.
+    if (hashAccessToken && (type === "signup" || !type || hasProviderToken)) {
+      var isEmailSignup = type === "signup" && !hasProviderToken;
+      handleAuthTokenReturn(hashAccessToken, hashRefreshToken, isEmailSignup);
+      return;
+    }
+    if (type === "signup" && (code || tokenHash)) {
+      var finish = function (res) {
+        if (res && res.error) { cleanAuthReturnUrl(); openEmailReturnModal("expired", {}); return; }
+        var data = res && res.data ? res.data : null;
+        var session = data && data.session ? data.session : (data && data.user ? data : null);
+        cleanAuthReturnUrl();
+        if (session && session.user) applyUser(session.user);
+        openEmailReturnModal("verified", { email: (session && session.user && session.user.email) || "" });
+      };
+      try {
+        if (code && typeof sb.auth.exchangeCodeForSession === "function") sb.auth.exchangeCodeForSession(code).then(finish);
+        else if (tokenHash && typeof sb.auth.verifyOtp === "function") sb.auth.verifyOtp({ token_hash: tokenHash, type: "signup" }).then(finish);
+        else finish(null);
+      } catch (err) {
+        cleanAuthReturnUrl();
+        openEmailReturnModal("expired", {});
+      }
+      return;
+    }
+
+    // 인증 링크 만료·이미 사용·접근 거부 등 오류 복귀 — 쉬운 안내 + 인증 메일 다시 받기
+    if (hasError) {
+      cleanAuthReturnUrl();
+      openEmailReturnModal("expired", {});
+      return;
+    }
+    if (type === "signup" || hashParams.error_code === "otp_expired") {
+      cleanAuthReturnUrl();
+      openEmailReturnModal("expired", {});
+    }
+  }
+
   function applyUser(user) {
     var prevId = state.user && state.user.id ? String(state.user.id) : "";
     var nextId = user && user.id ? String(user.id) : "";
     if (prevId !== nextId) {
       state.adminAutoEntryDone = false;
       state.admin2faPromptPending = false;
+      // 다른 계정으로 바뀌면 이전 계정의 주문서·장바구니 잔여 값을 남기지 않는다.
+      if (prevId && nextId) clearPersonalOrderFormState();
     }
     state.user = user || null;
     if (!state.user) {
@@ -2855,6 +3200,64 @@
     if (els.adminSummaryInquiriesSub) els.adminSummaryInquiriesSub.textContent = "접수 상태 문의";
   }
 
+  /* 로그아웃·회원 탈퇴 시 개인정보·주문서 잔여 값 완전 초기화 —                  */
+  /* DOM input.value 와 state 를 함께 비워 다른 계정으로 재로그인해도 남지 않게 한다. */
+  function clearPersonalOrderFormState() {
+    ["customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail", "customerRequest",
+      "guestName", "guestPhone", "guestEmail", "guestPassword", "depositorName"].forEach(function (id) {
+      if (els[id]) els[id].value = "";
+    });
+    ["guestAgreeTerms", "guestAgreePrivacy", "agreePolicy", "saveAddressOnOrder", "sameAsGuest",
+      "agreeTerms", "agreePrivacy", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing"].forEach(function (id) {
+      if (els[id]) els[id].checked = false;
+    });
+    ["authEmail", "authPassword", "authPasswordConfirm", "authName", "authNickname", "authReferralCode", "authPhone",
+      "authPostalCode", "authAddress", "authAddressDetail", "forgotEmail", "emailResendInput"].forEach(function (id) {
+      if (els[id]) els[id].value = "";
+    });
+    ["profileName", "myNicknameInput", "profilePhone", "newPassword", "newPasswordConfirm",
+      "addressLabel", "addressRecipient", "addressPhone", "addressPostalCode", "addressLine", "addressDetail"].forEach(function (id) {
+      if (els[id]) els[id].value = "";
+    });
+    ["customerPostalHint", "authPostalHint", "addressPostalHint", "postcodeNote", "authPostcodeNote", "addressPostcodeNote",
+      "checkoutAddressPicker", "saveAddressOnOrderField", "sameAsGuestField"].forEach(function (id) {
+      if (els[id]) els[id].hidden = true;
+    });
+    if (els.customerName) els.customerName.readOnly = false;
+    if (els.customerPhone) els.customerPhone.readOnly = false;
+    if (els.checkoutAddressList) els.checkoutAddressList.innerHTML = "";
+    if (els.checkoutCoupon) els.checkoutCoupon.value = "";
+    if (els.checkoutCouponBox) els.checkoutCouponBox.hidden = true;
+    if (els.guestCheckoutError) els.guestCheckoutError.textContent = "";
+    if (els.checkoutShippingNotice) els.checkoutShippingNotice.textContent = "";
+    if (els.authError) els.authError.textContent = "";
+    if (els.authVerifyBox) els.authVerifyBox.hidden = true;
+    if (els.myAccountEmail) els.myAccountEmail.textContent = "";
+    if (els.myProfileCompleteNotice) { els.myProfileCompleteNotice.textContent = ""; els.myProfileCompleteNotice.hidden = true; }
+    ["customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail",
+      "depositorName", "agreePolicy", "shipping", "guestName", "guestPhone", "guestEmail", "guestPassword",
+      "guestAgreeTerms", "guestAgreePrivacy"].forEach(function (name) { setFieldError(name, ""); });
+    state.checkoutAddressChoice = "manual";
+    state.checkoutCouponChoice = "";
+    state.checkoutGuest = false;
+    state.sameAsGuest = false;
+    state.postalExampleAcknowledged = false;
+    state.authPostalExampleAcknowledged = false;
+    state.addressPostalExampleAcknowledged = false;
+    state.emailReturnVerified = false;
+    state.emailReturnEmail = "";
+    state.pendingOAuthWelcome = false;
+    setCheckoutAddressLocked(false);
+    // 이 기기에 남는 장바구니·주문 임시 저장(이름·연락처·주소 포함)도 함께 비운다.
+    state.cart = [];
+    safeRemove(CART_KEY);
+    safeRemove(ORDER_KEY);
+    safeRemove(PENDING_KEY);
+    safeRemove(REVIEWED_KEY);
+    renderCart();
+    updateCartUi();
+  }
+
   function signOut() {
     if (!MODE_HAS_AUTH()) return;
     sb.auth.signOut().then(function () {
@@ -2866,6 +3269,7 @@
       state.checkoutCouponChoice = "";
       state.orders = [];
       state.ordersLoaded = false;
+      clearPersonalOrderFormState();
       renderMyCoupons();
       renderMyReferralCode();
       if (els.myMarketingAgreed) els.myMarketingAgreed.checked = false;
@@ -2889,6 +3293,7 @@
       closeModal(els.adminDashboardView, true);
       closeModal(els.csModal, true);
       closeModal(els.myPageModal, true);
+      closeModal(els.checkoutModal, true);
       toast("로그아웃했습니다.");
       renderReviews();
     });
@@ -2931,6 +3336,7 @@
     state.ordersLoaded = false;
     state.csInquiries = [];
     state.orderCancelling = "";
+    clearPersonalOrderFormState();
     renderMyCoupons();
     renderMyReferralCode();
     if (els.myMarketingAgreed) els.myMarketingAgreed.checked = false;
@@ -2955,6 +3361,7 @@
     closeModal(els.adminDashboardView, true);
     closeModal(els.csModal, true);
     closeModal(els.myPageModal, true);
+    closeModal(els.checkoutModal, true);
     renderReviews();
     toast("회원 탈퇴가 완료되었습니다.");
   }
@@ -3034,7 +3441,9 @@
       sb.auth.onAuthStateChange(function (event, session) {
         if (event === "SIGNED_OUT") {
           state.user = null; state.profile = null; state.addresses = []; state.orders = []; state.ordersLoaded = false;
+          state.coupons = []; state.checkoutCouponChoice = "";
           state.checkoutAddressChoice = "manual";
+          clearPersonalOrderFormState();
           resetAdminCsState();
           resetAdminOrdersState();
           resetAdminDashboardState();
@@ -3043,7 +3452,9 @@
           state.admin2faPromptPending = false;
           closeModal(els.admin2faModal, true);
           closeModal(els.adminDashboardView, true);
-          syncAuthUi(); setReviewFormState(); renderReviews(); renderAddressList();
+          closeModal(els.checkoutModal, true);
+          syncAuthUi(); setReviewFormState(); renderReviews(); renderAddressList(); renderMyCoupons();
+          closeAddressForm(); clearCsState(); resetWithdrawUi();
         } else if (session && session.user) {
           applyUser(session.user);
         }
@@ -3066,6 +3477,7 @@
     renderMyReferralCode();
     renderMyCoupons();
     resetWithdrawUi();
+    syncProfileCompletenessNotice();
     openModal(els.myPageModal);
     loadOrderHistory();
     loadAddresses();
@@ -3086,7 +3498,9 @@
       prefillCheckoutFromProfile();
       updateReviewNicknameHint();
       renderMyReferralCode();
+      syncProfileCompletenessNotice();
       maybeEnterAdminDashboard();
+      maybeHandleOAuthWelcome();
     });
   }
 
@@ -3399,6 +3813,9 @@
     if (!els.addressForm) return;
     els.addressForm.hidden = false;
     setStatusMessage("addressFormError", "");
+    state.addressPostalExampleAcknowledged = false;
+    if (els.addressPostalHint) els.addressPostalHint.hidden = true;
+    loadPostcodeSdk();
     if (!els.addressRecipient.value && state.profile && state.profile.name) els.addressRecipient.value = state.profile.name;
     if (!els.addressPhone.value && state.profile && state.profile.phone) els.addressPhone.value = state.profile.phone;
     if (els.addressLabel) els.addressLabel.focus({ preventScroll: true });
@@ -3410,6 +3827,8 @@
     });
     if (els.addressDefault) els.addressDefault.checked = false;
     if (els.addressPostcodeNote) els.addressPostcodeNote.hidden = true;
+    if (els.addressPostalHint) els.addressPostalHint.hidden = true;
+    state.addressPostalExampleAcknowledged = false;
     setStatusMessage("addressFormError", "");
   }
 
@@ -6097,12 +6516,22 @@
 
     closeModal(els.productModal, true);
     closeModal(els.cartDrawer, true);
+    // 3rd-party SDK 는 주문서가 열릴 때 미리 비동기로 불러 둔다(postcode·토스).
+    loadPostcodeSdk();
+    if (PAY_MODE) loadTossSdk();
+    if (els.sameAsGuest) els.sameAsGuest.checked = false;
+    setSameAsGuest(false);
+    if (els.customerPostalHint) els.customerPostalHint.hidden = true;
+    state.postalExampleAcknowledged = false;
     try {
       trackSend("checkout_start", null, false);
     } catch (err) { /* 추적 실패는 무시 */ }
     openModal(els.checkoutModal);
-    var first = state.checkoutGuest ? els.guestName : els.customerName;
-    if (first) first.focus({ preventScroll: true });
+    // 모바일 터치 화면에서는 자동 포커스를 생략해 소프트 키보드가 화면을 가리지 않게 한다.
+    if (!isMobileTouchDevice()) {
+      var first = state.checkoutGuest ? els.guestName : els.customerName;
+      if (first) first.focus({ preventScroll: true });
+    }
   }
 
   /* 비회원 주문서 UI — 주문자 정보 입력·쿠폰 미적용 안내·회원 로그인 CTA */
@@ -6111,6 +6540,36 @@
     if (els.guestCheckoutSection) els.guestCheckoutSection.hidden = !guest;
     if (els.checkoutGuestBar) els.checkoutGuestBar.hidden = !guest;
     if (els.checkoutCouponBox) els.checkoutCouponBox.hidden = !MEMBER_MODE || guest;
+    if (els.sameAsGuestField) els.sameAsGuestField.hidden = !guest;
+    if (!guest) setSameAsGuest(false);
+  }
+
+  /* 비회원 주문서: '주문자 정보와 동일' — 주문자 이름·휴대폰을 받는 분 정보에 채우고 연동한다. */
+  function syncGuestToCustomer() {
+    if (!els.sameAsGuest || !els.sameAsGuest.checked) return;
+    if (els.customerName) {
+      els.customerName.value = String(els.guestName && els.guestName.value || "");
+      setFieldError("customerName", "");
+    }
+    if (els.customerPhone) {
+      els.customerPhone.value = String(els.guestPhone && els.guestPhone.value || "");
+      setFieldError("customerPhone", "");
+    }
+  }
+
+  function setSameAsGuest(checked) {
+    var on = !!checked;
+    var wasOn = !!state.sameAsGuest;
+    state.sameAsGuest = on;
+    if (els.sameAsGuest) els.sameAsGuest.checked = on;
+    if (on) {
+      if (els.customerName) els.customerName.readOnly = true;
+      if (els.customerPhone) els.customerPhone.readOnly = true;
+      syncGuestToCustomer();
+    } else if (wasOn) {
+      if (els.customerName) els.customerName.readOnly = false;
+      if (els.customerPhone) els.customerPhone.readOnly = false;
+    }
   }
 
   function clearCheckoutAddressFields() {
@@ -6380,6 +6839,14 @@
 
     var data = readForm();
     var errors = validateOrder(data);
+    if (data.customerPostalCode === POSTAL_EXAMPLE) {
+      if (!state.postalExampleAcknowledged) {
+        errors.customerPostalCode = "우편번호가 예시값(12345)으로 입력되어 있어요. 실제 우편번호가 맞으면 한 번 더 결제하기를 눌러 주세요.";
+        state.postalExampleAcknowledged = true;
+      }
+    } else {
+      state.postalExampleAcknowledged = false;
+    }
     var errorNames = Object.keys(errors);
     if (errorNames.length) {
       errorNames.forEach(function (name) { setFieldError(name, errors[name]); });
@@ -6550,56 +7017,67 @@
   /* ------------------------------------------------------------------ */
 
   function startTossPayment(order) {
-    var TossPayments = window.TossPayments;
-    if (typeof TossPayments !== "function") {
+    var showLoadError = function () {
       toast("결제 모듈을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
       renderPaymentFailure("결제 모듈을 불러오지 못했습니다.", order.userOrderNumber);
+    };
+    var runPayment = function () {
+      var TossPayments = window.TossPayments;
+      if (typeof TossPayments !== "function") {
+        showLoadError();
+        return;
+      }
+
+      var opt = currentPayOption();
+      var origin = siteOrigin();
+      var params = {
+        method: opt.toss,
+        amount: { currency: "KRW", value: order.totalAmount },
+        orderId: order.userOrderNumber,
+        orderName: orderName(order.items),
+        customerName: order.customer.name,
+        customerMobilePhone: digitsOnly(order.customer.phone),
+        successUrl: origin + "?payment=success",
+        failUrl: origin + "?payment=fail",
+        windowTarget: "self"
+      };
+      if (opt.toss === "EASY_PAY") params.easyPay = { easyPayProvider: opt.provider };
+      if (opt.toss === "VIRTUAL_ACCOUNT") params.virtualAccount = { validHours: 24 };
+
+      safeWrite(PENDING_KEY, {
+        userOrderNumber: order.userOrderNumber,
+        orderName: orderName(order.items),
+        totalAmount: order.totalAmount,
+        extraShippingAmount: order.extraShippingAmount || 0,
+        method: opt.method,
+        provider: opt.provider || "",
+        items: order.items,
+        customer: order.customer,
+        depositorName: order.depositorName,
+        isGuest: !!order.isGuest,
+        createdAt: order.createdAt
+      });
+
+      try {
+        // 회원은 로그인 사용자 id, 비회원은 브라우저별 임의 guestKey 를 토스 customerKey 로 쓴다.
+        var customerKey = (state.user && state.user.id) ? state.user.id : guestCustomerKey();
+        var payment = TossPayments(CONFIG.tossClientKey).payment({ customerKey: customerKey });
+        var ret = payment.requestPayment(params);
+        if (ret && typeof ret.then === "function") {
+          ret.then(function () { /* 리다이렉트 전에는 아무것도 하지 않는다 */ })
+            .catch(function (err) { showTossError(err, order.userOrderNumber); });
+        }
+        // 장바구니는 결제 성공이 확인된 뒤에 비운다(실패·취소 시 다시 결제할 수 있게).
+      } catch (err) {
+        showTossError(err, order.userOrderNumber);
+      }
+    };
+    if (typeof window.TossPayments === "function") {
+      runPayment();
       return;
     }
-
-    var opt = currentPayOption();
-    var origin = siteOrigin();
-    var params = {
-      method: opt.toss,
-      amount: { currency: "KRW", value: order.totalAmount },
-      orderId: order.userOrderNumber,
-      orderName: orderName(order.items),
-      customerName: order.customer.name,
-      customerMobilePhone: digitsOnly(order.customer.phone),
-      successUrl: origin + "?payment=success",
-      failUrl: origin + "?payment=fail",
-      windowTarget: "self"
-    };
-    if (opt.toss === "EASY_PAY") params.easyPay = { easyPayProvider: opt.provider };
-    if (opt.toss === "VIRTUAL_ACCOUNT") params.virtualAccount = { validHours: 24 };
-
-    safeWrite(PENDING_KEY, {
-      userOrderNumber: order.userOrderNumber,
-      orderName: orderName(order.items),
-      totalAmount: order.totalAmount,
-      extraShippingAmount: order.extraShippingAmount || 0,
-      method: opt.method,
-      provider: opt.provider || "",
-      items: order.items,
-      customer: order.customer,
-      depositorName: order.depositorName,
-      isGuest: !!order.isGuest,
-      createdAt: order.createdAt
-    });
-
-    try {
-      // 회원은 로그인 사용자 id, 비회원은 브라우저별 임의 guestKey 를 토스 customerKey 로 쓴다.
-      var customerKey = (state.user && state.user.id) ? state.user.id : guestCustomerKey();
-      var payment = TossPayments(CONFIG.tossClientKey).payment({ customerKey: customerKey });
-      var ret = payment.requestPayment(params);
-      if (ret && typeof ret.then === "function") {
-        ret.then(function () { /* 리다이렉트 전에는 아무것도 하지 않는다 */ })
-          .catch(function (err) { showTossError(err, order.userOrderNumber); });
-      }
-      // 장바구니는 결제 성공이 확인된 뒤에 비운다(실패·취소 시 다시 결제할 수 있게).
-    } catch (err) {
-      showTossError(err, order.userOrderNumber);
-    }
+    // 토스페이먼츠 SDK 는 첫 결제 시점에 동적으로 불러온다(Promise 캐시).
+    loadTossSdk().then(runPayment, showLoadError);
   }
 
   function showTossError(err, orderNumber) {
@@ -6984,6 +7462,10 @@
     state.checkoutAddressChoice = "manual";
     state.checkoutCouponChoice = "";
     state.checkoutGuest = false;
+    state.postalExampleAcknowledged = false;
+    if (els.sameAsGuest) els.sameAsGuest.checked = false;
+    setSameAsGuest(false);
+    if (els.customerPostalHint) els.customerPostalHint.hidden = true;
     if (els.checkoutCoupon) els.checkoutCoupon.value = "";
     if (els.saveAddressOnOrder) els.saveAddressOnOrder.checked = false;
     if (els.checkoutAddressPicker) els.checkoutAddressPicker.hidden = true;
@@ -7285,11 +7767,16 @@
   }
 
   function bindEvents() {
-    // 검색
+    // 검색 — 입력마다 전체 그리드를 다시 그리지 않고 140ms 디바운스로 렌더한다(INP).
     els.searchInput.addEventListener("input", function () {
       state.query = els.searchInput.value;
       els.searchClear.hidden = !state.query;
-      renderGrid();
+      syncFeaturedVisibility(featuredProducts().length > 0);
+      if (searchRenderTimer) clearTimeout(searchRenderTimer);
+      searchRenderTimer = setTimeout(function () {
+        searchRenderTimer = null;
+        renderGrid();
+      }, 140);
     });
     els.searchClear.addEventListener("click", function () {
       resetFilters();
@@ -7362,6 +7849,7 @@
       else if (which === "admindashboard") closeModal(els.adminDashboardView);
       else if (which === "admin2fa") closeModal(els.admin2faModal);
       else if (which === "resetpw") closeModal(els.resetPasswordModal);
+      else if (which === "emailreturn") closeModal(els.emailReturnModal);
       else if (which === "reviewphoto") closeModal(els.reviewPhotoModal);
       else if (which === "notice") {
         closeModal(els.noticeModal);
@@ -7452,6 +7940,8 @@
 
     els.customerPostalCode.addEventListener("input", function () {
       els.customerPostalCode.value = els.customerPostalCode.value.replace(/[^0-9]/g, "").slice(0, 5);
+      state.postalExampleAcknowledged = false;
+      updatePostalExampleHint(els.customerPostalCode, els.customerPostalHint);
       if (els.checkoutTotal) updateCheckoutTotals();
     });
     if (els.customerAddress) els.customerAddress.addEventListener("input", function () {
@@ -7466,6 +7956,8 @@
         els.customerPostalCode.value = data.zonecode || "";
         els.customerAddress.value = data.address;
         els.postcodeNote.hidden = true;
+        if (els.customerPostalHint) els.customerPostalHint.hidden = true;
+        state.postalExampleAcknowledged = false;
         els.customerAddressDetail.focus();
         if (els.checkoutTotal) updateCheckoutTotals();
       });
@@ -7537,12 +8029,21 @@
         openAuth("login", "checkout");
       });
     }
+    if (els.guestName) {
+      els.guestName.addEventListener("input", function () { syncGuestToCustomer(); });
+    }
     if (els.guestPhone) {
       els.guestPhone.addEventListener("input", function () {
         var digits = els.guestPhone.value.replace(/[^0-9]/g, "").slice(0, 11);
         if (digits.length > 7) els.guestPhone.value = digits.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3");
         else if (digits.length > 3) els.guestPhone.value = digits.replace(/(\d{2,3})(\d{3,4})/, "$1-$2");
         else els.guestPhone.value = digits;
+        syncGuestToCustomer();
+      });
+    }
+    if (els.sameAsGuest) {
+      els.sameAsGuest.addEventListener("change", function () {
+        setSameAsGuest(!!(els.sameAsGuest && els.sameAsGuest.checked));
       });
     }
     if (els.authGuestLookupBtn) {
@@ -7570,6 +8071,9 @@
     }
     els.authTabLogin.addEventListener("click", function () { setAuthMode("login"); });
     els.authTabSignup.addEventListener("click", function () { setAuthMode("signup"); });
+    if (els.googleLoginBtn) els.googleLoginBtn.addEventListener("click", startGoogleLogin);
+    if (els.emailVerifiedLoginBtn) els.emailVerifiedLoginBtn.addEventListener("click", handleEmailVerifiedLoginClick);
+    if (els.emailResendForm) els.emailResendForm.addEventListener("submit", submitEmailResend);
     if (els.authResendBtn) els.authResendBtn.addEventListener("click", resendAuthEmail);
     if (els.authPassword) els.authPassword.addEventListener("input", function () { updatePasswordMatchError(false); });
     if (els.authPasswordConfirm) els.authPasswordConfirm.addEventListener("input", function () { updatePasswordMatchError(false); });
@@ -7594,6 +8098,8 @@
     if (els.authPostalCode) {
       els.authPostalCode.addEventListener("input", function () {
         els.authPostalCode.value = els.authPostalCode.value.replace(/[^0-9]/g, "").slice(0, 5);
+        state.authPostalExampleAcknowledged = false;
+        updatePostalExampleHint(els.authPostalCode, els.authPostalHint);
       });
     }
     if (els.authPostcodeBtn) {
@@ -7602,6 +8108,8 @@
           els.authPostalCode.value = data.zonecode || "";
           els.authAddress.value = data.address;
           if (els.authPostcodeNote) els.authPostcodeNote.hidden = true;
+          if (els.authPostalHint) els.authPostalHint.hidden = true;
+          state.authPostalExampleAcknowledged = false;
           els.authAddressDetail.focus();
         }, els.authPostcodeNote, els.authPostalCode);
       });
@@ -7666,6 +8174,8 @@
     if (els.addressPostalCode) {
       els.addressPostalCode.addEventListener("input", function () {
         els.addressPostalCode.value = els.addressPostalCode.value.replace(/[^0-9]/g, "").slice(0, 5);
+        state.addressPostalExampleAcknowledged = false;
+        updatePostalExampleHint(els.addressPostalCode, els.addressPostalHint);
       });
     }
     if (els.addressPostcodeBtn) {
@@ -7674,6 +8184,8 @@
           els.addressPostalCode.value = data.zonecode || "";
           els.addressLine.value = data.address;
           if (els.addressPostcodeNote) els.addressPostcodeNote.hidden = true;
+          if (els.addressPostalHint) els.addressPostalHint.hidden = true;
+          state.addressPostalExampleAcknowledged = false;
           els.addressDetail.focus();
         }, els.addressPostcodeNote, els.addressPostalCode);
       });
@@ -7845,15 +8357,20 @@
   }
 
   function openPostcode(onComplete, failNote, failInput) {
-    if (window.daum && window.daum.Postcode) {
-      new window.daum.Postcode({
-        oncomplete: function (data) {
-          var address = data.roadAddress || data.jibunAddress || data.address || "";
-          if (data.buildingName && data.roadAddress) address += " (" + data.buildingName + ")";
-          onComplete({ zonecode: data.zonecode || "", address: address });
-        }
-      }).open();
-    } else {
+    var runPostcode = function () {
+      if (window.daum && window.daum.Postcode) {
+        new window.daum.Postcode({
+          oncomplete: function (data) {
+            var address = data.roadAddress || data.jibunAddress || data.address || "";
+            if (data.buildingName && data.roadAddress) address += " (" + data.buildingName + ")";
+            onComplete({ zonecode: data.zonecode || "", address: address });
+          }
+        }).open();
+        return true;
+      }
+      return false;
+    };
+    var fail = function () {
       var note = failNote || els.postcodeNote;
       if (note) {
         note.hidden = false;
@@ -7861,7 +8378,12 @@
       }
       var input = failInput || els.customerPostalCode;
       if (input) input.focus();
-    }
+    };
+    if (runPostcode()) return;
+    // 다음 우편번호 스크립트는 우편번호 찾기를 누를 때 동적으로 불러온다(Promise 캐시).
+    loadPostcodeSdk().then(function () {
+      if (!runPostcode()) fail();
+    }, fail);
   }
 
   function updateHero() {
@@ -7964,23 +8486,26 @@
       "refundPaymentMethod", "refundPaidAmount", "refundPaymentStatus", "refundBrowseBtn", "refundGoMyPageBtn",
       "customerName", "customerPhone", "customerPostalCode", "customerAddress", "customerAddressDetail",
       "customerRequest", "confirmCopyAccount",
+      "sameAsGuestField", "sameAsGuest", "customerPostalHint",
       "checkoutAddressPicker", "checkoutAddressList", "saveAddressOnOrderField", "saveAddressOnOrder",
       "authModal", "authTitle", "authForm", "authEmail", "authPassword", "authPasswordConfirmField", "authPasswordConfirm", "authPasswordMatchError", "authName", "authPhone",
+      "authOAuthBox", "googleLoginBtn",
       "authNameField", "authNicknameField", "authNickname", "authReferralField", "authReferralCode", "authPhoneField", "authSubmitBtn", "authError", "authVerifyBox", "authVerifyText", "authResendBtn", "authNotice",
       "authTabLogin", "authTabSignup", "authTabs", "authForgotBtn", "authForgotPanel", "forgotForm", "forgotEmail", "forgotError", "forgotStatus", "forgotSubmitBtn", "forgotBackBtn",
       "resetPasswordModal", "resetPasswordForm", "resetNewPassword", "resetNewPasswordConfirm", "resetPasswordError", "resetPasswordStatus", "resetPasswordSubmitBtn",
-      "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote",
+      "emailReturnModal", "emailReturnMark", "emailReturnTitle", "emailReturnMessage", "emailVerifiedActions", "emailVerifiedLoginBtn", "emailResendForm", "emailResendInput", "emailResendError", "emailResendStatus", "emailResendBtn",
+      "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote", "authPostalHint",
       "authAgreeFields", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",
       "orderDetailModal", "orderDetailBody", "orderDetailActions",
       "myReferralCode", "copyReferralCodeBtn", "myCouponsList", "myCouponsEmpty", "myCouponsLoading",
-      "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn",
+      "profileForm", "profileName", "myNicknameInput", "profilePhone", "profileSaveBtn", "profileStatus", "logoutBtn", "myProfileCompleteNotice",
       "passwordForm", "newPassword", "newPasswordConfirm", "passwordChangeStatus", "passwordChangeBtn",
       "myMarketingAgreed", "myMarketingAgreedAt", "marketingStatus",
       "withdrawBtn", "withdrawConfirmBox", "withdrawAgree", "withdrawError", "withdrawConfirmBtn", "withdrawCancelBtn",
       "addressList", "addressEmpty", "addressLoading", "addressForm", "addAddressBtn",
       "addressLabel", "addressRecipient", "addressPhone", "addressPostalCode", "addressPostcodeBtn",
-      "addressLine", "addressDetail", "addressPostcodeNote", "addressDefault", "addressFormError",
+      "addressLine", "addressDetail", "addressPostcodeNote", "addressPostalHint", "addressDefault", "addressFormError",
       "addressSaveBtn", "addressCancelBtn",
       "legalModal", "legalTitle", "termsContent", "privacyContent", "policyContent", "marketingContent",
       "csModal", "csTitle", "csSubtitle", "csTabAi", "csTabForm", "csTabHistory", "csAiPane", "csFormPane", "csHistoryPane",
@@ -8034,7 +8559,7 @@
     renderPaymentMethods();
     renderCart();
     restoreSession();
-    handlePasswordRecoveryReturn();
+    handleAuthReturn();
     loadProducts();
     loadImageSizes();
     loadReviewStats();

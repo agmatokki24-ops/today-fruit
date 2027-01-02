@@ -31,26 +31,39 @@
   <meta name="twitter:image" content="https://todayfruit.co.kr/og-image.jpg">
   <meta name="twitter:image:alt" content="오늘의과일 — 산지에서 올라온 신선한 과일을 집 앞까지 그대로, 전 상품 기본 무료배송(제주·도서산간 일부 제외)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- CWV(LCP): 상품 이미지 CDN 연결을 미리 열어 두고, 상품 데이터는 미리 받아 둔다 -->
+  <link rel="preconnect" href="https://d1zf6qsumocvao.cloudfront.net" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202701021900">
-  <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
+  <link rel="preload" href="data/products.json" as="fetch" crossorigin>
+  <!-- 한글 웹폰트는 Pretendard 하나만 사용하고, 렌더를 막지 않도록 비동기로 불러온다 -->
+  <link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
+  <link rel="stylesheet" href="styles.css?v=202701021830">
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
-  <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202701021900" defer></script>
-  <script src="app.js?v=202701021900" defer></script>
-  <!-- 방문 행동 분석: Microsoft Clarity (익명 화면 클릭·스크롤·세션 행동 분석) -->
+  <!-- 다음 우편번호(postcode.v2.js) · 토스페이먼츠 SDK 는 필요할 때(app.js) 동적으로 불러온다 -->
+  <script src="config.js?v=202701021830" defer></script>
+  <script src="app.js?v=202701021830" defer></script>
+  <!-- 방문 행동 분석: Microsoft Clarity — 초기 렌더·INP 방해를 줄이기 위해 load + idle 뒤에 지연 삽입 -->
   <script type="text/javascript">
-    (function(c,l,a,r,i,t,y){
-      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "100y15nl4pg");
+    (function () {
+      function loadClarity() {
+        (function(c,l,a,r,i,t,y){
+          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window, document, "clarity", "script", "100y15nl4pg");
+      }
+      function scheduleClarity() {
+        if (typeof window.requestIdleCallback === "function") {
+          window.requestIdleCallback(function () { setTimeout(loadClarity, 1500); }, { timeout: 3500 });
+        } else {
+          setTimeout(loadClarity, 1500);
+        }
+      }
+      if (document.readyState === "complete") scheduleClarity();
+      else window.addEventListener("load", scheduleClarity, { once: true });
+    })();
   </script>
 </head>
 <body>
@@ -131,7 +144,7 @@
     </section>
 
     <!-- 영상 속 오늘의 과일 — 최근 릴스·스레드에서 소개한 상품 -->
-    <section class="featured" id="featuredSection" aria-labelledby="featuredTitle" hidden>
+    <section class="featured" id="featuredSection" aria-labelledby="featuredTitle">
       <div class="featured-head">
         <div>
           <p class="featured-eyebrow">릴스·스레드에서 방금 본 그 과일</p>
@@ -139,7 +152,13 @@
         </div>
         <span class="featured-hint">옆으로 넘겨 보세요 →</span>
       </div>
-      <div class="featured-scroll" id="featuredGrid" role="list"></div>
+      <div class="featured-scroll" id="featuredGrid" role="list">
+        <div class="product-card featured-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card featured-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card featured-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card featured-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card featured-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+      </div>
     </section>
 
     <section class="catalog" id="catalog" aria-labelledby="catalogTitle">
@@ -151,7 +170,17 @@
         <p class="result-count" id="resultCount" aria-live="polite"></p>
       </div>
 
-      <div class="product-grid" id="productGrid"></div>
+      <!-- 초기 HTML 스켈레톤 카드: app.js 가 실행되기 전에도 그리드 자리를 잡아 둬 푸터·섹션이 밀리지 않게 한다(CLS) -->
+      <div class="product-grid" id="productGrid">
+        <div class="product-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+        <div class="product-card skeleton-card" aria-hidden="true"><span class="card-thumb skeleton-thumb"></span><span class="card-body"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-sub"></span><span class="skeleton-line skeleton-price"></span></span></div>
+      </div>
 
       <div class="empty-state" id="emptyState" hidden>
         <div class="empty-emoji" aria-hidden="true"><svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14l-1.6 8.2a1.8 1.8 0 0 1-1.8 1.5H8.4a1.8 1.8 0 0 1-1.8-1.5L5 10Z"/><path d="M8.5 10 10 5"/><path d="M15.5 10 14 5"/><path d="M9.5 13.4v3.3"/><path d="M14.5 13.4v3.3"/></svg></div>
@@ -514,6 +543,10 @@
 
           <fieldset class="form-section">
             <legend>받는 분</legend>
+            <label class="agree same-as-guest-option" id="sameAsGuestField" hidden>
+              <input type="checkbox" id="sameAsGuest">
+              <span><strong>주문자 정보와 동일</strong> <span class="same-as-guest-hint">(주문자 이름·휴대폰을 받는 분 정보에 그대로 채워요)</span></span>
+            </label>
             <div class="field address-picker" id="checkoutAddressPicker" hidden>
               <label id="checkoutAddressPickerLabel">배송지 선택</label>
               <div class="address-option-list" id="checkoutAddressList" role="radiogroup" aria-labelledby="checkoutAddressPickerLabel"></div>
@@ -534,9 +567,10 @@
             <div class="field">
               <label for="customerPostalCode">우편번호 <span class="req" aria-hidden="true">*</span></label>
               <div class="field-row">
-                <input id="customerPostalCode" name="customerPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="12345" maxlength="6" required>
+                <input id="customerPostalCode" name="customerPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="우편번호 찾기" maxlength="6" required>
                 <button type="button" class="btn btn-outline" id="postcodeBtn">우편번호 찾기</button>
               </div>
+              <p class="field-hint field-hint-warn" id="customerPostalHint" role="note" hidden>예시값(12345)이 그대로 입력되어 있어요. 실제 배송지 우편번호가 맞는지 한 번 더 확인해 주세요.</p>
               <p class="field-error" data-error-for="customerPostalCode"></p>
             </div>
 
@@ -762,6 +796,15 @@
         <button type="button" class="auth-tab" id="authTabSignup" role="tab" aria-selected="false">회원가입</button>
       </div>
 
+      <!-- Google OAuth 로그인 (로그인·회원가입 공통) -->
+      <div class="auth-oauth" id="authOAuthBox">
+        <button type="button" class="btn btn-outline btn-lg btn-block btn-google" id="googleLoginBtn">
+          <svg class="btn-google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 18.9 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.6 5.1C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>
+          <span>Google로 계속하기</span>
+        </button>
+        <div class="auth-divider" aria-hidden="true"><span>또는 이메일로 계속하기</span></div>
+      </div>
+
       <p class="auth-guest-lookup"><button type="button" class="link-button" id="authGuestLookupBtn" hidden>비회원 주문조회 · 주문번호로 배송 조회</button></p>
 
       <div class="setup-notice" id="authNotice" hidden>
@@ -806,9 +849,10 @@
           <div class="field">
             <label for="authPostalCode">우편번호 <span class="req" aria-hidden="true">*</span></label>
             <div class="field-row">
-              <input id="authPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="12345" maxlength="5">
+              <input id="authPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" placeholder="우편번호 5자리" maxlength="5">
               <button type="button" class="btn btn-outline" id="authPostcodeBtn">주소 찾기</button>
             </div>
+            <p class="field-hint field-hint-warn" id="authPostalHint" role="note" hidden>예시값(12345)이 그대로 입력되어 있어요. 실제 우편번호가 맞는지 한 번 더 확인해 주세요.</p>
           </div>
           <div class="field">
             <label for="authAddress">주소 <span class="req" aria-hidden="true">*</span></label>
@@ -886,6 +930,29 @@
     </div>
   </div>
 
+  <!-- 이메일 인증 링크 복귀 안내 (가입 확인 완료 · 링크 만료/오류) -->
+  <div class="modal" id="emailReturnModal" role="dialog" aria-modal="true" aria-labelledby="emailReturnTitle" hidden>
+    <div class="modal-backdrop" data-close="emailreturn"></div>
+    <div class="modal-panel auth-panel email-return-panel" role="document">
+      <button type="button" class="modal-close" data-close="emailreturn" aria-label="닫기">×</button>
+      <div class="email-return-mark" id="emailReturnMark" aria-hidden="true">✓</div>
+      <h2 id="emailReturnTitle">이메일 인증이 완료됐어요!</h2>
+      <p class="forgot-desc" id="emailReturnMessage">이메일 인증이 완료됐어요! 로그인하면 첫 가입 1,000원 쿠폰이 바로 준비돼 있어요.</p>
+      <div id="emailVerifiedActions">
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="emailVerifiedLoginBtn">로그인하기</button>
+      </div>
+      <form id="emailResendForm" novalidate hidden>
+        <div class="field">
+          <label for="emailResendInput">가입한 이메일</label>
+          <input id="emailResendInput" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" maxlength="254" required>
+        </div>
+        <p class="field-error" id="emailResendError" role="alert"></p>
+        <p class="inline-note" id="emailResendStatus" role="status"></p>
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="emailResendBtn">인증 메일 다시 받기</button>
+      </form>
+    </div>
+  </div>
+
   <!-- 마이페이지 -->
   <div class="modal" id="myPageModal" role="dialog" aria-modal="true" aria-labelledby="myPageTitle" hidden>
     <div class="modal-backdrop" data-close="mypage"></div>
@@ -933,6 +1000,7 @@
 
       <section class="mypage-section">
         <h3>회원 정보</h3>
+        <p class="inline-note profile-complete-notice" id="myProfileCompleteNotice" role="status" hidden></p>
         <form id="profileForm" novalidate>
           <div class="field">
             <label for="profileName">이름</label>
@@ -1009,9 +1077,10 @@
           <div class="field">
             <label for="addressPostalCode">우편번호 <span class="req" aria-hidden="true">*</span></label>
             <div class="field-row">
-              <input id="addressPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="12345">
+              <input id="addressPostalCode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="우편번호 5자리">
               <button type="button" class="btn btn-outline" id="addressPostcodeBtn">주소 찾기</button>
             </div>
+            <p class="field-hint field-hint-warn" id="addressPostalHint" role="note" hidden>예시값(12345)이 그대로 입력되어 있어요. 실제 우편번호가 맞는지 한 번 더 확인해 주세요.</p>
           </div>
           <div class="field">
             <label for="addressLine">주소 <span class="req" aria-hidden="true">*</span></label>
