@@ -254,6 +254,7 @@
     // 이메일 인증 / OAuth 복귀 처리
     emailReturnVerified: false,
     emailReturnEmail: "",
+    signupVerifyEmail: "",
     pendingOAuthWelcome: false
   };
 
@@ -2564,6 +2565,9 @@
           if (els.authError) els.authError.textContent = "";
           showAuthVerifyBox(AUTH_VERIFY_SENT_MSG);
           toast(AUTH_VERIFY_SENT_MSG);
+          // 가입 확인 메일을 보낸 직후에는 토스트로 끝내지 않고, 사용자가 확인/닫기를 누를 때까지
+          // 닫히지 않는 전용 팝업으로 이메일 인증을 안내한다.
+          openSignupVerifyModal(email);
         }
         if (els.authPassword) els.authPassword.focus({ preventScroll: true });
         return;
@@ -2908,8 +2912,106 @@
   /*   detectSessionInUrl:false 유지 — URL 해시/쿼리를 여기서 직접 해석한다. */
   /* ------------------------------------------------------------------ */
 
-  var EMAIL_VERIFIED_MSG = "이메일 인증이 완료됐어요! 로그인하면 첫 가입 1,000원 쿠폰이 바로 준비돼 있어요.";
+  var EMAIL_VERIFIED_MSG = "이메일 인증이 완료됐어요! 첫 가입 1,000원 쿠폰이 준비돼 있어요.";
   var EMAIL_EXPIRED_MSG = "인증 링크가 만료되었거나 이미 사용됐어요. 아래에서 인증 메일을 다시 받아 주세요.";
+  var EMAIL_VERIFIED_COUNTDOWN_SECONDS = 3;
+  var emailVerifiedCountdownToken = 0;
+  var emailVerifiedCountdownTimer = null;
+  var emailVerifiedCountdownRemaining = 0;
+
+  /* 회원가입 직후 이메일 인증 안내 팝업 — [확인]·[×] 로만 닫힌다(배경 클릭·ESC·자동 닫힘 없음). */
+  var SIGNUP_VERIFY_TITLE = "이메일 인증해 주세요";
+  var SIGNUP_VERIFY_MSG = "입력하신 이메일로 인증 메일을 보냈어요. 메일함(스팸함 포함)에서 인증 링크를 눌러 주세요.";
+
+  function openSignupVerifyModal(email) {
+    if (!els.signupVerifyModal) return;
+    var addr = String(email || "").trim();
+    state.signupVerifyEmail = addr;
+    if (els.signupVerifyTitle) els.signupVerifyTitle.textContent = SIGNUP_VERIFY_TITLE;
+    if (els.signupVerifyMessage) els.signupVerifyMessage.textContent = SIGNUP_VERIFY_MSG;
+    if (els.signupVerifyEmail) els.signupVerifyEmail.textContent = addr;
+    if (els.signupVerifyError) els.signupVerifyError.textContent = "";
+    if (els.signupVerifyStatus) els.signupVerifyStatus.textContent = "";
+    if (els.signupVerifyResendBtn) {
+      els.signupVerifyResendBtn.disabled = false;
+      els.signupVerifyResendBtn.textContent = "인증 메일 다시 받기";
+    }
+    openModal(els.signupVerifyModal);
+  }
+
+  function closeSignupVerifyModal() {
+    if (!els.signupVerifyModal) return;
+    closeModal(els.signupVerifyModal);
+  }
+
+  function resendSignupVerifyEmail() {
+    if (els.signupVerifyResendBtn && els.signupVerifyResendBtn.disabled) return;
+    if (els.signupVerifyError) els.signupVerifyError.textContent = "";
+    if (els.signupVerifyStatus) els.signupVerifyStatus.textContent = "";
+    if (!MODE_HAS_AUTH()) {
+      if (els.signupVerifyError) els.signupVerifyError.textContent = "지금은 인증 메일을 다시 보낼 수 없습니다. 잠시 후 다시 시도해 주세요.";
+      return;
+    }
+    var email = String(state.signupVerifyEmail || "").trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (els.signupVerifyError) els.signupVerifyError.textContent = "가입한 이메일 주소를 찾을 수 없어요. 잠시 후 다시 시도해 주세요.";
+      return;
+    }
+    if (els.signupVerifyResendBtn) { els.signupVerifyResendBtn.disabled = true; els.signupVerifyResendBtn.textContent = "보내는 중…"; }
+    sb.auth.resend({ type: "signup", email: email }).then(function (res) {
+      if (els.signupVerifyResendBtn) { els.signupVerifyResendBtn.disabled = false; els.signupVerifyResendBtn.textContent = "인증 메일 다시 받기"; }
+      if (res && res.error) {
+        if (els.signupVerifyError) els.signupVerifyError.textContent = authErrorMessage(res.error);
+        return;
+      }
+      var okMsg = "인증 메일을 다시 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.";
+      if (els.signupVerifyStatus) els.signupVerifyStatus.textContent = okMsg;
+      toast(okMsg);
+    });
+  }
+
+  /* 이메일 인증 완료 모달 — 3초 카운트다운 뒤 자동으로 홈(모달 닫힘)으로 돌아간다. */
+  function updateEmailVerifiedCountdownText() {
+    if (els.emailReturnCountdown) {
+      els.emailReturnCountdown.textContent = emailVerifiedCountdownRemaining + "초 후 홈으로 이동합니다...";
+    }
+  }
+
+  function stopEmailVerifiedCountdown() {
+    emailVerifiedCountdownToken += 1;
+    if (emailVerifiedCountdownTimer) {
+      clearTimeout(emailVerifiedCountdownTimer);
+      emailVerifiedCountdownTimer = null;
+    }
+    emailVerifiedCountdownRemaining = 0;
+  }
+
+  function finishEmailVerifiedGoHome() {
+    stopEmailVerifiedCountdown();
+    if (els.emailReturnModal && !els.emailReturnModal.hidden) closeModal(els.emailReturnModal, true);
+    cleanAuthReturnUrl();
+    try { if (typeof window.scrollTo === "function") window.scrollTo(0, 0); } catch (err) { /* 무시 */ }
+  }
+
+  function tickEmailVerifiedCountdown(token) {
+    if (token !== emailVerifiedCountdownToken) return;
+    emailVerifiedCountdownRemaining -= 1;
+    if (emailVerifiedCountdownRemaining < 0) emailVerifiedCountdownRemaining = 0;
+    updateEmailVerifiedCountdownText();
+    if (emailVerifiedCountdownRemaining <= 0) {
+      finishEmailVerifiedGoHome();
+      return;
+    }
+    emailVerifiedCountdownTimer = setTimeout(function () { tickEmailVerifiedCountdown(token); }, 1000);
+  }
+
+  function startEmailVerifiedCountdown() {
+    stopEmailVerifiedCountdown();
+    var token = emailVerifiedCountdownToken;
+    emailVerifiedCountdownRemaining = EMAIL_VERIFIED_COUNTDOWN_SECONDS;
+    updateEmailVerifiedCountdownText();
+    emailVerifiedCountdownTimer = setTimeout(function () { tickEmailVerifiedCountdown(token); }, 1000);
+  }
 
   function openEmailReturnModal(kind, options) {
     if (!els.emailReturnModal) return;
@@ -2929,10 +3031,18 @@
     if (els.emailResendStatus) els.emailResendStatus.textContent = "";
     if (els.emailResendBtn) { els.emailResendBtn.disabled = false; els.emailResendBtn.textContent = "인증 메일 다시 받기"; }
     if (els.emailResendInput && opts.email) els.emailResendInput.value = String(opts.email);
+    stopEmailVerifiedCountdown();
+    if (els.emailReturnCountdown) els.emailReturnCountdown.textContent = "";
     openModal(els.emailReturnModal);
+    if (verified) startEmailVerifiedCountdown();
+  }
+
+  function handleEmailVerifiedHomeClick() {
+    finishEmailVerifiedGoHome();
   }
 
   function handleEmailVerifiedLoginClick() {
+    stopEmailVerifiedCountdown();
     closeModal(els.emailReturnModal);
     if (state.user) {
       // setSession 으로 이미 로그인된 상태 — 쿠폰·계정을 바로 확인할 수 있게 마이페이지를 연다.
@@ -3246,6 +3356,7 @@
     state.addressPostalExampleAcknowledged = false;
     state.emailReturnVerified = false;
     state.emailReturnEmail = "";
+    state.signupVerifyEmail = "";
     state.pendingOAuthWelcome = false;
     setCheckoutAddressLocked(false);
     // 이 기기에 남는 장바구니·주문 임시 저장(이름·연락처·주소 포함)도 함께 비운다.
@@ -7536,6 +7647,7 @@
       }
     }
     if (!el.hidden) el.hidden = true;
+    if (el === els.emailReturnModal) stopEmailVerifiedCountdown();
     if (el === els.productModal) {
       setProductQueryParam("");
       if (els.productStickyBar) els.productStickyBar.hidden = true;
@@ -7741,6 +7853,8 @@
     if (event.key !== "Escape") return;
     if (!modalStack.length) return;
     var top = modalStack[modalStack.length - 1];
+    // 회원가입 직후 이메일 인증 안내 팝업은 [확인]·[×] 버튼으로만 닫는다(ESC 무시).
+    if (top === els.signupVerifyModal) return;
     if (top === els.checkoutModal && !els.confirmStep.hidden) {
       finishOrder();
       return;
@@ -7850,6 +7964,7 @@
       else if (which === "admin2fa") closeModal(els.admin2faModal);
       else if (which === "resetpw") closeModal(els.resetPasswordModal);
       else if (which === "emailreturn") closeModal(els.emailReturnModal);
+      else if (which === "signupverify") closeModal(els.signupVerifyModal);
       else if (which === "reviewphoto") closeModal(els.reviewPhotoModal);
       else if (which === "notice") {
         closeModal(els.noticeModal);
@@ -8073,6 +8188,9 @@
     els.authTabSignup.addEventListener("click", function () { setAuthMode("signup"); });
     if (els.googleLoginBtn) els.googleLoginBtn.addEventListener("click", startGoogleLogin);
     if (els.emailVerifiedLoginBtn) els.emailVerifiedLoginBtn.addEventListener("click", handleEmailVerifiedLoginClick);
+    if (els.emailVerifiedHomeBtn) els.emailVerifiedHomeBtn.addEventListener("click", handleEmailVerifiedHomeClick);
+    if (els.signupVerifyConfirmBtn) els.signupVerifyConfirmBtn.addEventListener("click", closeSignupVerifyModal);
+    if (els.signupVerifyResendBtn) els.signupVerifyResendBtn.addEventListener("click", resendSignupVerifyEmail);
     if (els.emailResendForm) els.emailResendForm.addEventListener("submit", submitEmailResend);
     if (els.authResendBtn) els.authResendBtn.addEventListener("click", resendAuthEmail);
     if (els.authPassword) els.authPassword.addEventListener("input", function () { updatePasswordMatchError(false); });
@@ -8493,7 +8611,8 @@
       "authNameField", "authNicknameField", "authNickname", "authReferralField", "authReferralCode", "authPhoneField", "authSubmitBtn", "authError", "authVerifyBox", "authVerifyText", "authResendBtn", "authNotice",
       "authTabLogin", "authTabSignup", "authTabs", "authForgotBtn", "authForgotPanel", "forgotForm", "forgotEmail", "forgotError", "forgotStatus", "forgotSubmitBtn", "forgotBackBtn",
       "resetPasswordModal", "resetPasswordForm", "resetNewPassword", "resetNewPasswordConfirm", "resetPasswordError", "resetPasswordStatus", "resetPasswordSubmitBtn",
-      "emailReturnModal", "emailReturnMark", "emailReturnTitle", "emailReturnMessage", "emailVerifiedActions", "emailVerifiedLoginBtn", "emailResendForm", "emailResendInput", "emailResendError", "emailResendStatus", "emailResendBtn",
+      "emailReturnModal", "emailReturnMark", "emailReturnTitle", "emailReturnMessage", "emailReturnCountdown", "emailVerifiedActions", "emailVerifiedHomeBtn", "emailVerifiedLoginBtn", "emailResendForm", "emailResendInput", "emailResendError", "emailResendStatus", "emailResendBtn",
+      "signupVerifyModal", "signupVerifyMark", "signupVerifyTitle", "signupVerifyEmail", "signupVerifyMessage", "signupVerifyError", "signupVerifyStatus", "signupVerifyResendBtn", "signupVerifyConfirmBtn",
       "authAddressFields", "authPostalCode", "authPostcodeBtn", "authAddress", "authAddressDetail", "authPostcodeNote", "authPostalHint",
       "authAgreeFields", "authAgreeTerms", "authAgreePrivacy", "authAgreeMarketing",
       "myPageModal", "myAccountEmail", "myOrdersList", "myOrdersEmpty", "myOrdersLoading",

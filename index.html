@@ -38,12 +38,12 @@
   <!-- 한글 웹폰트는 Pretendard 하나만 사용하고, 렌더를 막지 않도록 비동기로 불러온다 -->
   <link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
-  <link rel="stylesheet" href="styles.css?v=202701021830">
+  <link rel="stylesheet" href="styles.css?v=202701021840">
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 다음 우편번호(postcode.v2.js) · 토스페이먼츠 SDK 는 필요할 때(app.js) 동적으로 불러온다 -->
-  <script src="config.js?v=202701021830" defer></script>
-  <script src="app.js?v=202701021830" defer></script>
+  <script src="config.js?v=202701021840" defer></script>
+  <script src="app.js?v=202701021840" defer></script>
   <!-- 방문 행동 분석: Microsoft Clarity — 초기 렌더·INP 방해를 줄이기 위해 load + idle 뒤에 지연 삽입 -->
   <script type="text/javascript">
     (function () {
@@ -938,8 +938,10 @@
       <div class="email-return-mark" id="emailReturnMark" aria-hidden="true">✓</div>
       <h2 id="emailReturnTitle">이메일 인증이 완료됐어요!</h2>
       <p class="forgot-desc" id="emailReturnMessage">이메일 인증이 완료됐어요! 로그인하면 첫 가입 1,000원 쿠폰이 바로 준비돼 있어요.</p>
-      <div id="emailVerifiedActions">
-        <button type="button" class="btn btn-primary btn-lg btn-block" id="emailVerifiedLoginBtn">로그인하기</button>
+      <div id="emailVerifiedActions" class="email-return-actions">
+        <p class="email-return-countdown" id="emailReturnCountdown" role="status"></p>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="emailVerifiedHomeBtn">홈으로 이동</button>
+        <button type="button" class="btn btn-outline btn-lg btn-block" id="emailVerifiedLoginBtn">로그인하기</button>
       </div>
       <form id="emailResendForm" novalidate hidden>
         <div class="field">
@@ -950,6 +952,24 @@
         <p class="inline-note" id="emailResendStatus" role="status"></p>
         <button type="submit" class="btn btn-primary btn-lg btn-block" id="emailResendBtn">인증 메일 다시 받기</button>
       </form>
+    </div>
+  </div>
+
+  <!-- 회원가입 직후 이메일 인증 안내 팝업 — [확인]·[×] 로만 닫힌다(배경 클릭·ESC·자동 닫힘 없음) -->
+  <div class="modal" id="signupVerifyModal" role="dialog" aria-modal="true" aria-labelledby="signupVerifyTitle" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel auth-panel email-return-panel signup-verify-panel" role="document">
+      <button type="button" class="modal-close" data-close="signupverify" aria-label="닫기">×</button>
+      <div class="email-return-mark" id="signupVerifyMark" aria-hidden="true">✉</div>
+      <h2 id="signupVerifyTitle">이메일 인증해 주세요</h2>
+      <p class="signup-verify-email" id="signupVerifyEmail"></p>
+      <p class="forgot-desc" id="signupVerifyMessage">입력하신 이메일로 인증 메일을 보냈어요. 메일함(스팸함 포함)에서 인증 링크를 눌러 주세요.</p>
+      <p class="field-error" id="signupVerifyError" role="alert"></p>
+      <p class="inline-note" id="signupVerifyStatus" role="status"></p>
+      <div class="signup-verify-actions">
+        <button type="button" class="btn btn-outline btn-lg btn-block" id="signupVerifyResendBtn">인증 메일 다시 받기</button>
+        <button type="button" class="btn btn-primary btn-lg btn-block" id="signupVerifyConfirmBtn">확인</button>
+      </div>
     </div>
   </div>
 

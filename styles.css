@@ -2478,6 +2478,26 @@ body.has-keyboard .product-sticky-bar { display: none; }
 .email-return-panel .email-resend-actions { margin-top: 16px; }
 #emailResendStatus:empty { display: none; }
 
+/* 인증 완료 모달 — 카운트다운 · 홈으로 이동/로그인하기 두 버튼 */
+.email-return-actions { display: grid; gap: 8px; margin-top: 4px; }
+.email-return-actions .btn-block { margin-top: 0; width: 100%; }
+.email-return-countdown { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--brand); }
+.email-return-countdown:empty { display: none; }
+
+/* 회원가입 직후 이메일 인증 안내 팝업 */
+.signup-verify-email {
+  margin: 0 auto 12px; padding: 9px 14px;
+  max-width: 100%; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  font-size: 14px; font-weight: 800; color: var(--ink);
+  word-break: break-all;
+}
+.signup-verify-email:empty { display: none; }
+#signupVerifyError:empty, #signupVerifyStatus:empty { display: none; }
+.signup-verify-actions { display: grid; gap: 8px; margin-top: 4px; }
+.signup-verify-actions .btn-block { margin-top: 0; width: 100%; }
+.signup-verify-panel .field-error, .signup-verify-panel .inline-note { margin: 0 0 6px; }
+
 /* 비회원 주문서 — '주문자 정보와 동일' */
 .same-as-guest-option { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
 .same-as-guest-option[hidden] { display: none; }
