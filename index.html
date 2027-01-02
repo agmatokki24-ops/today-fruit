@@ -36,14 +36,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap">
-  <link rel="stylesheet" href="styles.css?v=202701021800">
+  <link rel="stylesheet" href="styles.css?v=202701021900">
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 결제: 토스페이먼츠 SDK v2 (config.js 의 tossClientKey) -->
   <script src="https://js.tosspayments.com/v2/standard" defer></script>
-  <script src="config.js?v=202701021800" defer></script>
-  <script src="app.js?v=202701021800" defer></script>
+  <script src="config.js?v=202701021900" defer></script>
+  <script src="app.js?v=202701021900" defer></script>
   <!-- 방문 행동 분석: Microsoft Clarity (익명 화면 클릭·스크롤·세션 행동 분석) -->
   <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
@@ -84,7 +84,7 @@
       </div>
 
       <div class="header-actions">
-        <button type="button" class="btn btn-outline btn-compact admin-cs-button" id="adminCsButton" hidden>관리자 CS</button>
+        <button type="button" class="btn btn-outline btn-compact admin-dashboard-button" id="adminDashboardButton" hidden>대시보드</button>
         <button type="button" class="account-button" id="accountButton" aria-label="로그인 또는 마이페이지">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 9c4.1 0 7.5 2.2 8.4 5.2.2.7-.4 1.3-1.1 1.3H4.7c-.7 0-1.3-.6-1.1-1.3C4.5 16.2 7.9 14 12 14Zm0 2c-2.6 0-4.9 1.2-6 3h12c-1.1-1.8-3.4-3-6-3Z"/></svg>
           <span class="account-label" id="accountLabel">로그인</span>
@@ -898,32 +898,9 @@
         <div class="section-head">
           <h3>관리자</h3>
         </div>
-        <p class="field-hint">고객 1:1 문의는 상단 헤더의 <strong>관리자 CS</strong> 버튼에서 조회하고 답변·상태를 변경할 수 있습니다.</p>
-
-        <div class="admin-orders" id="adminOrdersBox">
-          <div class="section-head admin-orders-head">
-            <h4>전체 주문 내역</h4>
-            <button type="button" class="btn btn-outline btn-compact" id="adminOrdersRefreshBtn">새로고침</button>
-          </div>
-          <p class="field-hint">회원·비회원 주문 전체를 최신순으로 조회합니다. 관리자 2차 인증 후 표시됩니다.</p>
-          <div class="admin-orders-toolbar">
-            <div class="cs-tabs admin-orders-tabs" role="tablist" aria-label="전체 주문 상태 필터">
-              <button type="button" class="cs-tab is-active" id="adminOrdersTabAll" role="tab" aria-selected="true" aria-controls="adminOrdersList" data-admin-order-status="">전체</button>
-              <button type="button" class="cs-tab" id="adminOrdersTabPaid" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="paid,vendor_ordered">결제완료</button>
-              <button type="button" class="cs-tab" id="adminOrdersTabShipped" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="shipped">배송중</button>
-              <button type="button" class="cs-tab" id="adminOrdersTabDelivered" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="delivered">배송완료</button>
-              <button type="button" class="cs-tab" id="adminOrdersTabPending" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="pending_payment">결제대기</button>
-              <button type="button" class="cs-tab" id="adminOrdersTabCancelled" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="cancelled">취소</button>
-            </div>
-            <form class="admin-orders-search" id="adminOrdersSearchForm" role="search">
-              <input id="adminOrdersQuery" type="search" maxlength="60" autocomplete="off" placeholder="주문번호·이름·연락처 검색" aria-label="전체 주문 검색">
-              <button type="submit" class="btn btn-primary btn-compact" id="adminOrdersSearchBtn">검색</button>
-            </form>
-          </div>
-          <p class="inline-note" id="adminOrdersLoading" hidden>전체 주문을 불러오는 중입니다…</p>
-          <p class="field-error" id="adminOrdersError" role="alert"></p>
-          <ul class="admin-orders-list" id="adminOrdersList" role="tabpanel" aria-label="전체 주문 목록"></ul>
-          <p class="empty-desc" id="adminOrdersEmpty" hidden>조건에 맞는 주문이 없습니다.</p>
+        <p class="field-hint">전체 주문·문의(CS)·유입·체류는 <strong>관리자 대시보드</strong>에서 확인할 수 있습니다.</p>
+        <div class="mypage-actions">
+          <button type="button" class="btn btn-primary btn-compact" id="adminDashboardOpenBtn">관리자 대시보드 열기</button>
         </div>
       </section>
 
@@ -1225,27 +1202,142 @@
     </div>
   </div>
 
-  <!-- 관리자 CS -->
-  <div class="modal" id="adminCsModal" role="dialog" aria-modal="true" aria-labelledby="adminCsTitle" hidden>
-    <div class="modal-backdrop" data-close="admincs"></div>
-    <div class="modal-panel admin-cs-panel" role="document">
-      <button type="button" class="modal-close" data-close="admincs" aria-label="관리자 CS 닫기">×</button>
-      <h2 id="adminCsTitle">관리자 CS</h2>
-      <p class="cs-subtitle">고객 1:1 문의를 확인하고 답변·상태를 관리합니다. 첨부 사진은 비공개 저장소에서 발급한 1시간 유효 서명 URL로 표시합니다.</p>
-
-      <div class="admin-cs-toolbar">
-        <div class="cs-tabs admin-cs-tabs" role="tablist" aria-label="문의 상태 필터">
-          <button type="button" class="cs-tab is-active" id="adminCsTabReceived" role="tab" aria-selected="true" aria-controls="adminCsList" data-admin-filter="received">접수</button>
-          <button type="button" class="cs-tab" id="adminCsTabInProgress" role="tab" aria-selected="false" aria-controls="adminCsList" data-admin-filter="in_progress">처리 중</button>
-          <button type="button" class="cs-tab" id="adminCsTabResolved" role="tab" aria-selected="false" aria-controls="adminCsList" data-admin-filter="resolved">완료</button>
+  <!-- 관리자 대시보드 (관리자 로그인·세션 복원 시 자동 표시) -->
+  <div class="modal admin-dashboard-modal" id="adminDashboardView" role="dialog" aria-modal="true" aria-labelledby="adminDashboardTitle" hidden>
+    <div class="modal-backdrop" data-close="admindashboard"></div>
+    <div class="modal-panel admin-dashboard-panel" role="document">
+      <button type="button" class="modal-close" data-close="admindashboard" aria-label="관리자 대시보드 닫기">×</button>
+      <header class="admin-dashboard-head">
+        <div>
+          <p class="admin-dashboard-eyebrow">관리자</p>
+          <h2 id="adminDashboardTitle">관리자 대시보드</h2>
         </div>
-        <button type="button" class="btn btn-outline btn-compact" id="adminCsRefreshBtn">새로고침</button>
+        <div class="admin-dashboard-head-actions">
+          <button type="button" class="btn btn-outline btn-compact" id="adminDashboardRefreshBtn">새로고침</button>
+          <button type="button" class="btn btn-primary btn-compact" id="adminShowStoreBtn">쇼핑몰 화면 보기</button>
+        </div>
+      </header>
+
+      <section class="admin-summary" aria-label="오늘(24시간) 요약 — 순수 고객 기준">
+        <div class="admin-summary-card">
+          <p class="admin-summary-label">오늘(24h) 방문</p>
+          <strong class="admin-summary-value" id="adminSummaryVisits">-</strong>
+          <p class="admin-summary-sub" id="adminSummaryVisitsAdmin">관리자 별도 -</p>
+        </div>
+        <div class="admin-summary-card">
+          <p class="admin-summary-label">상품클릭</p>
+          <strong class="admin-summary-value" id="adminSummaryClicks">-</strong>
+          <p class="admin-summary-sub" id="adminSummaryClicksAdmin">관리자 별도 -</p>
+        </div>
+        <div class="admin-summary-card">
+          <p class="admin-summary-label">장바구니</p>
+          <strong class="admin-summary-value" id="adminSummaryCarts">-</strong>
+          <p class="admin-summary-sub" id="adminSummaryCartsAdmin">관리자 별도 -</p>
+        </div>
+        <div class="admin-summary-card">
+          <p class="admin-summary-label">결제시도</p>
+          <strong class="admin-summary-value" id="adminSummaryCheckouts">-</strong>
+          <p class="admin-summary-sub" id="adminSummaryCheckoutsAdmin">관리자 별도 -</p>
+        </div>
+        <div class="admin-summary-card">
+          <p class="admin-summary-label">결제완료</p>
+          <strong class="admin-summary-value" id="adminSummaryPaid">-</strong>
+          <p class="admin-summary-sub" id="adminSummaryPaidSub">최근 24시간 결제일시 기준</p>
+        </div>
+        <div class="admin-summary-card">
+          <p class="admin-summary-label">미처리 문의</p>
+          <strong class="admin-summary-value" id="adminSummaryInquiries">-</strong>
+          <p class="admin-summary-sub" id="adminSummaryInquiriesSub">접수 상태 문의</p>
+        </div>
+      </section>
+
+      <div class="cs-tabs admin-dashboard-tabs" role="tablist" aria-label="관리자 대시보드 메뉴">
+        <button type="button" class="cs-tab is-active" id="adminDashTabOrders" role="tab" aria-selected="true" aria-controls="adminDashPanelOrders" data-admin-dash-tab="orders">전체 주문</button>
+        <button type="button" class="cs-tab" id="adminDashTabCs" role="tab" aria-selected="false" aria-controls="adminDashPanelCs" data-admin-dash-tab="cs">문의(CS)</button>
+        <button type="button" class="cs-tab" id="adminDashTabTraffic" role="tab" aria-selected="false" aria-controls="adminDashPanelTraffic" data-admin-dash-tab="traffic">유입·체류</button>
       </div>
 
-      <p class="inline-note" id="adminCsLoading" hidden>문의 목록을 불러오는 중입니다…</p>
-      <p class="field-error" id="adminCsError" role="alert"></p>
-      <ul class="admin-cs-list" id="adminCsList" role="tabpanel" aria-label="문의 목록"></ul>
-      <p class="empty-desc" id="adminCsEmpty" hidden>해당 상태의 문의가 없습니다.</p>
+      <section class="admin-dash-panel" id="adminDashPanelOrders" role="tabpanel" aria-labelledby="adminDashTabOrders">
+        <div class="admin-orders" id="adminOrdersBox">
+          <div class="section-head admin-orders-head">
+            <h4>전체 주문 내역</h4>
+            <button type="button" class="btn btn-outline btn-compact" id="adminOrdersRefreshBtn">새로고침</button>
+          </div>
+          <p class="field-hint">회원·비회원 주문 전체를 최신순으로 조회합니다. 관리자 2차 인증 후 표시됩니다.</p>
+          <div class="admin-orders-toolbar">
+            <div class="cs-tabs admin-orders-tabs" role="tablist" aria-label="전체 주문 상태 필터">
+              <button type="button" class="cs-tab is-active" id="adminOrdersTabAll" role="tab" aria-selected="true" aria-controls="adminOrdersList" data-admin-order-status="">전체</button>
+              <button type="button" class="cs-tab" id="adminOrdersTabPaid" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="paid,vendor_ordered">결제완료</button>
+              <button type="button" class="cs-tab" id="adminOrdersTabShipped" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="shipped">배송중</button>
+              <button type="button" class="cs-tab" id="adminOrdersTabDelivered" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="delivered">배송완료</button>
+              <button type="button" class="cs-tab" id="adminOrdersTabPending" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="pending_payment">결제대기</button>
+              <button type="button" class="cs-tab" id="adminOrdersTabCancelled" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="cancelled">취소</button>
+            </div>
+            <form class="admin-orders-search" id="adminOrdersSearchForm" role="search">
+              <input id="adminOrdersQuery" type="search" maxlength="60" autocomplete="off" placeholder="주문번호·이름·연락처 검색" aria-label="전체 주문 검색">
+              <button type="submit" class="btn btn-primary btn-compact" id="adminOrdersSearchBtn">검색</button>
+            </form>
+          </div>
+          <p class="inline-note" id="adminOrdersLoading" hidden>전체 주문을 불러오는 중입니다…</p>
+          <p class="field-error" id="adminOrdersError" role="alert"></p>
+          <ul class="admin-orders-list" id="adminOrdersList" role="tabpanel" aria-label="전체 주문 목록"></ul>
+          <p class="empty-desc" id="adminOrdersEmpty" hidden>조건에 맞는 주문이 없습니다.</p>
+        </div>
+      </section>
+
+      <section class="admin-dash-panel" id="adminDashPanelCs" role="tabpanel" aria-labelledby="adminDashTabCs" hidden>
+        <p class="cs-subtitle">고객 1:1 문의를 확인하고 답변·상태를 관리합니다. 첨부 사진은 비공개 저장소에서 발급한 1시간 유효 서명 URL로 표시합니다.</p>
+        <div class="admin-cs-toolbar">
+          <div class="cs-tabs admin-cs-tabs" role="tablist" aria-label="문의 상태 필터">
+            <button type="button" class="cs-tab is-active" id="adminCsTabReceived" role="tab" aria-selected="true" aria-controls="adminCsList" data-admin-filter="received">접수</button>
+            <button type="button" class="cs-tab" id="adminCsTabInProgress" role="tab" aria-selected="false" aria-controls="adminCsList" data-admin-filter="in_progress">처리 중</button>
+            <button type="button" class="cs-tab" id="adminCsTabResolved" role="tab" aria-selected="false" aria-controls="adminCsList" data-admin-filter="resolved">완료</button>
+          </div>
+          <button type="button" class="btn btn-outline btn-compact" id="adminCsRefreshBtn">새로고침</button>
+        </div>
+        <p class="inline-note" id="adminCsLoading" hidden>문의 목록을 불러오는 중입니다…</p>
+        <p class="field-error" id="adminCsError" role="alert"></p>
+        <ul class="admin-cs-list" id="adminCsList" role="tabpanel" aria-label="문의 목록"></ul>
+        <p class="empty-desc" id="adminCsEmpty" hidden>해당 상태의 문의가 없습니다.</p>
+      </section>
+
+      <section class="admin-dash-panel" id="adminDashPanelTraffic" role="tabpanel" aria-labelledby="adminDashTabTraffic" hidden>
+        <p class="field-hint">유입·체류 수치는 순수 고객(관리자 제외) 기준입니다. 관리자 방문은 아래 ‘관리자 별도 집계’에 따로 표시합니다.</p>
+        <p class="inline-note" id="adminTrafficLoading" hidden>유입·체류 통계를 불러오는 중입니다…</p>
+        <p class="field-error" id="adminTrafficError" role="alert"></p>
+        <div class="admin-traffic-grid">
+          <div class="admin-traffic-card">
+            <h3>최근 24시간 · 순수 고객</h3>
+            <dl class="admin-funnel" id="adminTrafficFunnel24h"></dl>
+            <h4>많이 본 상품 (24h)</h4>
+            <ul class="admin-top-products" id="adminTrafficTopProducts24h"></ul>
+          </div>
+          <div class="admin-traffic-card">
+            <h3>최근 7일 · 순수 고객</h3>
+            <dl class="admin-funnel" id="adminTrafficFunnel7d"></dl>
+            <h4>많이 본 상품 (7d)</h4>
+            <ul class="admin-top-products" id="adminTrafficTopProducts7d"></ul>
+          </div>
+        </div>
+        <div class="admin-traffic-admin" id="adminTrafficAdminBox">
+          <h3>관리자 별도 집계</h3>
+          <p class="field-hint">관리자 계정으로 로그인한 상태의 방문·클릭·장바구니·결제시도는 순수 고객 집계에서 빠지고 이곳에만 더해집니다.</p>
+          <div class="admin-funnel-cols">
+            <div>
+              <h4>최근 24시간</h4>
+              <dl class="admin-funnel" id="adminTrafficAdmin24h"></dl>
+            </div>
+            <div>
+              <h4>최근 7일</h4>
+              <dl class="admin-funnel" id="adminTrafficAdmin7d"></dl>
+            </div>
+          </div>
+        </div>
+        <div class="admin-traffic-cf" id="adminTrafficCfBox">
+          <h3>전체 방문 (Cloudflare · 봇 제외)</h3>
+          <p class="admin-traffic-cf-values" id="adminTrafficCfValues">-</p>
+        </div>
+      </section>
     </div>
   </div>
 

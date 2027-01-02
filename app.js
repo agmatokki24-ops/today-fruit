@@ -214,6 +214,15 @@
     adminOrders: [],
     adminOrderStatus: "",
     adminOrderQuery: "",
+    // 관리자 대시보드 (로그인·세션 복원 시 자동 표시) — 전체 주문 · 문의(CS) · 유입·체류
+    adminDashTab: "orders",
+    adminTraffic: null,
+    adminTrafficLoaded: false,
+    adminTrafficLoading: false,
+    adminTrafficErrorText: "",
+    adminReceivedCount: null,
+    adminSummaryOrders: null,
+    adminAutoEntryDone: false,
     // 관리자 2차 인증(6자리 인증번호 → 8시간 토큰)
     admin2faSending: false,
     admin2faVerifying: false,
@@ -453,7 +462,7 @@
   var TRACK_SESSION_KEY = "today-fruit.trackSession.v1";
   var TRACK_PATH = "/api/public/track";
   var TRACK_MAX_DURATION = 3600;
-  var trackState = { sessionId: "", enteredAt: 0, leaveSent: false, device: "" };
+  var trackState = { sessionId: "", enteredAt: 0, leaveSent: false, device: "", token: "" };
 
   function trackEnabled() { return !!CONFIG.apiBaseUrl; }
 
@@ -530,24 +539,51 @@
     return payload;
   }
 
+  // 방문 이벤트 전송 — 로그인 세션의 Access Token 이 있으면 Authorization: Bearer 로 함께 보내
+  // 서버가 profiles.role === 'admin' 인지 직접 확인해 is_admin 을 정한다(본문에는 넣지 않는다).
+  // 페이지를 떠나는 sendBeacon 은 헤더를 못 붙이므로, 토큰을 알고 있으면 keepalive fetch 로 보낸다.
+  function trackPost(url, body, token) {
+    var headers = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    fetch(url, {
+      method: "POST",
+      headers: headers,
+      body: body,
+      keepalive: true,
+      credentials: "omit"
+    }).catch(function () { /* 추적 실패는 무시 */ });
+  }
+
   function trackSend(eventType, extra, useBeacon) {
     try {
       if (!trackEnabled()) return;
       var body = JSON.stringify(trackPayload(eventType, extra));
       var url = apiUrl(TRACK_PATH);
-      if (useBeacon && navigator && typeof navigator.sendBeacon === "function") {
-        try {
-          var blob = new Blob([body], { type: "text/plain;charset=UTF-8" });
-          if (navigator.sendBeacon(url, blob)) return;
-        } catch (err) { /* Blob 불가·전송 거부 시 fetch 로 넘어간다 */ }
+      var cached = trackState.token || "";
+      // 떠나는 순간(pagehide)에는 비동기 getSession 을 기대할 수 없으니 이미 아는 토큰을 바로 쓴다.
+      if (useBeacon) {
+        if (cached) { trackPost(url, body, cached); return; }
+        if (navigator && typeof navigator.sendBeacon === "function") {
+          try {
+            var blob = new Blob([body], { type: "text/plain;charset=UTF-8" });
+            if (navigator.sendBeacon(url, blob)) return;
+          } catch (err) { /* Blob 불가·전송 거부 시 fetch 로 넘어간다 */ }
+        }
+        trackPost(url, body, "");
+        return;
       }
-      fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: body,
-        keepalive: true,
-        credentials: "omit"
-      }).catch(function () { /* 추적 실패는 무시 */ });
+      if (MEMBER_MODE && sb && sb.auth && typeof sb.auth.getSession === "function") {
+        try {
+          sb.auth.getSession().then(function (res) {
+            var session = res && res.data ? res.data.session : null;
+            var token = session && session.access_token ? String(session.access_token) : "";
+            if (token) trackState.token = token;
+            trackPost(url, body, token || cached);
+          }, function () { trackPost(url, body, cached); });
+          return;
+        } catch (err) { /* 아래 직접 전송으로 넘어간다 */ }
+      }
+      trackPost(url, body, cached);
     } catch (err) { /* 추적 실패는 무시 */ }
   }
 
@@ -2390,7 +2426,10 @@
         return;
       }
 
-      if (user && !isSignup) state.admin2faPromptPending = true;
+      if (user && !isSignup) {
+        state.admin2faPromptPending = true;
+        state.adminAutoEntryDone = false;
+      }
       if (user) applyUser(user);
       closeModal(els.authModal, true);
       toast(isSignup ? "가입이 완료되었습니다. 환영합니다!" : "로그인했습니다.");
@@ -2719,7 +2758,17 @@
   }
 
   function applyUser(user) {
+    var prevId = state.user && state.user.id ? String(state.user.id) : "";
+    var nextId = user && user.id ? String(user.id) : "";
+    if (prevId !== nextId) {
+      state.adminAutoEntryDone = false;
+      state.admin2faPromptPending = false;
+    }
     state.user = user || null;
+    if (!state.user) {
+      state.profile = null;
+      resetAdminDashboardState();
+    }
     syncAuthUi();
     setReviewFormState();
     if (state.user) {
@@ -2768,11 +2817,42 @@
     return !!(state.user && state.profile && state.profile.role === "admin");
   }
 
-  // 관리자(profile.role === 'admin')에게만 헤더의 '관리자 CS' 버튼과 마이페이지 관리자 안내 섹션을 노출한다.
+  // 관리자(profile.role === 'admin')에게만 헤더의 '대시보드' 버튼과 마이페이지 관리자 섹션을 노출한다.
   function syncAdminUi() {
     var show = isAdminUser();
-    if (els.adminCsButton) els.adminCsButton.hidden = !show;
+    if (els.adminDashboardButton) els.adminDashboardButton.hidden = !show;
     if (els.myAdminSection) els.myAdminSection.hidden = !show;
+    if (!show) {
+      if (els.adminDashboardView && !els.adminDashboardView.hidden) closeModal(els.adminDashboardView, true);
+      if (els.admin2faModal && !els.admin2faModal.hidden) closeModal(els.admin2faModal, true);
+    }
+  }
+
+  function resetAdminDashboardState() {
+    state.adminDashTab = "orders";
+    state.adminTraffic = null;
+    state.adminTrafficLoaded = false;
+    state.adminTrafficLoading = false;
+    state.adminTrafficErrorText = "";
+    state.adminReceivedCount = null;
+    state.adminSummaryOrders = null;
+    state.adminAutoEntryDone = false;
+    state.admin2faResume = "";
+    state.admin2faPromptPending = false;
+    if (els.adminTrafficError) els.adminTrafficError.textContent = "";
+    if (els.adminTrafficLoading) els.adminTrafficLoading.hidden = true;
+    ["adminTrafficFunnel24h", "adminTrafficFunnel7d", "adminTrafficAdmin24h", "adminTrafficAdmin7d",
+      "adminTrafficTopProducts24h", "adminTrafficTopProducts7d"].forEach(function (id) {
+      if (els[id]) els[id].innerHTML = "";
+    });
+    if (els.adminTrafficCfValues) els.adminTrafficCfValues.textContent = "-";
+    ["adminSummaryVisits", "adminSummaryClicks", "adminSummaryCarts", "adminSummaryCheckouts", "adminSummaryPaid", "adminSummaryInquiries"].forEach(function (id) {
+      if (els[id]) els[id].textContent = "-";
+    });
+    ["adminSummaryVisitsAdmin", "adminSummaryClicksAdmin", "adminSummaryCartsAdmin", "adminSummaryCheckoutsAdmin"].forEach(function (id) {
+      if (els[id]) els[id].textContent = "관리자 별도 -";
+    });
+    if (els.adminSummaryInquiriesSub) els.adminSummaryInquiriesSub.textContent = "접수 상태 문의";
   }
 
   function signOut() {
@@ -2800,12 +2880,13 @@
       clearCsState();
       resetAdminCsState();
       resetAdminOrdersState();
+      resetAdminDashboardState();
       resetWithdrawUi();
       clearAdmin2faToken();
       state.admin2faResume = "";
       state.admin2faPromptPending = false;
       closeModal(els.admin2faModal, true);
-      closeModal(els.adminCsModal, true);
+      closeModal(els.adminDashboardView, true);
       closeModal(els.csModal, true);
       closeModal(els.myPageModal, true);
       toast("로그아웃했습니다.");
@@ -2864,13 +2945,14 @@
     clearCsState();
     resetAdminCsState();
     resetAdminOrdersState();
+    resetAdminDashboardState();
     resetWithdrawUi();
     clearAdmin2faToken();
     state.admin2faResume = "";
     state.admin2faPromptPending = false;
     if (els.myAccountEmail) els.myAccountEmail.textContent = "";
     closeModal(els.admin2faModal, true);
-    closeModal(els.adminCsModal, true);
+    closeModal(els.adminDashboardView, true);
     closeModal(els.csModal, true);
     closeModal(els.myPageModal, true);
     renderReviews();
@@ -2955,11 +3037,12 @@
           state.checkoutAddressChoice = "manual";
           resetAdminCsState();
           resetAdminOrdersState();
+          resetAdminDashboardState();
           clearAdmin2faToken();
           state.admin2faResume = "";
           state.admin2faPromptPending = false;
           closeModal(els.admin2faModal, true);
-          closeModal(els.adminCsModal, true);
+          closeModal(els.adminDashboardView, true);
           syncAuthUi(); setReviewFormState(); renderReviews(); renderAddressList();
         } else if (session && session.user) {
           applyUser(session.user);
@@ -2988,7 +3071,6 @@
     loadAddresses();
     loadCoupons();
     if (!state.profile) loadProfile();
-    if (isAdminUser()) loadAdminOrders();
   }
 
   function loadProfile() {
@@ -3004,8 +3086,7 @@
       prefillCheckoutFromProfile();
       updateReviewNicknameHint();
       renderMyReferralCode();
-      maybePromptAdmin2faAfterLogin();
-      if (isAdminUser() && els.myPageModal && !els.myPageModal.hidden) loadAdminOrders();
+      maybeEnterAdminDashboard();
     });
   }
 
@@ -5073,11 +5154,9 @@
       if (els.admin2faCode) els.admin2faCode.value = "";
       closeModal(els.admin2faModal);
       toast("관리자 2차 인증이 완료되었습니다.");
-      if (resume === "admincs") {
-        if (els.adminCsModal && els.adminCsModal.hidden) openAdminCs();
-        else loadAdminInquiries();
-      } else if (resume === "adminorders") {
-        loadAdminOrders();
+      if (resume === "dashboard" || resume.indexOf("dashboard-") === 0) {
+        var dashTab = resume.indexOf("dashboard-") === 0 ? resume.slice("dashboard-".length) : state.adminDashTab;
+        openAdminDashboard(dashTab || "orders");
       }
     }).catch(function () {
       state.admin2faVerifying = false;
@@ -5087,36 +5166,263 @@
   }
 
   // 403 admin_2fa_required → 토큰을 비우고 2차 인증 모달을 다시 띄운다.
-  function handleAdmin2faRequired() {
+  function handleAdmin2faRequired(resume) {
     clearAdmin2faToken();
-    state.admin2faResume = "admincs";
-    openAdmin2faGate(true);
+    state.admin2faResume = resume || ("dashboard-" + (state.adminDashTab || "orders"));
+    if (els.admin2faModal && els.admin2faModal.hidden) openAdmin2faGate(true);
   }
 
-  // 로그인 직후(프로필 로드 후) 관리자인데 유효한 2FA 토큰이 없으면 인증 모달을 연다.
-  function maybePromptAdmin2faAfterLogin() {
-    if (!state.admin2faPromptPending) return;
-    if (!state.profile) return;
-    state.admin2faPromptPending = false;
+  // 로그인·세션 복원 후 프로필이 로드되면 — 관리자는 대시보드로 바로 진입한다.
+  // 유효한 2FA 토큰이 있으면 곧바로 대시보드, 없으면 2차 인증 모달을 띄우고 통과 시 대시보드로 간다.
+  function maybeEnterAdminDashboard() {
     if (!isAdminUser()) return;
-    if (hasValidAdmin2faToken()) return;
-    state.admin2faResume = "";
-    openAdmin2faGate(true);
+    if (state.adminAutoEntryDone) return;
+    state.adminAutoEntryDone = true;
+    state.admin2faPromptPending = false;
+    if (hasValidAdmin2faToken()) {
+      openAdminDashboard("orders", true);
+      return;
+    }
+    state.admin2faResume = "dashboard";
+    if (!els.admin2faModal || els.admin2faModal.hidden) openAdmin2faGate(true);
+  }
+
+  var ADMIN_DASH_TABS = ["orders", "cs", "traffic"];
+  var ADMIN_DASH_PANELS = {
+    orders: { tab: "adminDashTabOrders", panel: "adminDashPanelOrders" },
+    cs: { tab: "adminDashTabCs", panel: "adminDashPanelCs" },
+    traffic: { tab: "adminDashTabTraffic", panel: "adminDashPanelTraffic" }
+  };
+
+  function normalizeAdminDashTab(tab) {
+    var value = String(tab || "");
+    return ADMIN_DASH_TABS.indexOf(value) >= 0 ? value : "orders";
+  }
+
+  function syncAdminDashTabs() {
+    var active = normalizeAdminDashTab(state.adminDashTab);
+    state.adminDashTab = active;
+    ADMIN_DASH_TABS.forEach(function (key) {
+      var ids = ADMIN_DASH_PANELS[key];
+      var tabEl = els[ids.tab];
+      var panelEl = els[ids.panel];
+      var on = key === active;
+      if (tabEl) {
+        tabEl.classList.toggle("is-active", on);
+        tabEl.setAttribute("aria-selected", String(on));
+      }
+      if (panelEl) panelEl.hidden = !on;
+    });
+  }
+
+  function setAdminDashTab(tab) {
+    state.adminDashTab = normalizeAdminDashTab(tab);
+    syncAdminDashTabs();
+    if (state.adminDashTab === "cs") loadAdminInquiries();
+    else if (state.adminDashTab === "traffic") loadAdminTraffic(false);
+    else loadAdminOrders();
+  }
+
+  function openAdminDashboard(tab, silent) {
+    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login", "mypage"); return; }
+    if (!isAdminUser()) {
+      if (!silent) toast("관리자만 사용할 수 있는 메뉴입니다.");
+      return;
+    }
+    if (!hasValidAdmin2faToken()) {
+      state.admin2faResume = "dashboard-" + normalizeAdminDashTab(tab || state.adminDashTab);
+      if (els.admin2faModal && els.admin2faModal.hidden) openAdmin2faGate(true);
+      return;
+    }
+    state.adminAutoEntryDone = true;
+    state.adminDashTab = normalizeAdminDashTab(tab || state.adminDashTab);
+    syncAdminDashTabs();
+    renderAdminSummary();
+    openModal(els.adminDashboardView);
+    loadAdminSummary();
+    if (state.adminDashTab === "cs") loadAdminInquiries();
+    else if (state.adminDashTab === "traffic") loadAdminTraffic(false);
+    else loadAdminOrders();
+  }
+
+  function refreshAdminDashboard() {
+    if (!isAdminUser() || !hasValidAdmin2faToken()) return;
+    loadAdminSummary(true);
+    if (state.adminDashTab === "cs") loadAdminInquiries();
+    else if (state.adminDashTab === "traffic") renderAdminTraffic();
+    else loadAdminOrders();
+  }
+
+  /* 관리자 대시보드 — 상단 요약 카드(순수 고객 기준 + 관리자 별도) */
+  function adminDashInt(value) {
+    if (value === null || value === undefined) return "-";
+    var n = Number(value);
+    return isFinite(n) ? String(n) : "-";
+  }
+
+  function adminPaidRecentCount(orders) {
+    var list = Array.isArray(orders) ? orders : [];
+    var now = Date.now();
+    var paidStatus = { paid: true, vendor_ordered: true, shipped: true, delivered: true };
+    var count = 0;
+    list.forEach(function (row) {
+      if (!row || !paidStatus[String(row.status || "")]) return;
+      var paidAt = row.paid_at ? Date.parse(row.paid_at) : NaN;
+      if (!isFinite(paidAt)) return;
+      if (paidAt >= now - 24 * 60 * 60 * 1000 && paidAt <= now + 10 * 60 * 1000) count += 1;
+    });
+    return count;
+  }
+
+  function renderAdminSummary() {
+    var traffic = state.adminTraffic || {};
+    var c24 = traffic.behavior_24h || null;
+    var a24 = traffic.admin_behavior_24h || null;
+    var pairs = [
+      ["adminSummaryVisits", "adminSummaryVisitsAdmin", "sessions"],
+      ["adminSummaryClicks", "adminSummaryClicksAdmin", "product_clicks"],
+      ["adminSummaryCarts", "adminSummaryCartsAdmin", "add_to_cart"],
+      ["adminSummaryCheckouts", "adminSummaryCheckoutsAdmin", "checkout_starts"]
+    ];
+    pairs.forEach(function (p) {
+      if (els[p[0]]) els[p[0]].textContent = c24 ? adminDashInt(c24[p[2]]) : "-";
+      if (els[p[1]]) els[p[1]].textContent = "관리자 별도 " + (a24 ? adminDashInt(a24[p[2]]) : "-");
+    });
+    if (els.adminSummaryPaid) {
+      els.adminSummaryPaid.textContent = state.adminSummaryOrders ? String(adminPaidRecentCount(state.adminSummaryOrders)) : "-";
+    }
+    if (els.adminSummaryPaidSub) els.adminSummaryPaidSub.textContent = "최근 24시간 결제일시 기준";
+    if (els.adminSummaryInquiries) {
+      els.adminSummaryInquiries.textContent = state.adminReceivedCount === null ? "-" : String(state.adminReceivedCount);
+    }
+    if (els.adminSummaryInquiriesSub) els.adminSummaryInquiriesSub.textContent = "접수 상태 문의";
+  }
+
+  function loadAdminSummary(force) {
+    if (!isAdminUser()) return;
+    loadAdminTraffic(!!force);
+    adminCsApi("/api/admin/inquiries?status=received", "GET").then(function (result) {
+      if (isAdmin2faRequired(result)) { handleAdmin2faRequired("dashboard-cs"); return; }
+      if (result.ok && result.body && result.body.ok !== false) {
+        state.adminReceivedCount = Array.isArray(result.body.inquiries)
+          ? result.body.inquiries.length
+          : (Number(result.body.count) || 0);
+      }
+      renderAdminSummary();
+    }).catch(function () { renderAdminSummary(); });
+    adminCsApi("/api/admin/orders?limit=50", "GET").then(function (result) {
+      if (isAdmin2faRequired(result)) { handleAdmin2faRequired("dashboard-orders"); return; }
+      if (result.ok && result.body && result.body.ok !== false) {
+        state.adminSummaryOrders = Array.isArray(result.body.orders) ? result.body.orders : [];
+      }
+      renderAdminSummary();
+    }).catch(function () { renderAdminSummary(); });
+  }
+
+  /* 관리자 대시보드 — 유입·체류 탭 (순수 고객 behavior_* + 관리자 admin_behavior_*) */
+  function adminAvgDurationText(stats) {
+    if (!stats) return "-";
+    if (stats.avg_duration_sec === null || stats.avg_duration_sec === undefined) return "-";
+    return String(stats.avg_duration_sec) + "초 (" + adminDashInt(stats.duration_samples) + "건)";
+  }
+
+  function adminFunnelHtml(stats) {
+    if (!stats) {
+      return '<dt>방문(세션)</dt><dd>-</dd><dt>페이지뷰</dt><dd>-</dd><dt>상품클릭</dt><dd>-</dd>' +
+        '<dt>장바구니</dt><dd>-</dd><dt>결제시도</dt><dd>-</dd><dt>평균 체류</dt><dd>-</dd>';
+    }
+    return '<dt>방문(세션)</dt><dd>' + escapeHtml(adminDashInt(stats.sessions)) + '</dd>' +
+      '<dt>페이지뷰</dt><dd>' + escapeHtml(adminDashInt(stats.page_views)) + '</dd>' +
+      '<dt>상품클릭</dt><dd>' + escapeHtml(adminDashInt(stats.product_clicks)) + '</dd>' +
+      '<dt>장바구니</dt><dd>' + escapeHtml(adminDashInt(stats.add_to_cart)) + '</dd>' +
+      '<dt>결제시도</dt><dd>' + escapeHtml(adminDashInt(stats.checkout_starts)) + '</dd>' +
+      '<dt>평균 체류</dt><dd>' + escapeHtml(adminAvgDurationText(stats)) + '</dd>';
+  }
+
+  function adminTopProductsHtml(stats) {
+    var list = stats && Array.isArray(stats.top_products) ? stats.top_products : [];
+    if (!list.length) return '<li>상품 클릭 기록이 없습니다.</li>';
+    return list.map(function (item) {
+      var name = String((item && item.product_name) || (item && item.product_id) || "상품");
+      var clicks = Number((item && item.clicks) || 0);
+      return '<li><strong>' + escapeHtml(name) + '</strong><span>' + escapeHtml(String(clicks)) + '회</span></li>';
+    }).join("");
+  }
+
+  function renderAdminTraffic() {
+    var traffic = state.adminTraffic;
+    var ok = !!(traffic && traffic.behavior_24h);
+    if (els.adminTrafficLoading) els.adminTrafficLoading.hidden = !state.adminTrafficLoading;
+    if (els.adminTrafficError) {
+      els.adminTrafficError.textContent = state.adminTrafficLoading ? "" : (state.adminTrafficErrorText || "");
+    }
+    var b24 = ok ? traffic.behavior_24h : null;
+    var b7 = ok ? traffic.behavior_7d : null;
+    var a24 = ok ? traffic.admin_behavior_24h : null;
+    var a7 = ok ? traffic.admin_behavior_7d : null;
+    if (els.adminTrafficFunnel24h) els.adminTrafficFunnel24h.innerHTML = adminFunnelHtml(b24);
+    if (els.adminTrafficFunnel7d) els.adminTrafficFunnel7d.innerHTML = adminFunnelHtml(b7);
+    if (els.adminTrafficAdmin24h) els.adminTrafficAdmin24h.innerHTML = adminFunnelHtml(a24);
+    if (els.adminTrafficAdmin7d) els.adminTrafficAdmin7d.innerHTML = adminFunnelHtml(a7);
+    if (els.adminTrafficTopProducts24h) els.adminTrafficTopProducts24h.innerHTML = adminTopProductsHtml(b24);
+    if (els.adminTrafficTopProducts7d) els.adminTrafficTopProducts7d.innerHTML = adminTopProductsHtml(b7);
+    if (els.adminTrafficCfValues) {
+      var cf24 = traffic && traffic.web_analytics_24h;
+      var cf7 = traffic && traffic.web_analytics_7d;
+      els.adminTrafficCfValues.textContent = (cf24 && cf7)
+        ? ("24시간 방문 " + adminDashInt(cf24.visits) + " · 페이지뷰 " + adminDashInt(cf24.pageviews) +
+           " / 7일 방문 " + adminDashInt(cf7.visits) + " · 페이지뷰 " + adminDashInt(cf7.pageviews))
+        : "Cloudflare 유입 통계를 불러올 수 없습니다.";
+    }
+  }
+
+  function loadAdminTraffic(force) {
+    if (!isAdminUser()) return;
+    if (state.adminTrafficLoading) return;
+    if (state.adminTraffic && state.adminTrafficLoaded && !force) {
+      renderAdminTraffic();
+      renderAdminSummary();
+      return;
+    }
+    state.adminTrafficLoading = true;
+    state.adminTrafficErrorText = "";
+    if (els.adminTrafficError) els.adminTrafficError.textContent = "";
+    if (els.adminTrafficLoading) els.adminTrafficLoading.hidden = false;
+    fetch(apiUrl("/api/public/traffic"), { method: "GET", credentials: "omit" })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          return { ok: res.ok, status: res.status, body: data };
+        }, function () { return { ok: res.ok, status: res.status, body: {} }; });
+      })
+      .then(function (result) {
+        state.adminTrafficLoading = false;
+        var body = result && result.body ? result.body : null;
+        if (!result.ok || !body || (body.ok === false && body.available === false && body.behavior_24h === undefined)) {
+          state.adminTrafficErrorText = "유입·체류 통계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        } else if (body.behavior_24h === undefined) {
+          state.adminTrafficErrorText = "유입·체류 통계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        } else if (body.behavior_24h === null) {
+          state.adminTraffic = body;
+          state.adminTrafficLoaded = true;
+          state.adminTrafficErrorText = "방문 행동 통계 저장소를 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        } else {
+          state.adminTraffic = body;
+          state.adminTrafficLoaded = true;
+          state.adminTrafficErrorText = "";
+        }
+        renderAdminTraffic();
+        renderAdminSummary();
+      })
+      .catch(function () {
+        state.adminTrafficLoading = false;
+        state.adminTrafficErrorText = "유입·체류 통계를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        renderAdminTraffic();
+        renderAdminSummary();
+      });
   }
 
   function openAdminCs() {
-    if (!MODE_HAS_AUTH() || !state.user) { openAuth("login", "mypage"); return; }
-    if (!isAdminUser()) { toast("관리자만 사용할 수 있는 메뉴입니다."); return; }
-    if (!hasValidAdmin2faToken()) {
-      state.admin2faResume = "admincs";
-      openAdmin2faGate(true);
-      return;
-    }
-    if (els.adminCsError) els.adminCsError.textContent = "";
-    state.adminCsFilter = ADMIN_CS_DEFAULT_FILTER;
-    syncAdminCsTabs();
-    openModal(els.adminCsModal);
-    loadAdminInquiries();
+    openAdminDashboard("cs");
   }
 
   function setAdminCsFilter(filter) {
@@ -5129,6 +5435,7 @@
     if (!isAdminUser()) return;
     var filter = normalizeAdminCsFilter(state.adminCsFilter);
     state.adminCsFilter = filter;
+    syncAdminCsTabs();
     if (els.adminCsLoading) els.adminCsLoading.hidden = false;
     if (els.adminCsError) els.adminCsError.textContent = "";
     adminCsApi("/api/admin/inquiries?status=" + encodeURIComponent(filter), "GET")
@@ -5137,7 +5444,7 @@
         if (isAdmin2faRequired(result)) {
           state.adminCsInquiries = [];
           renderAdminInquiries([]);
-          handleAdmin2faRequired();
+          handleAdmin2faRequired("dashboard-cs");
           return;
         }
         if (!result.ok || !result.body || result.body.ok === false) {
@@ -5147,6 +5454,10 @@
           return;
         }
         state.adminCsInquiries = Array.isArray(result.body.inquiries) ? result.body.inquiries : [];
+        if (filter === "received") {
+          state.adminReceivedCount = state.adminCsInquiries.length;
+          renderAdminSummary();
+        }
         renderAdminInquiries(state.adminCsInquiries);
       })
       .catch(function () {
@@ -5316,7 +5627,7 @@
       state.adminCsSaving = "";
       if (btn) { btn.disabled = false; btn.textContent = "답변 저장"; }
       if (isAdmin2faRequired(result)) {
-        handleAdmin2faRequired();
+        handleAdmin2faRequired("dashboard-cs");
         return;
       }
       if (!result.ok || !result.body || result.body.ok === false) {
@@ -5488,8 +5799,8 @@
   function loadAdminOrders() {
     if (!isAdminUser()) return;
     if (!hasValidAdmin2faToken()) {
-      state.admin2faResume = "adminorders";
-      openAdmin2faGate(true);
+      state.admin2faResume = "dashboard-orders";
+      if (els.admin2faModal && els.admin2faModal.hidden) openAdmin2faGate(true);
       return;
     }
     if (els.adminOrdersLoading) els.adminOrdersLoading.hidden = false;
@@ -5502,8 +5813,8 @@
           state.adminOrders = [];
           renderAdminOrders([]);
           if (els.adminOrdersEmpty) els.adminOrdersEmpty.hidden = true;
-          state.admin2faResume = "adminorders";
-          openAdmin2faGate(true);
+          state.admin2faResume = "dashboard-orders";
+          if (els.admin2faModal && els.admin2faModal.hidden) openAdmin2faGate(true);
           return;
         }
         if (!result.ok || !result.body || result.body.ok === false) {
@@ -7048,7 +7359,7 @@
       }
       else if (which === "legal") closeModal(els.legalModal);
       else if (which === "cs") closeModal(els.csModal);
-      else if (which === "admincs") closeModal(els.adminCsModal);
+      else if (which === "admindashboard") closeModal(els.adminDashboardView);
       else if (which === "admin2fa") closeModal(els.admin2faModal);
       else if (which === "resetpw") closeModal(els.resetPasswordModal);
       else if (which === "reviewphoto") closeModal(els.reviewPhotoModal);
@@ -7434,8 +7745,22 @@
       });
     }
 
-    // 관리자 CS (profile.role === 'admin')
-    if (els.adminCsButton) els.adminCsButton.addEventListener("click", openAdminCs);
+    // 관리자 대시보드 (profile.role === 'admin')
+    if (els.adminDashboardButton) {
+      els.adminDashboardButton.addEventListener("click", function () { openAdminDashboard(state.adminDashTab || "orders"); });
+    }
+    if (els.adminDashboardOpenBtn) {
+      els.adminDashboardOpenBtn.addEventListener("click", function () {
+        closeModal(els.myPageModal, true);
+        openAdminDashboard(state.adminDashTab || "orders");
+      });
+    }
+    if (els.adminShowStoreBtn) els.adminShowStoreBtn.addEventListener("click", function () { closeModal(els.adminDashboardView); });
+    if (els.adminDashboardRefreshBtn) els.adminDashboardRefreshBtn.addEventListener("click", refreshAdminDashboard);
+    ADMIN_DASH_TABS.forEach(function (key) {
+      var tabEl = els[ADMIN_DASH_PANELS[key].tab];
+      if (tabEl) tabEl.addEventListener("click", function () { setAdminDashTab(key); });
+    });
     ADMIN_CS_FILTERS.forEach(function (tab) {
       var tabEl = els[tab.id];
       if (tabEl) tabEl.addEventListener("click", function () { setAdminCsFilter(tab.value); });
@@ -7667,7 +7992,15 @@
       "csPhotoWaybill", "csPhotoWaybillPreview", "csPhotoAll", "csPhotoAllPreview",
       "csPhotoIssue", "csPhotoIssuePreview", "csContentInput", "csAgreePrivacy", "csFormError", "csSubmitBtn",
       "csHistoryList", "csHistoryEmpty", "csHistoryLoading",
-      "adminCsButton", "myAdminSection", "adminCsModal",
+      "adminDashboardButton", "myAdminSection", "adminDashboardOpenBtn", "adminDashboardView",
+      "adminShowStoreBtn", "adminDashboardRefreshBtn", "adminDashTabOrders", "adminDashTabCs", "adminDashTabTraffic",
+      "adminDashPanelOrders", "adminDashPanelCs", "adminDashPanelTraffic",
+      "adminSummaryVisits", "adminSummaryVisitsAdmin", "adminSummaryClicks", "adminSummaryClicksAdmin",
+      "adminSummaryCarts", "adminSummaryCartsAdmin", "adminSummaryCheckouts", "adminSummaryCheckoutsAdmin",
+      "adminSummaryPaid", "adminSummaryPaidSub", "adminSummaryInquiries", "adminSummaryInquiriesSub",
+      "adminTrafficLoading", "adminTrafficError", "adminTrafficFunnel24h", "adminTrafficFunnel7d",
+      "adminTrafficTopProducts24h", "adminTrafficTopProducts7d", "adminTrafficAdminBox",
+      "adminTrafficAdmin24h", "adminTrafficAdmin7d", "adminTrafficCfBox", "adminTrafficCfValues",
       "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
       "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
       "admin2faModal", "admin2faForm", "admin2faCode", "admin2faError", "admin2faStatus", "admin2faVerifyBtn", "admin2faResendBtn",

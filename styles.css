@@ -2402,3 +2402,49 @@ body.has-keyboard .product-sticky-bar { display: none; }
   .featured-hint { display: none; }
   #productModal .product-page { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- 관리자 대시보드 (관리자 로그인·세션 복원 시 자동 표시) ---------- */
+.admin-dashboard-button { font-weight: 800; }
+.admin-dashboard-modal { z-index: 82; }
+.admin-dashboard-panel { max-width: 1040px; width: 100%; padding: 24px 24px 28px; }
+.admin-dashboard-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-right: 46px; }
+.admin-dashboard-eyebrow { margin: 0 0 2px; font-size: 12px; font-weight: 800; color: var(--orange-text); letter-spacing: 0.02em; }
+.admin-dashboard-head h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.admin-dashboard-head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.admin-dashboard-head-actions .btn { flex: 0 0 auto; }
+.admin-summary { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 18px 0 14px; }
+.admin-summary-card { border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); padding: 10px 11px; min-width: 0; }
+.admin-summary-label { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.admin-summary-value { display: block; margin-top: 3px; font-size: 22px; font-weight: 800; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.admin-summary-sub { margin: 4px 0 0; font-size: 10.5px; line-height: 1.35; color: var(--ink-mute); word-break: keep-all; }
+.admin-dashboard-tabs { margin: 4px 0 14px; grid-template-columns: repeat(3, 1fr); }
+.admin-dash-panel[hidden] { display: none; }
+.admin-dash-panel .admin-orders { margin-top: 0; padding-top: 0; border-top: 0; }
+.admin-dash-panel .admin-orders-head h4 { font-size: 16px; }
+.admin-dash-panel .field-hint { margin: 0 0 8px; }
+.admin-dash-panel .cs-subtitle { margin: 0 0 4px; }
+.admin-traffic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.admin-traffic-card, .admin-traffic-admin, .admin-traffic-cf { border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px 14px; background: var(--surface-2); }
+.admin-traffic-card h3, .admin-traffic-admin h3, .admin-traffic-cf h3 { margin: 0 0 8px; font-size: 14px; font-weight: 800; color: var(--ink); }
+.admin-traffic-card h4, .admin-traffic-admin h4 { margin: 10px 0 4px; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+.admin-funnel { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin: 0; font-size: 12.5px; }
+.admin-funnel dt { color: var(--ink-soft); }
+.admin-funnel dd { margin: 0; font-weight: 800; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.admin-top-products { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 12px; color: var(--ink-soft); }
+.admin-top-products li { display: flex; justify-content: space-between; gap: 8px; }
+.admin-top-products li strong { color: var(--ink); }
+.admin-traffic-admin { margin-top: 10px; border-color: #EADCC2; background: #FBF5E8; }
+.admin-funnel-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.admin-traffic-cf { margin-top: 10px; }
+.admin-traffic-cf-values { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+#adminTrafficError:empty, #adminSummaryInquiriesSub:empty { display: none; }
+@media (max-width: 859px) {
+  .admin-dashboard-panel { padding: max(20px, calc(10px + env(safe-area-inset-top))) 16px 26px; }
+  .admin-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-summary-value { font-size: 19px; }
+  .admin-traffic-grid, .admin-funnel-cols { grid-template-columns: 1fr; }
+  .admin-dashboard-head { padding-right: 40px; }
+}
+@media (max-width: 380px) {
+  .admin-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
