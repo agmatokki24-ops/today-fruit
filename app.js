@@ -210,6 +210,10 @@
     adminCsFilter: "received",
     adminCsInquiries: [],
     adminCsSaving: "",
+    // 관리자 전체 주문 조회 (profile.role === 'admin' · 회원 + 비회원)
+    adminOrders: [],
+    adminOrderStatus: "",
+    adminOrderQuery: "",
     // 관리자 2차 인증(6자리 인증번호 → 8시간 토큰)
     admin2faSending: false,
     admin2faVerifying: false,
@@ -2795,6 +2799,7 @@
       closeAddressForm();
       clearCsState();
       resetAdminCsState();
+      resetAdminOrdersState();
       resetWithdrawUi();
       clearAdmin2faToken();
       state.admin2faResume = "";
@@ -2858,6 +2863,7 @@
     closeAddressForm();
     clearCsState();
     resetAdminCsState();
+    resetAdminOrdersState();
     resetWithdrawUi();
     clearAdmin2faToken();
     state.admin2faResume = "";
@@ -2948,6 +2954,7 @@
           state.user = null; state.profile = null; state.addresses = []; state.orders = []; state.ordersLoaded = false;
           state.checkoutAddressChoice = "manual";
           resetAdminCsState();
+          resetAdminOrdersState();
           clearAdmin2faToken();
           state.admin2faResume = "";
           state.admin2faPromptPending = false;
@@ -2981,6 +2988,7 @@
     loadAddresses();
     loadCoupons();
     if (!state.profile) loadProfile();
+    if (isAdminUser()) loadAdminOrders();
   }
 
   function loadProfile() {
@@ -2997,6 +3005,7 @@
       updateReviewNicknameHint();
       renderMyReferralCode();
       maybePromptAdmin2faAfterLogin();
+      if (isAdminUser() && els.myPageModal && !els.myPageModal.hidden) loadAdminOrders();
     });
   }
 
@@ -5067,6 +5076,8 @@
       if (resume === "admincs") {
         if (els.adminCsModal && els.adminCsModal.hidden) openAdminCs();
         else loadAdminInquiries();
+      } else if (resume === "adminorders") {
+        loadAdminOrders();
       }
     }).catch(function () {
       state.admin2faVerifying = false;
@@ -5323,6 +5334,207 @@
       if (els.adminCsError) els.adminCsError.textContent = "답변을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
       toast("답변을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 관리자 전체 주문 조회 — 회원 + 비회원 (Bearer JWT + X-Admin-2FA-Token)  */
+  /* ------------------------------------------------------------------ */
+
+  var ADMIN_ORDERS_LIMIT = 50;
+  // 화면의 '결제완료' = paid(결제 직후) + vendor_ordered(공급처 주문 처리 완료) 둘 다.
+  var ADMIN_ORDER_FILTERS = [
+    { id: "adminOrdersTabAll", value: "" },
+    { id: "adminOrdersTabPaid", value: "paid,vendor_ordered" },
+    { id: "adminOrdersTabShipped", value: "shipped" },
+    { id: "adminOrdersTabDelivered", value: "delivered" },
+    { id: "adminOrdersTabPending", value: "pending_payment" },
+    { id: "adminOrdersTabCancelled", value: "cancelled" }
+  ];
+
+  function normalizeAdminOrderStatus(value) {
+    var raw = String(value || "");
+    for (var i = 0; i < ADMIN_ORDER_FILTERS.length; i++) {
+      if (ADMIN_ORDER_FILTERS[i].value === raw) return raw;
+    }
+    return "";
+  }
+
+  function resetAdminOrdersState() {
+    state.adminOrders = [];
+    state.adminOrderStatus = "";
+    state.adminOrderQuery = "";
+    if (els.adminOrdersList) els.adminOrdersList.innerHTML = "";
+    if (els.adminOrdersEmpty) els.adminOrdersEmpty.hidden = true;
+    if (els.adminOrdersError) els.adminOrdersError.textContent = "";
+    if (els.adminOrdersLoading) els.adminOrdersLoading.hidden = true;
+    if (els.adminOrdersQuery) els.adminOrdersQuery.value = "";
+    syncAdminOrderTabs();
+  }
+
+  function syncAdminOrderTabs() {
+    var active = normalizeAdminOrderStatus(state.adminOrderStatus);
+    ADMIN_ORDER_FILTERS.forEach(function (tab) {
+      var el = els[tab.id];
+      if (!el) return;
+      var on = tab.value === active;
+      el.classList.toggle("is-active", on);
+      el.setAttribute("aria-selected", String(on));
+    });
+  }
+
+  function adminOrderErrorText(result) {
+    var body = result && result.body;
+    var detail = body && body.detail ? body.detail : body;
+    if (detail && typeof detail === "object" && detail.message) return String(detail.message);
+    if (result && result.status === 401) return "로그인이 필요합니다. 다시 로그인해 주세요.";
+    if (result && result.status === 403) return "관리자만 사용할 수 있습니다.";
+    return "전체 주문을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  }
+
+  function adminOrdersQueryString() {
+    var parts = ["limit=" + ADMIN_ORDERS_LIMIT];
+    var status = normalizeAdminOrderStatus(state.adminOrderStatus);
+    if (status) parts.push("status=" + encodeURIComponent(status));
+    var query = String(state.adminOrderQuery || "").trim();
+    if (query) parts.push("q=" + encodeURIComponent(query));
+    return parts.join("&");
+  }
+
+  function adminOrderPhoneText(value) {
+    var raw = String(value || "").trim();
+    var digits = raw.replace(/\D/g, "");
+    if (digits.length === 11) return digits.replace(/(\d{3})(\d{4})(\d{4})/, "$1-$2-$3");
+    if (digits.length === 10) return digits.replace(/(\d{3})(\d{3,4})(\d{4})/, "$1-$2-$3");
+    return raw;
+  }
+
+  function adminOrderCardHtml(order) {
+    var row = order || {};
+    var status = String(row.status || "pending_payment");
+    var statusLabel = STATUS_LABELS[status] || status;
+    var isGuest = !!row.is_guest;
+    var no = String(row.user_order_number || "");
+    var items = Array.isArray(row.items) ? row.items : [];
+
+    var html = '<li class="cs-item admin-order-card" data-order-no="' + escapeHtml(no) + '">';
+    html += '<div class="cs-item-head">' +
+      '<span class="admin-order-kind ' + (isGuest ? "is-guest" : "is-member") + '">' + (isGuest ? "비회원" : "회원") + '</span>' +
+      '<strong class="admin-order-no">' + escapeHtml(no || "-") + '</strong>' +
+      '<span class="status-badge s-' + escapeHtml(status) + '">' + escapeHtml(statusLabel) + '</span>' +
+      '<span class="cs-item-date">주문 ' + escapeHtml(formatDateTime(row.created_at)) + '</span>' +
+      '</div>';
+    if (items.length) {
+      html += '<p class="admin-order-items">' + items.map(function (item) {
+        var text = String((item && item.productName) || "상품");
+        if (item && item.optionName) text += " · " + item.optionName;
+        var qty = Number((item && (item.qty || item.quantity)) || 0);
+        return escapeHtml(text) + (qty ? " x" + qty : "");
+      }).join(", ") + '</p>';
+    }
+    var meta = [];
+    if (row.total_amount !== null && row.total_amount !== undefined) meta.push("결제 " + won(row.total_amount));
+    if (row.subtotal_amount !== null && row.subtotal_amount !== undefined) meta.push("상품 " + won(row.subtotal_amount));
+    if (Number(row.discount_amount) > 0) meta.push("할인 " + won(row.discount_amount));
+    if (Number(row.extra_shipping_fee) > 0) meta.push("추가배송비 " + won(row.extra_shipping_fee));
+    if (row.payment_method) meta.push(String(row.payment_method));
+    if (meta.length) html += '<p class="admin-order-meta">' + escapeHtml(meta.join(" · ")) + '</p>';
+
+    var ordererName = String((isGuest ? (row.guest_name || "") : "") || row.customer_name || "");
+    var ordererPhone = String((isGuest ? (row.guest_phone || "") : "") || row.customer_phone || "");
+    var ordererBits = [];
+    if (ordererName) ordererBits.push("주문자 " + ordererName);
+    if (ordererPhone) ordererBits.push("연락처 " + adminOrderPhoneText(ordererPhone));
+    if (isGuest && row.guest_email) ordererBits.push("이메일 " + row.guest_email);
+    if (ordererBits.length) html += '<p class="admin-order-customer">' + escapeHtml(ordererBits.join(" · ")) + '</p>';
+
+    if (isGuest) {
+      var receiverBits = [];
+      if (row.customer_name && row.customer_name !== ordererName) receiverBits.push("받는 분 " + row.customer_name);
+      if (row.customer_phone && String(row.customer_phone) !== String(ordererPhone)) {
+        receiverBits.push("연락처 " + adminOrderPhoneText(row.customer_phone));
+      }
+      if (receiverBits.length) {
+        html += '<p class="admin-order-customer">' + escapeHtml(receiverBits.join(" · ")) + '</p>';
+      }
+    }
+
+    var addressBits = [];
+    if (row.customer_postal_code) addressBits.push(String(row.customer_postal_code));
+    if (row.customer_address) addressBits.push(String(row.customer_address));
+    if (addressBits.length) html += '<p class="admin-order-address">주소 ' + escapeHtml(addressBits.join(" ")) + '</p>';
+    if (row.customer_request) html += '<p class="admin-order-request">요청사항 ' + escapeHtml(String(row.customer_request)) + '</p>';
+
+    var track = orderTrackingEntry(row);
+    if (track && track.trackingNumber) {
+      var trackLabel = (track.courier || "택배") + " " + track.trackingNumber;
+      html += '<p class="admin-order-meta">송장 ' +
+        '<a class="admin-cs-tracking-link" href="' + escapeHtml(trackingSearchUrl(track)) + '"' +
+        ' target="_blank" rel="noopener noreferrer"' +
+        ' aria-label="' + escapeHtml(trackLabel + " 배송조회 · 새 창에서 열림") + '">' +
+        escapeHtml(trackLabel) + " · 배송조회 ↗</a></p>";
+    }
+    if (row.paid_at) html += '<p class="admin-order-meta">결제일시 ' + escapeHtml(formatDateTime(row.paid_at)) + '</p>';
+    html += '</li>';
+    return html;
+  }
+
+  function renderAdminOrders(rows) {
+    if (!els.adminOrdersList) return;
+    var list = Array.isArray(rows) ? rows : [];
+    els.adminOrdersList.innerHTML = list.map(adminOrderCardHtml).join("");
+    if (els.adminOrdersEmpty) els.adminOrdersEmpty.hidden = list.length > 0;
+  }
+
+  function loadAdminOrders() {
+    if (!isAdminUser()) return;
+    if (!hasValidAdmin2faToken()) {
+      state.admin2faResume = "adminorders";
+      openAdmin2faGate(true);
+      return;
+    }
+    if (els.adminOrdersLoading) els.adminOrdersLoading.hidden = false;
+    if (els.adminOrdersError) els.adminOrdersError.textContent = "";
+    adminCsApi("/api/admin/orders?" + adminOrdersQueryString(), "GET")
+      .then(function (result) {
+        if (els.adminOrdersLoading) els.adminOrdersLoading.hidden = true;
+        if (isAdmin2faRequired(result)) {
+          clearAdmin2faToken();
+          state.adminOrders = [];
+          renderAdminOrders([]);
+          if (els.adminOrdersEmpty) els.adminOrdersEmpty.hidden = true;
+          state.admin2faResume = "adminorders";
+          openAdmin2faGate(true);
+          return;
+        }
+        if (!result.ok || !result.body || result.body.ok === false) {
+          if (els.adminOrdersError) els.adminOrdersError.textContent = adminOrderErrorText(result);
+          state.adminOrders = [];
+          renderAdminOrders([]);
+          if (els.adminOrdersEmpty) els.adminOrdersEmpty.hidden = true;
+          return;
+        }
+        state.adminOrders = Array.isArray(result.body.orders) ? result.body.orders : [];
+        renderAdminOrders(state.adminOrders);
+      })
+      .catch(function () {
+        if (els.adminOrdersLoading) els.adminOrdersLoading.hidden = true;
+        if (els.adminOrdersError) els.adminOrdersError.textContent = "전체 주문을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        state.adminOrders = [];
+        renderAdminOrders([]);
+        if (els.adminOrdersEmpty) els.adminOrdersEmpty.hidden = true;
+      });
+  }
+
+  function setAdminOrderFilter(status) {
+    state.adminOrderStatus = normalizeAdminOrderStatus(status);
+    syncAdminOrderTabs();
+    loadAdminOrders();
+  }
+
+  function submitAdminOrderSearch(event) {
+    if (event && event.preventDefault) event.preventDefault();
+    state.adminOrderQuery = String((els.adminOrdersQuery && els.adminOrdersQuery.value) || "").trim();
+    loadAdminOrders();
   }
 
   /* ------------------------------------------------------------------ */
@@ -7245,6 +7457,14 @@
       });
     }
 
+    // 관리자 전체 주문 조회 (profile.role === 'admin')
+    ADMIN_ORDER_FILTERS.forEach(function (tab) {
+      var tabEl = els[tab.id];
+      if (tabEl) tabEl.addEventListener("click", function () { setAdminOrderFilter(tab.value); });
+    });
+    if (els.adminOrdersRefreshBtn) els.adminOrdersRefreshBtn.addEventListener("click", loadAdminOrders);
+    if (els.adminOrdersSearchForm) els.adminOrdersSearchForm.addEventListener("submit", submitAdminOrderSearch);
+
     // 리뷰
     if (els.reviewForm) els.reviewForm.addEventListener("submit", submitReview);
     if (els.reviewContent) {
@@ -7451,6 +7671,9 @@
       "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
       "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
       "admin2faModal", "admin2faForm", "admin2faCode", "admin2faError", "admin2faStatus", "admin2faVerifyBtn", "admin2faResendBtn",
+      "adminOrdersRefreshBtn", "adminOrdersTabAll", "adminOrdersTabPaid", "adminOrdersTabShipped",
+      "adminOrdersTabDelivered", "adminOrdersTabPending", "adminOrdersTabCancelled",
+      "adminOrdersSearchForm", "adminOrdersQuery", "adminOrdersLoading", "adminOrdersError", "adminOrdersList", "adminOrdersEmpty",
       "noticeModal", "noticeTitle", "noticeList", "noticeHideTodayBtn", "noticeCloseBtn",
       "noticeBanner", "noticeBannerBtn", "noticeBannerBadge", "noticeBannerText",
       "featuredSection", "featuredGrid", "shipEta", "giftChip",

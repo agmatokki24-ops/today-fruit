@@ -2036,6 +2036,44 @@ a { color: inherit; }
 .admin-cs-save { margin-left: auto; }
 .admin-cs-saved-at { margin: 0; font-size: 11.5px; color: var(--ink-mute); }
 
+/* ---------- 관리자 전체 주문 내역 (마이페이지 관리자 섹션) ---------- */
+.admin-orders { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #E3D2AF; }
+.admin-orders-head { margin-bottom: 4px; }
+.admin-orders-head h4 { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--ink); }
+.admin-orders .field-hint { margin: 0; }
+.admin-orders-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
+.admin-orders-tabs { flex: 1 1 100%; margin: 0; grid-template-columns: repeat(6, 1fr); }
+.admin-orders-tabs .cs-tab { padding: 8px 0; font-size: 12.5px; }
+.admin-orders-search { display: flex; align-items: center; gap: 6px; flex: 1 1 100%; margin: 0; }
+.admin-orders-search input {
+  flex: 1 1 auto; min-width: 0; padding: 9px 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 13px;
+}
+.admin-orders-search input:focus {
+  outline: none; border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(27, 67, 50, 0.13);
+}
+.admin-orders-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.admin-order-card { padding: 12px 13px; }
+.admin-order-card p { margin: 0; }
+.admin-order-card .cs-item-head { margin-bottom: 6px; }
+.admin-order-kind {
+  display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; line-height: 1.2; border: 1px solid transparent;
+}
+.admin-order-kind.is-member { background: var(--leaf-soft); color: var(--leaf); border-color: rgba(17, 116, 90, 0.18); }
+.admin-order-kind.is-guest { background: var(--surface); color: var(--ink-soft); border-color: var(--line); }
+.admin-order-no { font-size: 12.5px; color: var(--ink); word-break: break-all; }
+.admin-order-items { font-size: 12.5px; color: var(--ink); line-height: 1.5; }
+.admin-order-meta, .admin-order-customer, .admin-order-address, .admin-order-request {
+  margin-top: 3px; font-size: 12px; line-height: 1.55; color: var(--ink-soft); overflow-wrap: anywhere;
+}
+
+@media (max-width: 859px) {
+  .admin-orders-tabs { grid-template-columns: repeat(3, 1fr); }
+}
+
 @media (max-width: 859px) {
   .admin-cs-panel { padding: max(22px, calc(12px + env(safe-area-inset-top))) 18px 26px; }
   .admin-cs-tabs { flex-basis: 100%; }
