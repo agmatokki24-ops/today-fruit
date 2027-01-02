@@ -2042,7 +2042,7 @@ a { color: inherit; }
 .admin-orders-head h4 { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--ink); }
 .admin-orders .field-hint { margin: 0; }
 .admin-orders-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
-.admin-orders-tabs { flex: 1 1 100%; margin: 0; grid-template-columns: repeat(6, 1fr); }
+.admin-orders-tabs { flex: 1 1 100%; margin: 0; grid-template-columns: repeat(5, 1fr); }
 .admin-orders-tabs .cs-tab { padding: 8px 0; font-size: 12.5px; }
 .admin-orders-search { display: flex; align-items: center; gap: 6px; flex: 1 1 100%; margin: 0; }
 .admin-orders-search input {

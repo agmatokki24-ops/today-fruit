@@ -38,12 +38,12 @@
   <!-- 한글 웹폰트는 Pretendard 하나만 사용하고, 렌더를 막지 않도록 비동기로 불러온다 -->
   <link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
-  <link rel="stylesheet" href="styles.css?v=202701021945">
+  <link rel="stylesheet" href="styles.css?v=202701021915">
   <!-- 회원 인증 · 주문 저장: Supabase JS v2 (config.js 의 supabaseUrl/supabaseAnonKey 가 있을 때만 동작) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <!-- 다음 우편번호(postcode.v2.js) · 토스페이먼츠 SDK 는 필요할 때(app.js) 동적으로 불러온다 -->
-  <script src="config.js?v=202701021945" defer></script>
-  <script src="app.js?v=202701021945" defer></script>
+  <script src="config.js?v=202701021915" defer></script>
+  <script src="app.js?v=202701021915" defer></script>
   <!-- 방문 행동 분석: Microsoft Clarity — 초기 렌더·INP 방해를 줄이기 위해 load + idle 뒤에 지연 삽입 -->
   <script type="text/javascript">
     (function () {
@@ -1368,8 +1368,7 @@
           <p class="field-hint">회원·비회원 주문 전체를 최신순으로 조회합니다. 관리자 2차 인증 후 표시됩니다.</p>
           <div class="admin-orders-toolbar">
             <div class="cs-tabs admin-orders-tabs" role="tablist" aria-label="전체 주문 상태 필터">
-              <button type="button" class="cs-tab is-active" id="adminOrdersTabAll" role="tab" aria-selected="true" aria-controls="adminOrdersList" data-admin-order-status="">전체</button>
-              <button type="button" class="cs-tab" id="adminOrdersTabPaid" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="paid,vendor_ordered">결제완료</button>
+              <button type="button" class="cs-tab is-active" id="adminOrdersTabPaid" role="tab" aria-selected="true" aria-controls="adminOrdersList" data-admin-order-status="paid,vendor_ordered">결제완료</button>
               <button type="button" class="cs-tab" id="adminOrdersTabShipped" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="shipped">배송중</button>
               <button type="button" class="cs-tab" id="adminOrdersTabDelivered" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="delivered">배송완료</button>
               <button type="button" class="cs-tab" id="adminOrdersTabPending" role="tab" aria-selected="false" aria-controls="adminOrdersList" data-admin-order-status="pending_payment">결제대기</button>

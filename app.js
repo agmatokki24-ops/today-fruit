@@ -212,7 +212,7 @@
     adminCsSaving: "",
     // 관리자 전체 주문 조회 (profile.role === 'admin' · 회원 + 비회원)
     adminOrders: [],
-    adminOrderStatus: "",
+    adminOrderStatus: "paid,vendor_ordered",
     adminOrderQuery: "",
     // 관리자 대시보드 (로그인·세션 복원 시 자동 표시) — 전체 주문 · 문의(CS) · 유입·체류
     adminDashTab: "orders",
@@ -5878,6 +5878,7 @@
     state.adminAutoEntryDone = true;
     state.adminDashTab = normalizeAdminDashTab(tab || state.adminDashTab);
     syncAdminDashTabs();
+    syncAdminOrderTabs();
     renderAdminSummary();
     openModal(els.adminDashboardView);
     loadAdminSummary();
@@ -6294,8 +6295,9 @@
 
   var ADMIN_ORDERS_LIMIT = 50;
   // 화면의 '결제완료' = paid(결제 직후) + vendor_ordered(공급처 주문 처리 완료) 둘 다.
+  // '전체' 탭은 없애고 '결제완료'를 첫 번째이자 기본 선택 탭으로 둔다.
+  var ADMIN_ORDER_DEFAULT_STATUS = "paid,vendor_ordered";
   var ADMIN_ORDER_FILTERS = [
-    { id: "adminOrdersTabAll", value: "" },
     { id: "adminOrdersTabPaid", value: "paid,vendor_ordered" },
     { id: "adminOrdersTabShipped", value: "shipped" },
     { id: "adminOrdersTabDelivered", value: "delivered" },
@@ -6308,12 +6310,12 @@
     for (var i = 0; i < ADMIN_ORDER_FILTERS.length; i++) {
       if (ADMIN_ORDER_FILTERS[i].value === raw) return raw;
     }
-    return "";
+    return ADMIN_ORDER_DEFAULT_STATUS;
   }
 
   function resetAdminOrdersState() {
     state.adminOrders = [];
-    state.adminOrderStatus = "";
+    state.adminOrderStatus = ADMIN_ORDER_DEFAULT_STATUS;
     state.adminOrderQuery = "";
     if (els.adminOrdersList) els.adminOrdersList.innerHTML = "";
     if (els.adminOrdersEmpty) els.adminOrdersEmpty.hidden = true;
@@ -8761,7 +8763,7 @@
       "adminCsTabReceived", "adminCsTabInProgress", "adminCsTabResolved",
       "adminCsRefreshBtn", "adminCsLoading", "adminCsError", "adminCsList", "adminCsEmpty",
       "admin2faModal", "admin2faForm", "admin2faCode", "admin2faError", "admin2faStatus", "admin2faVerifyBtn", "admin2faResendBtn",
-      "adminOrdersRefreshBtn", "adminOrdersTabAll", "adminOrdersTabPaid", "adminOrdersTabShipped",
+      "adminOrdersRefreshBtn", "adminOrdersTabPaid", "adminOrdersTabShipped",
       "adminOrdersTabDelivered", "adminOrdersTabPending", "adminOrdersTabCancelled",
       "adminOrdersSearchForm", "adminOrdersQuery", "adminOrdersLoading", "adminOrdersError", "adminOrdersList", "adminOrdersEmpty",
       "noticeModal", "noticeTitle", "noticeList", "noticeHideTodayBtn", "noticeCloseBtn",
